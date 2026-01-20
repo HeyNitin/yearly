@@ -1,0 +1,392 @@
+:root {
+
+  /* Default Theme: Neon Pulse */
+  --bg-color: #050505;
+  --bg-gradient: radial-gradient(circle at 50% 50%, #1a1a2e 0%, #000000 100%);
+  --circle-empty: #1a1a1a;
+  --circle-filled: #00f2ff;
+  --circle-glow: 0 0 10px rgba(0, 242, 255, 0.6), 0 0 20px rgba(0, 242, 255, 0.3);
+  --circle-border: rgba(255, 255, 255, 0.4);
+  --text-primary: #ffffff;
+  --text-secondary: #00f2ff;
+  
+  --gap: 0.6vw;
+  --circle-size: 2.2vw;
+}
+
+/* Theme: Sunset Wave */
+body[data-theme='sunset'] {
+  --bg-color: #2d1b2e;
+  --bg-gradient: linear-gradient(135deg, #2d1b2e 0%, #b04b4b 100%);
+  --circle-empty: #442244;
+  --circle-filled: #ff9a3c;
+  --circle-glow: 0 0 8px rgba(255, 154, 60, 0.6);
+  --circle-border: rgba(255, 255, 255, 0.4);
+  --text-primary: #ffebd2;
+  --text-secondary: #ff9a3c;
+}
+
+/* Theme: Nature */
+body[data-theme='nature'] {
+  --bg-color: #0c1c13;
+  --bg-gradient: linear-gradient(to bottom, #0c1c13, #17281e);
+  --circle-empty: #1e382b;
+  --circle-filled: #6bf178;
+  --circle-glow: none;
+  --circle-border: rgba(255, 255, 255, 0.4);
+  --text-primary: #e0f2e1;
+  --text-secondary: #6bf178;
+}
+
+/* Theme: Minimal */
+body[data-theme='minimal'] {
+  --bg-color: #ffffff;
+  --bg-gradient: none;
+  --circle-empty: #e0e0e0;
+  --circle-filled: #000000;
+  --circle-glow: none;
+  --circle-border: rgba(0, 0, 0, 0.2); /* Dark border for light theme */
+  --text-primary: #000000;
+  --text-secondary: #555555;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-color);
+  background-image: var(--bg-gradient);
+  color: var(--text-primary);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: background 0.5s ease, color 0.5s ease;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 95vw;
+  height: 90vh;
+}
+
+header {
+  margin-bottom: 3vh;
+  text-align: center;
+}
+
+#date-display {
+  font-size: 4vh; 
+  font-weight: 300;
+  letter-spacing: 2px;
+  margin-bottom: 1vh;
+}
+
+#current-year {
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-left: 10px;
+}
+
+#progress-text {
+  font-size: 2vh;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  opacity: 0.8;
+}
+
+#grid-container {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: var(--gap);
+  width: 100%;
+  max-width: 90vw; 
+}
+
+.circle {
+  width: var(--circle-size);
+  height: var(--circle-size);
+  border-radius: 50%;
+  background-color: var(--circle-empty);
+  transition: background-color 0.5s ease, box-shadow 0.5s ease, transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+ opacity: 0;
+  animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.circle:hover {
+  transform: scale(1.6);
+  z-index: 20;
+  box-shadow: 0 0 15px var(--circle-filled);
+}
+
+/* Inner Fill Element */
+.fill-level {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 0%; /* JS updates this */
+  background-color: var(--circle-filled);
+  transition: height 0.1s linear; /* Smooth */
+  z-index: 1;
+}
+
+/* Liquid Wave Effect REMOVED */
+/* Simple vertical fill is handled by .fill-level height */
+
+
+
+.circle {
+  overflow: hidden; /* Clips the wave */
+  position: relative;
+  /* Mask fix for Webkits to respect border-radius with overflow hidden child */
+  -webkit-mask-image: -webkit-radial-gradient(white, black);
+  mask-image: radial-gradient(white, black);
+}
+
+/* Filled State (Past) */
+.circle.filled .fill-level {
+  height: 100% !important;
+  box-shadow: var(--circle-glow);
+}
+/* No wave needed for fully filled */
+.circle.filled .fill-level::before {
+  display: none;
+}
+
+/* Current State */
+.circle.current {
+  border: 1px solid var(--circle-border);
+  box-shadow: 0 0 15px rgba(255,255,255,0.1); 
+  z-index: 5;
+  background-color: var(--circle-empty); /* Base color */
+}
+
+/* Ensure no other pseudo elements interfere */
+.circle.current::after, 
+.circle.current .fill-level::after {
+  content: none;
+}
+
+
+
+@keyframes pulse {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.1); }
+  50% { transform: scale(1.15); box-shadow: 0 0 20px 5px rgba(255, 255, 255, 0.1); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.1); }
+}
+
+/* Settings */
+#settings-container {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+}
+
+#settings-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  opacity: 0.3;
+  cursor: pointer;
+  transition: opacity 0.3s, transform 0.3s;
+}
+
+#settings-btn:hover {
+  opacity: 1;
+  transform: rotate(90deg);
+}
+
+/* Modal */
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 100;
+  opacity: 1;
+  transition: opacity 0.3s ease;
+}
+
+.modal.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.modal-content {
+  background-color: rgba(20, 20, 20, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 30px;
+  border-radius: 20px;
+  width: 400px;
+  max-width: 90%;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  transform: scale(1);
+  transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.modal.hidden .modal-content {
+  transform: scale(0.9);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding-bottom: 15px;
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-weight: 300;
+  letter-spacing: 1px;
+}
+
+.close-btn {
+  background: none;
+  border: none;
+  color: white;
+  font-size: 2rem;
+  cursor: pointer;
+  line-height: 1;
+  opacity: 0.7;
+}
+
+.close-btn:hover {
+  opacity: 1;
+}
+
+.modal-section {
+  margin-bottom: 25px;
+}
+
+.modal-section h3 {
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  color: #888;
+  margin-bottom: 15px;
+  letter-spacing: 1px;
+}
+
+/* Theme Grid */
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 15px;
+}
+
+.theme-card {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid transparent;
+  padding: 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+  transition: all 0.2s;
+}
+
+.theme-card:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.theme-card.active {
+  border-color: var(--circle-filled);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.preview {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+
+.preview.neon { background: #00f2ff; box-shadow: 0 0 5px #00f2ff; }
+.preview.sunset { background: linear-gradient(135deg, #ff9a3c, #b04b4b); }
+.preview.nature { background: #6bf178; }
+.preview.minimal { background: #fff; border: 1px solid #ccc; }
+
+/* Precision Control */
+.precision-control {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.radio-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  padding: 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.02);
+  transition: background 0.2s;
+}
+
+.radio-label:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* Minimal Theme Overrides for Modal */
+body[data-theme='minimal'] .modal-content {
+  background: rgba(255, 255, 255, 0.95);
+  color: black;
+  border: 1px solid #ccc;
+}
+body[data-theme='minimal'] .close-btn { color: black; }
+body[data-theme='minimal'] .theme-card { color: black; border: 1px solid #eee; }
+body[data-theme='minimal'] .theme-card.active { border-color: black; background: #eee; }
+body[data-theme='minimal'] .radio-label { color: black; background: #f5f5f5; }
+body[data-theme='minimal'] .radio-label:hover { background: #eee; }
+
+
+/* Footer */
+#author-footer {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  opacity: 0.5;
+  transition: opacity 0.3s;
+  z-index: 50;
+}
+
+#author-footer:hover {
+  opacity: 1;
+}
+
+#author-footer a {
+  color: var(--text-primary);
+  text-decoration: none;
+  font-weight: 600;
+  border-bottom: 1px dotted rgba(255,255,255,0.3);
+}
+
+#author-footer a:hover {
+  border-bottom: 1px solid var(--text-primary);
+}
