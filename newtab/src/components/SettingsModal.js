@@ -77,10 +77,14 @@ export class SettingsModal {
   }
 
   setupLayoutCards(currentLayout) {
-    // Set initial state
+    const layoutList = document.querySelector('.layout-list');
+
+    // Set initial state and move selected to top
     this.layoutCards.forEach(card => {
       if (card.dataset.layout === currentLayout) {
         card.classList.add('active');
+        // Move selected card to the top
+        layoutList.prepend(card);
       }
     });
 
@@ -93,6 +97,9 @@ export class SettingsModal {
         const layout = card.dataset.layout;
         this.store.setLayout(layout);
         this.layoutManager.setLayout(layout);
+
+        // Move newly selected card to the top
+        layoutList.prepend(card);
       });
     });
   }

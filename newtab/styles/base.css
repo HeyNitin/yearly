@@ -54,6 +54,7 @@ header {
   text-transform: uppercase;
   letter-spacing: 2px;
   opacity: 0.8;
+  font-variant-numeric: tabular-nums;
 }
 
 #grid-container {

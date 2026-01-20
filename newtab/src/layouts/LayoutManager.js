@@ -6,6 +6,7 @@
 import { GridLayout } from './GridLayout.js';
 import { MinimalLayout } from './MinimalLayout.js';
 import { ClockLayout } from './ClockLayout.js';
+import { CircularCalendarLayout } from './CircularCalendarLayout.js';
 import { getDateInfo } from '../utils/dateUtils.js';
 
 export class LayoutManager {
@@ -15,7 +16,8 @@ export class LayoutManager {
     this.layouts = {
         'grid': GridLayout,
         'minimal': MinimalLayout,
-        'clock': ClockLayout
+        'clock': ClockLayout,
+        'circular-calendar': CircularCalendarLayout
     };
     // Default
     this.currentLayoutName = 'grid'; 
