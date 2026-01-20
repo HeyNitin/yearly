@@ -1,0 +1,13 @@
+/* Minimal Layout - Text only, no circles */
+
+body.layout-minimal #grid-container {
+  display: none;
+}
+
+body.layout-minimal #app {
+  justify-content: center;
+}
+
+body.layout-minimal header {
+  margin-bottom: 0;
+}

@@ -19,7 +19,7 @@ class App {
     this.layoutManager = new LayoutManager('grid-container');
     
     // Pass a callback to change precision in real-time
-    this.settingsModal = new SettingsModal(this.store, (newPrecision) => {
+    this.settingsModal = new SettingsModal(this.store, this.layoutManager, (newPrecision) => {
         this.loop.setPrecision(newPrecision);
     });
 
@@ -32,11 +32,10 @@ class App {
     
     // 2. Initialize Subsystems
     this.themeManager.init(settings.theme);
-    this.settingsModal.init(settings.precision);
-    
+    this.settingsModal.init(settings.precision, settings.layout);
+
     // 3. Initialize Layout
-    // For now we only have 'grid', but this could be stored in settings too
-    this.layoutManager.init('grid', getDateInfo());
+    this.layoutManager.init(settings.layout, getDateInfo());
 
     // 4. Start Loop
     this.loop.start(settings.precision);

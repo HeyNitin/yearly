@@ -4,19 +4,23 @@
  */
 
 export class SettingsModal {
-  constructor(store, onPrecisionChange) {
+  constructor(store, layoutManager, onPrecisionChange) {
     this.store = store;
+    this.layoutManager = layoutManager;
     this.onPrecisionChange = onPrecisionChange;
-    
+
     this.settingsBtn = document.getElementById('settings-btn');
     this.settingsModal = document.getElementById('settings-modal');
     this.closeModalBtn = document.getElementById('close-modal-btn');
     this.precisionRadios = document.querySelectorAll('input[name="precision"]');
+    this.layoutCards = document.querySelectorAll('.layout-card');
   }
 
-  init(currentPrecision) {
+  init(currentPrecision, currentLayout) {
     this.setupModalToggles();
+    this.setupTabNavigation();
     this.setupPrecisionControl(currentPrecision);
+    this.setupLayoutCards(currentLayout);
   }
 
   setupModalToggles() {
@@ -36,6 +40,24 @@ export class SettingsModal {
     });
   }
 
+  setupTabNavigation() {
+    const tabs = document.querySelectorAll('.sidebar-tab');
+    const panels = document.querySelectorAll('.modal-panel');
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        // Remove active from all
+        tabs.forEach(t => t.classList.remove('active'));
+        panels.forEach(p => p.classList.remove('active'));
+
+        // Activate clicked tab and panel
+        tab.classList.add('active');
+        const panelId = tab.dataset.tab;
+        document.querySelector(`[data-panel="${panelId}"]`).classList.add('active');
+      });
+    });
+  }
+
   setupPrecisionControl(currentPrecision) {
     // Set initial state
     this.precisionRadios.forEach(r => {
@@ -50,6 +72,27 @@ export class SettingsModal {
         if (this.onPrecisionChange) {
           this.onPrecisionChange(newPrecision);
         }
+      });
+    });
+  }
+
+  setupLayoutCards(currentLayout) {
+    // Set initial state
+    this.layoutCards.forEach(card => {
+      if (card.dataset.layout === currentLayout) {
+        card.classList.add('active');
+      }
+    });
+
+    // Listen for clicks
+    this.layoutCards.forEach(card => {
+      card.addEventListener('click', () => {
+        this.layoutCards.forEach(c => c.classList.remove('active'));
+        card.classList.add('active');
+
+        const layout = card.dataset.layout;
+        this.store.setLayout(layout);
+        this.layoutManager.setLayout(layout);
       });
     });
   }

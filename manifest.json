@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Yearly: Visual Year Progress",
-  "version": "1.0",
+  "version": "1.0.0",
   "description": "Transform your New Tab into a beautiful, minimalist visualization of the year's progress. Stay motivated with real-time tracking, multiple themes, and high-precision timers.",
   "permissions": [
     "storage"

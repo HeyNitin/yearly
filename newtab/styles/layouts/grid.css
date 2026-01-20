@@ -1,0 +1,7 @@
+/* Grid Layout Styles */
+/*
+ * Default layout - displays day circles in a grid formation.
+ * Most grid styles are defined in base.css (#grid-container)
+ * and components.css (.circle). This file is for grid-specific
+ * overrides if needed in the future.
+ */

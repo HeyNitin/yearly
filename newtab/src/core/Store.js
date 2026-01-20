@@ -7,16 +7,18 @@ export class Store {
   constructor() {
     this.defaults = {
       theme: 'neon',
-      precision: 'high'
+      precision: 'high',
+      layout: 'grid'
     };
   }
 
   async load() {
     return new Promise((resolve) => {
-      chrome.storage.local.get(['theme', 'precision'], (result) => {
+      chrome.storage.local.get(['theme', 'precision', 'layout'], (result) => {
         resolve({
           theme: result.theme || this.defaults.theme,
-          precision: result.precision || this.defaults.precision
+          precision: result.precision || this.defaults.precision,
+          layout: result.layout || this.defaults.layout
         });
       });
     });
@@ -28,5 +30,9 @@ export class Store {
 
   setPrecision(precision) {
     chrome.storage.local.set({ precision });
+  }
+
+  setLayout(layout) {
+    chrome.storage.local.set({ layout });
   }
 }

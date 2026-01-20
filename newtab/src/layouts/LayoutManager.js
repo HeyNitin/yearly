@@ -4,13 +4,16 @@
  */
 
 import { GridLayout } from './GridLayout.js';
+import { MinimalLayout } from './MinimalLayout.js';
+import { getDateInfo } from '../utils/dateUtils.js';
 
 export class LayoutManager {
   constructor(containerId) {
     this.containerId = containerId;
     this.file = null; // Current layout instance
     this.layouts = {
-        'grid': GridLayout
+        'grid': GridLayout,
+        'minimal': MinimalLayout
     };
     // Default
     this.currentLayoutName = 'grid'; 
@@ -27,7 +30,7 @@ export class LayoutManager {
 
     const LayoutClass = this.layouts[name] || this.layouts['grid'];
     this.activeLayout = new LayoutClass(this.containerId);
-    this.activeLayout.mount(dateInfo);
+    this.activeLayout.mount(dateInfo || getDateInfo());
     this.currentLayoutName = name;
   }
 

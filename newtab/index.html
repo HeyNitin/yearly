@@ -4,7 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Year Progress</title>
-  <link rel="stylesheet" href="style.css">
+  <!-- Base styles -->
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/themes.css">
+  <link rel="stylesheet" href="styles/components.css">
+  <!-- Layout styles -->
+  <link rel="stylesheet" href="styles/layouts/grid.css">
+  <link rel="stylesheet" href="styles/layouts/minimal.css">
 </head>
 <body>
   <div id="app" class="fade-in">
@@ -29,45 +35,78 @@
       <div id="settings-modal" class="modal hidden">
         <div class="modal-content">
           <div class="modal-header">
-             <h2>Settings</h2>
-             <button id="close-modal-btn" class="close-btn">&times;</button>
-          </div>
-          
-          <div class="modal-section">
-            <h3>Theme</h3>
-            <div class="theme-grid">
-              <button class="theme-card" data-theme="neon">
-                <div class="preview neon"></div>
-                <span>Neon</span>
-              </button>
-              <button class="theme-card" data-theme="sunset">
-                 <div class="preview sunset"></div>
-                 <span>Sunset</span>
-              </button>
-              <button class="theme-card" data-theme="nature">
-                 <div class="preview nature"></div>
-                 <span>Nature</span>
-              </button>
-              <button class="theme-card" data-theme="minimal">
-                 <div class="preview minimal"></div>
-                 <span>Minimal</span>
-              </button>
-            </div>
+            <h2>Settings</h2>
+            <button id="close-modal-btn" class="close-btn">&times;</button>
           </div>
 
-          <div class="modal-section">
-            <h3>Time Precision</h3>
-            <div class="precision-control">
-              <label class="radio-label">
-                <input type="radio" name="precision" value="normal">
-                Normal (4 decimals)
-              </label>
+          <div class="modal-body">
+            <!-- Sidebar -->
+            <nav class="modal-sidebar">
+              <button class="sidebar-tab active" data-tab="themes">Themes</button>
+              <button class="sidebar-tab" data-tab="layouts">Layouts</button>
+              <button class="sidebar-tab" data-tab="others">Others</button>
+            </nav>
 
-              <label class="radio-label">
-                <input type="radio" name="precision" value="high" checked>
-                Hyper (6 decimals)
-              </label>
+            <!-- Content Panels -->
+            <div class="modal-panels">
+              <!-- Themes Panel -->
+              <div class="modal-panel active" data-panel="themes">
+                <h3>Choose Theme</h3>
+                <div class="theme-grid">
+                  <button class="theme-card" data-theme="neon">
+                    <div class="preview neon"></div>
+                    <span>Neon</span>
+                  </button>
+                  <button class="theme-card" data-theme="sunset">
+                    <div class="preview sunset"></div>
+                    <span>Sunset</span>
+                  </button>
+                  <button class="theme-card" data-theme="nature">
+                    <div class="preview nature"></div>
+                    <span>Nature</span>
+                  </button>
+                  <button class="theme-card" data-theme="minimal">
+                    <div class="preview minimal"></div>
+                    <span>Minimal</span>
+                  </button>
+                </div>
+              </div>
 
+              <!-- Layouts Panel -->
+              <div class="modal-panel" data-panel="layouts">
+                <h3>Choose Layout</h3>
+                <div class="layout-list">
+                  <button class="layout-card" data-layout="grid">
+                    <img src="../images/layout-grid.jpg" class="layout-preview-img" alt="Grid layout">
+                    <div class="layout-info">
+                      <span class="layout-name">Grid</span>
+                      <span class="layout-desc">Visualize your year with 365 circles</span>
+                    </div>
+                  </button>
+                  <button class="layout-card" data-layout="minimal">
+                    <img src="../images/layout-minimal.jpg" class="layout-preview-img" alt="Minimal layout">
+                    <div class="layout-info">
+                      <span class="layout-name">Minimal</span>
+                      <span class="layout-desc">Clean, distraction-free text display</span>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Others Panel -->
+              <div class="modal-panel" data-panel="others">
+                <h3>Time Precision</h3>
+                <div class="precision-control">
+                  <label class="radio-label">
+                    <input type="radio" name="precision" value="normal">
+                    Normal (4 decimals)
+                  </label>
+                  <label class="radio-label">
+                    <input type="radio" name="precision" value="high" checked>
+                    Hyper (6 decimals)
+                  </label>
+                </div>
+              </div>
             </div>
           </div>
         </div>
