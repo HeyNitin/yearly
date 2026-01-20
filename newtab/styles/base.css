@@ -18,7 +18,12 @@ body {
   display: flex;
   justify-content: center;
   align-items: center;
-  transition: background 0.5s ease, color 0.5s ease;
+  opacity: 0; /* Hide until theme loaded */
+}
+
+body.theme-ready {
+  opacity: 1;
+  transition: opacity 0.15s ease-out, background 0.5s ease, color 0.5s ease;
 }
 
 #app {

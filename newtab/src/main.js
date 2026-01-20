@@ -32,6 +32,7 @@ class App {
     
     // 2. Initialize Subsystems
     this.themeManager.init(settings.theme);
+    document.body.classList.add('theme-ready');
     this.settingsModal.init(settings.precision, settings.layout);
 
     // 3. Initialize Layout
