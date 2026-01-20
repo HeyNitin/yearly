@@ -36,8 +36,8 @@ body[data-theme='nature'] {
   --text-secondary: #6bf178;
 }
 
-/* Theme: Minimal */
-body[data-theme='minimal'] {
+/* Theme: Monochrome */
+body[data-theme='monochrome'] {
   --bg-color: #ffffff;
   --bg-gradient: none;
   --circle-empty: #e0e0e0;
@@ -48,50 +48,50 @@ body[data-theme='minimal'] {
   --text-secondary: #555555;
 }
 
-/* Minimal Theme Overrides for Modal */
-body[data-theme='minimal'] .modal-content {
+/* Monochrome Theme Overrides for Modal */
+body[data-theme='monochrome'] .modal-content {
   background: rgba(255, 255, 255, 0.95);
   color: black;
   border: 1px solid #ccc;
 }
 
-body[data-theme='minimal'] .close-btn {
+body[data-theme='monochrome'] .close-btn {
   color: black;
 }
 
-body[data-theme='minimal'] .theme-card {
+body[data-theme='monochrome'] .theme-card {
   color: black;
   border: 1px solid #eee;
 }
 
-body[data-theme='minimal'] .theme-card.active {
+body[data-theme='monochrome'] .theme-card.active {
   border-color: black;
   background: #eee;
 }
 
-body[data-theme='minimal'] .radio-label {
+body[data-theme='monochrome'] .radio-label {
   color: black;
   background: #f5f5f5;
 }
 
-body[data-theme='minimal'] .radio-label:hover {
+body[data-theme='monochrome'] .radio-label:hover {
   background: #eee;
 }
 
-body[data-theme='minimal'] .modal-sidebar {
+body[data-theme='monochrome'] .modal-sidebar {
   background: rgba(0, 0, 0, 0.05);
   border-right-color: #ddd;
 }
 
-body[data-theme='minimal'] .sidebar-tab {
+body[data-theme='monochrome'] .sidebar-tab {
   color: black;
 }
 
-body[data-theme='minimal'] .layout-card {
+body[data-theme='monochrome'] .layout-card {
   color: black;
   border-color: #eee;
 }
 
-body[data-theme='minimal'] .layout-card.active {
+body[data-theme='monochrome'] .layout-card.active {
   border-color: black;
 }

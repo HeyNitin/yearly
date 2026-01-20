@@ -1,0 +1,156 @@
+/* Clock Layout - Circular progress arc with analog clock */
+
+body.layout-clock #grid-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+body.layout-clock #app {
+  justify-content: center;
+}
+
+/* Clock Layout Container */
+.clock-layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 30px;
+}
+
+/* Clock Face Container */
+.clock-face {
+  position: relative;
+  width: 350px;
+  height: 350px;
+}
+
+/* Progress Ring SVG */
+.progress-ring {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.progress-bg {
+  fill: none;
+  stroke: var(--circle-empty);
+  stroke-width: 20;
+}
+
+.progress-fill {
+  fill: none;
+  stroke: var(--circle-filled);
+  stroke-width: 20;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.5s ease;
+}
+
+/* Clock Center */
+.clock-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 260px;
+  height: 260px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Clock Hands Container */
+.clock-hands {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 100%;
+  height: 100%;
+}
+
+/* Clock Hands */
+.hour-hand,
+.minute-hand {
+  position: absolute;
+  background: var(--text-primary);
+  border-radius: 4px;
+  left: 50%;
+  transform-origin: bottom center;
+}
+
+.hour-hand {
+  width: 4px;
+  height: 50px;
+  bottom: 50%;
+  opacity: 0.9;
+}
+
+.minute-hand {
+  width: 3px;
+  height: 70px;
+  bottom: 50%;
+  opacity: 0.8;
+}
+
+/* Center Dot */
+.clock-dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: var(--circle-filled);
+  border-radius: 50%;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+}
+
+/* Month Dots */
+.month-dots {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+}
+
+.month-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--circle-empty);
+  transition: box-shadow 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+
+.month-dot-fill {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 0%;
+  background: var(--circle-filled);
+  transition: height 0.3s ease;
+}
+
+.month-dot.filled .month-dot-fill,
+.month-dot.current .month-dot-fill {
+  box-shadow: 0 0 8px var(--circle-filled);
+}
+
+.month-dot.current {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 0.8;
+  }
+}

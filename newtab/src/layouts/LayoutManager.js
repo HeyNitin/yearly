@@ -5,6 +5,7 @@
 
 import { GridLayout } from './GridLayout.js';
 import { MinimalLayout } from './MinimalLayout.js';
+import { ClockLayout } from './ClockLayout.js';
 import { getDateInfo } from '../utils/dateUtils.js';
 
 export class LayoutManager {
@@ -13,7 +14,8 @@ export class LayoutManager {
     this.file = null; // Current layout instance
     this.layouts = {
         'grid': GridLayout,
-        'minimal': MinimalLayout
+        'minimal': MinimalLayout,
+        'clock': ClockLayout
     };
     // Default
     this.currentLayoutName = 'grid'; 

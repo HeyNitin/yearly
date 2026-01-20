@@ -11,6 +11,7 @@
   <!-- Layout styles -->
   <link rel="stylesheet" href="styles/layouts/grid.css">
   <link rel="stylesheet" href="styles/layouts/minimal.css">
+  <link rel="stylesheet" href="styles/layouts/clock.css">
 </head>
 <body>
   <div id="app" class="fade-in">
@@ -42,15 +43,15 @@
           <div class="modal-body">
             <!-- Sidebar -->
             <nav class="modal-sidebar">
-              <button class="sidebar-tab active" data-tab="themes">Themes</button>
-              <button class="sidebar-tab" data-tab="layouts">Layouts</button>
+              <button class="sidebar-tab active" data-tab="layouts">Layouts</button>
+              <button class="sidebar-tab" data-tab="themes">Themes</button>
               <button class="sidebar-tab" data-tab="others">Others</button>
             </nav>
 
             <!-- Content Panels -->
             <div class="modal-panels">
               <!-- Themes Panel -->
-              <div class="modal-panel active" data-panel="themes">
+              <div class="modal-panel" data-panel="themes">
                 <h3>Choose Theme</h3>
                 <div class="theme-grid">
                   <button class="theme-card" data-theme="neon">
@@ -65,15 +66,15 @@
                     <div class="preview nature"></div>
                     <span>Nature</span>
                   </button>
-                  <button class="theme-card" data-theme="minimal">
-                    <div class="preview minimal"></div>
-                    <span>Minimal</span>
+                  <button class="theme-card" data-theme="monochrome">
+                    <div class="preview monochrome"></div>
+                    <span>Monochrome</span>
                   </button>
                 </div>
               </div>
 
               <!-- Layouts Panel -->
-              <div class="modal-panel" data-panel="layouts">
+              <div class="modal-panel active" data-panel="layouts">
                 <h3>Choose Layout</h3>
                 <div class="layout-list">
                   <button class="layout-card" data-layout="grid">
@@ -88,6 +89,13 @@
                     <div class="layout-info">
                       <span class="layout-name">Minimal</span>
                       <span class="layout-desc">Clean, distraction-free text display</span>
+                    </div>
+                  </button>
+                  <button class="layout-card" data-layout="clock">
+                    <img src="../images/layout-clock.jpg" class="layout-preview-img" alt="Clock layout">
+                    <div class="layout-info">
+                      <span class="layout-name">Clock</span>
+                      <span class="layout-desc">Analog clock with circular progress</span>
                     </div>
                   </button>
                 </div>
