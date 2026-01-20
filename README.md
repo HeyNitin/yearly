@@ -1,24 +1,45 @@
-# Year Progress Extension
+# Yearly: Visual Year Progress
 
-A beautiful, minimal Chrome Extension that replaces your New Tab page with a visualization of the year's progress.
+**Yearly** transforms your Chrome New Tab page into a beautiful, minimalist visualization of the current year. Stay aware of time passing, stay motivated, and make every day count.
 
-## Installation
+## ✨ Features
 
-1. Open Chrome and navigate to `chrome://extensions`.
-2. Enable **Developer mode** in the top right corner.
-3. Click **Load unpacked**.
-4. Select the `year-progress-extension` folder:
-   `/Users/nitin/Desktop/Personal/year-progress-extension`
+- **Visual Grid**: A stunning 365/366 circle grid representing every day of the year.
+- **Real-time Progress**: Watch the current day fill up in real-time, down to the millisecond.
+- **Multiple Themes**:
+    - 🔴 **Neon**: Cyberpunk-inspired aesthetic.
+    - 🌅 **Sunset**: Warm gradients for a relaxing vibe.
+    - 🌿 **Nature**: Calming greens and organic tones.
+    - ⚪ **Minimal**: Clean, monochrome design for focus.
+- **Precision Modes**:
+    - **Hyper**: 6 decimal places, updating every frame (60fps).
+    - **Normal**: 4 decimal places, updating every second (battery saver).
+- **Responsive Design**: Adapts perfectly to any screen size.
 
-## Features
+## 🛠️ Architecture
 
-- **Visual Grid**: 365/366 circles representing the days of the year.
-- **Real-time Progress**: The current day fills up progressively based on the time.
-- **Toggle Support**: Use the extension popup to switch back to the default New Tab page without uninstalling.
-- **Responsive**: Adapts to screen size without scrolling.
+This extension is built with a scalable, modular architecture using modern **ES Modules**:
 
-## Customization
+- **Core**: State management (`Store.js`) and animation loop (`Loop.js`).
+- **Components**: Modular UI elements (`Header.js`, `SettingsModal.js`).
+- **Layouts**: Extensible layout system (`LayoutManager.js`, `GridLayout.js`).
+- **Themes**: robust theme switching system (`ThemeManager.js`).
 
-To add your own icons:
-1. Place `icon16.png`, `icon48.png`, and `icon128.png` in the `icons/` folder.
-2. Uncomment the `icons` section in `manifest.json`.
+## 🚀 Installation
+
+1.  Clone this repository or download the source code.
+2.  Open Chrome and navigate to `chrome://extensions`.
+3.  Enable **Developer mode** in the top right corner.
+4.  Click **Load unpacked**.
+5.  Select the `year-progress-extension` folder.
+
+## 💻 Tech Stack
+
+- **HTML5 & CSS3**: Custom grid layouts and CSS variables for theming.
+- **Vanilla JavaScript (ES6+)**: No external frameworks, ensuring specific lightweight performance.
+- **Chrome Storage API**: Persists your preferences (Theme, Precision) across sessions.
+
+## 👨‍💻 Author
+
+Built by **Nitin Kalra**
+[Twitter](https://x.com/07_Nitin_07)
