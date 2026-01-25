@@ -25,7 +25,7 @@ export class ThemeManager {
   }
 
   applyTheme(theme) {
-    document.body.setAttribute('data-theme', theme);
+    document.documentElement.setAttribute('data-theme', theme);
   }
 
   updateActiveCard(activeTheme) {

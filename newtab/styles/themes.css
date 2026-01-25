@@ -1,7 +1,19 @@
 /* Theme Definitions */
 
-/* Default Theme: Neon Pulse */
+/* Default Theme: Monochrome */
 :root {
+  --bg-color: #ffffff;
+  --bg-gradient: none;
+  --circle-empty: #e0e0e0;
+  --circle-filled: #000000;
+  --circle-glow: none;
+  --circle-border: rgba(0, 0, 0, 0.2);
+  --text-primary: #000000;
+  --text-secondary: #555555;
+}
+
+/* Theme: Neon Pulse */
+:root[data-theme='neon'] {
   --bg-color: #050505;
   --bg-gradient: radial-gradient(circle at 50% 50%, #1a1a2e 0%, #000000 100%);
   --circle-empty: #1a1a1a;
@@ -13,7 +25,7 @@
 }
 
 /* Theme: Sunset Wave */
-body[data-theme='sunset'] {
+:root[data-theme='sunset'] {
   --bg-color: #2d1b2e;
   --bg-gradient: linear-gradient(135deg, #2d1b2e 0%, #b04b4b 100%);
   --circle-empty: #442244;
@@ -25,7 +37,7 @@ body[data-theme='sunset'] {
 }
 
 /* Theme: Nature */
-body[data-theme='nature'] {
+:root[data-theme='nature'] {
   --bg-color: #0c1c13;
   --bg-gradient: linear-gradient(to bottom, #0c1c13, #17281e);
   --circle-empty: #1e382b;
@@ -36,62 +48,50 @@ body[data-theme='nature'] {
   --text-secondary: #6bf178;
 }
 
-/* Theme: Monochrome */
-body[data-theme='monochrome'] {
-  --bg-color: #ffffff;
-  --bg-gradient: none;
-  --circle-empty: #e0e0e0;
-  --circle-filled: #000000;
-  --circle-glow: none;
-  --circle-border: rgba(0, 0, 0, 0.2);
-  --text-primary: #000000;
-  --text-secondary: #555555;
-}
-
 /* Monochrome Theme Overrides for Modal */
-body[data-theme='monochrome'] .modal-content {
+:root[data-theme='monochrome'] .modal-content {
   background: rgba(255, 255, 255, 0.95);
   color: black;
   border: 1px solid #ccc;
 }
 
-body[data-theme='monochrome'] .close-btn {
+:root[data-theme='monochrome'] .close-btn {
   color: black;
 }
 
-body[data-theme='monochrome'] .theme-card {
+:root[data-theme='monochrome'] .theme-card {
   color: black;
   border: 1px solid #eee;
 }
 
-body[data-theme='monochrome'] .theme-card.active {
+:root[data-theme='monochrome'] .theme-card.active {
   border-color: black;
   background: #eee;
 }
 
-body[data-theme='monochrome'] .radio-label {
+:root[data-theme='monochrome'] .radio-label {
   color: black;
   background: #f5f5f5;
 }
 
-body[data-theme='monochrome'] .radio-label:hover {
+:root[data-theme='monochrome'] .radio-label:hover {
   background: #eee;
 }
 
-body[data-theme='monochrome'] .modal-sidebar {
+:root[data-theme='monochrome'] .modal-sidebar {
   background: rgba(0, 0, 0, 0.05);
   border-right-color: #ddd;
 }
 
-body[data-theme='monochrome'] .sidebar-tab {
+:root[data-theme='monochrome'] .sidebar-tab {
   color: black;
 }
 
-body[data-theme='monochrome'] .layout-card {
+:root[data-theme='monochrome'] .layout-card {
   color: black;
   border-color: #eee;
 }
 
-body[data-theme='monochrome'] .layout-card.active {
+:root[data-theme='monochrome'] .layout-card.active {
   border-color: black;
 }

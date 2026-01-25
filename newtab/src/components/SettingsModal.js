@@ -97,9 +97,6 @@ export class SettingsModal {
         const layout = card.dataset.layout;
         this.store.setLayout(layout);
         this.layoutManager.setLayout(layout);
-
-        // Move newly selected card to the top
-        layoutList.prepend(card);
       });
     });
   }
