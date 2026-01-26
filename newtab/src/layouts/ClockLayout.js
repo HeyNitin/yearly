@@ -1,15 +1,17 @@
 /**
  * ClockLayout.js
- * Circular progress arc with analog clock and month indicators
+ * Circular progress arc with analog clock and unit indicators (weeks/months)
  */
 
 export class ClockLayout {
   constructor(containerId) {
     this.container = document.getElementById(containerId);
     this.clockInterval = null;
+    this.unit = 'weeks';
   }
 
-  mount(dateInfo) {
+  mount(dateInfo, unit = 'weeks') {
+    this.unit = unit;
     document.body.classList.add('layout-clock');
     this.container.innerHTML = this.createClockHTML(dateInfo);
     this.cacheElements();
@@ -49,18 +51,18 @@ export class ClockLayout {
             </div>
           </div>
         </div>
-        <div class="month-dots">
-          ${this.createMonthDots()}
+        <div class="unit-dots ${this.unit === 'weeks' ? 'weeks-mode' : 'months-mode'}">
+          ${this.createUnitDots()}
         </div>
       </div>
     `;
   }
 
-  createMonthDots() {
-    const months = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
-    return months.map((_, index) =>
-      `<div class="month-dot" data-month="${index}">
-        <div class="month-dot-fill"></div>
+  createUnitDots() {
+    const count = this.unit === 'weeks' ? 52 : 12;
+    return Array.from({ length: count }, (_, index) =>
+      `<div class="unit-dot" data-index="${index}">
+        <div class="unit-dot-fill"></div>
       </div>`
     ).join('');
   }
@@ -69,14 +71,14 @@ export class ClockLayout {
     this.progressFill = this.container.querySelector('.progress-fill');
     this.hourHand = this.container.querySelector('.hour-hand');
     this.minuteHand = this.container.querySelector('.minute-hand');
-    this.monthDots = this.container.querySelectorAll('.month-dot');
-    this.monthDotFills = this.container.querySelectorAll('.month-dot-fill');
+    this.unitDots = this.container.querySelectorAll('.unit-dot');
+    this.unitDotFills = this.container.querySelectorAll('.unit-dot-fill');
   }
 
   update(dateInfo) {
     this.updateProgressArc(dateInfo);
     this.updateClockHands();
-    this.updateMonthDots();
+    this.updateUnitDots(dateInfo);
   }
 
   updateProgressArc(dateInfo) {
@@ -103,6 +105,42 @@ export class ClockLayout {
     this.minuteHand.style.transform = `translateX(-50%) rotate(${minuteAngle}deg)`;
   }
 
+  updateUnitDots(dateInfo) {
+    if (this.unit === 'weeks') {
+      this.updateWeekDots(dateInfo);
+    } else {
+      this.updateMonthDots();
+    }
+  }
+
+  updateWeekDots(dateInfo) {
+    const dayOfYear = dateInfo.dayOfYear;
+    const currentWeek = Math.ceil(dayOfYear / 7);
+
+    // Calculate progress within current week (0-100%)
+    const dayInWeek = ((dayOfYear - 1) % 7) + 1;
+    const weekProgress = ((dayInWeek - 1 + dateInfo.dayProgressPercent / 100) / 7) * 100;
+
+    this.unitDots.forEach((dot, index) => {
+      const fill = this.unitDotFills[index];
+      const weekNum = index + 1;
+      dot.classList.remove('filled', 'current');
+
+      if (weekNum < currentWeek) {
+        // Past weeks: fully filled
+        dot.classList.add('filled');
+        fill.style.height = '100%';
+      } else if (weekNum === currentWeek) {
+        // Current week: partial fill
+        dot.classList.add('current');
+        fill.style.height = `${weekProgress}%`;
+      } else {
+        // Future weeks: empty
+        fill.style.height = '0%';
+      }
+    });
+  }
+
   updateMonthDots() {
     const now = new Date();
     const currentMonth = now.getMonth();
@@ -110,8 +148,8 @@ export class ClockLayout {
     const daysInMonth = new Date(now.getFullYear(), currentMonth + 1, 0).getDate();
     const dayProgress = (currentDay / daysInMonth) * 100;
 
-    this.monthDots.forEach((dot, index) => {
-      const fill = this.monthDotFills[index];
+    this.unitDots.forEach((dot, index) => {
+      const fill = this.unitDotFills[index];
       dot.classList.remove('filled', 'current');
 
       if (index < currentMonth) {

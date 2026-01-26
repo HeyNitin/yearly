@@ -9,18 +9,22 @@ export class Store {
       theme: 'monochrome',
       precision: 'normal',
       layout: 'grid',
-      monochromeMode: 'auto'
+      monochromeMode: 'auto',
+      gridUnit: 'days',    // 'days' | 'weeks' | 'months'
+      clockUnit: 'weeks'   // 'weeks' | 'months'
     };
   }
 
   async load() {
     return new Promise((resolve) => {
-      chrome.storage.local.get(['theme', 'precision', 'layout', 'monochromeMode'], (result) => {
+      chrome.storage.local.get(['theme', 'precision', 'layout', 'monochromeMode', 'gridUnit', 'clockUnit'], (result) => {
         const settings = {
           theme: result.theme || this.defaults.theme,
           precision: result.precision || this.defaults.precision,
           layout: result.layout || this.defaults.layout,
-          monochromeMode: result.monochromeMode || this.defaults.monochromeMode
+          monochromeMode: result.monochromeMode || this.defaults.monochromeMode,
+          gridUnit: result.gridUnit || this.defaults.gridUnit,
+          clockUnit: result.clockUnit || this.defaults.clockUnit
         };
         // Sync localStorage cache for instant theme loading on next visit
         localStorage.setItem('theme', settings.theme);
@@ -46,5 +50,13 @@ export class Store {
   setMonochromeMode(mode) {
     chrome.storage.local.set({ monochromeMode: mode });
     localStorage.setItem('monochromeMode', mode);
+  }
+
+  setGridUnit(unit) {
+    chrome.storage.local.set({ gridUnit: unit });
+  }
+
+  setClockUnit(unit) {
+    chrome.storage.local.set({ clockUnit: unit });
   }
 }

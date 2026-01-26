@@ -108,16 +108,27 @@ body.layout-clock #app {
   z-index: 10;
 }
 
-/* Month Dots */
-.month-dots {
+/* Unit Dots (weeks or months) */
+.unit-dots {
   display: grid;
+  gap: 8px;
+}
+
+/* Months mode: 6 columns */
+.unit-dots.months-mode {
   grid-template-columns: repeat(6, 1fr);
   gap: 10px;
 }
 
-.month-dot {
-  width: 12px;
-  height: 12px;
+/* Weeks mode: 13 columns (52 weeks / 4 rows) */
+.unit-dots.weeks-mode {
+  grid-template-columns: repeat(13, 1fr);
+  gap: 6px;
+}
+
+.unit-dot {
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: var(--circle-empty);
   transition: box-shadow 0.3s;
@@ -125,7 +136,13 @@ body.layout-clock #app {
   overflow: hidden;
 }
 
-.month-dot-fill {
+/* Larger dots for months mode */
+.unit-dots.months-mode .unit-dot {
+  width: 12px;
+  height: 12px;
+}
+
+.unit-dot-fill {
   position: absolute;
   bottom: 0;
   left: 0;
@@ -135,12 +152,12 @@ body.layout-clock #app {
   transition: height 0.3s ease;
 }
 
-.month-dot.filled .month-dot-fill,
-.month-dot.current .month-dot-fill {
+.unit-dot.filled .unit-dot-fill,
+.unit-dot.current .unit-dot-fill {
   box-shadow: 0 0 8px var(--circle-filled);
 }
 
-.month-dot.current {
+.unit-dot.current {
   animation: pulse 2s ease-in-out infinite;
 }
 

@@ -20,22 +20,31 @@ export class LayoutManager {
         'circular-calendar': CircularCalendarLayout
     };
     // Default
-    this.currentLayoutName = 'grid'; 
+    this.currentLayoutName = 'grid';
+    this.currentUnit = null;
   }
 
-  init(layoutName = 'grid', dateInfo) {
-    this.setLayout(layoutName, dateInfo);
+  init(layoutName = 'grid', dateInfo, unit) {
+    this.setLayout(layoutName, dateInfo, unit);
   }
 
-  setLayout(name, dateInfo) {
+  setLayout(name, dateInfo, unit) {
     if (this.activeLayout) {
         this.activeLayout.unmount();
     }
 
     const LayoutClass = this.layouts[name] || this.layouts['grid'];
     this.activeLayout = new LayoutClass(this.containerId);
-    this.activeLayout.mount(dateInfo || getDateInfo());
+    this.currentUnit = unit;
+    this.activeLayout.mount(dateInfo || getDateInfo(), unit);
     this.currentLayoutName = name;
+  }
+
+  setUnit(unit) {
+    this.currentUnit = unit;
+    if (this.activeLayout) {
+      this.activeLayout.mount(getDateInfo(), unit);
+    }
   }
 
   update(dateInfo) {

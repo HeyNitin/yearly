@@ -29,14 +29,16 @@ class App {
   async init() {
     // 1. Load Settings
     const settings = await this.store.load();
-    
+
     // 2. Initialize Subsystems
     this.themeManager.init(settings.theme, settings.monochromeMode);
     document.body.classList.add('theme-ready');
-    this.settingsModal.init(settings.precision, settings.layout);
+    this.settingsModal.init(settings.precision, settings.layout, settings.gridUnit, settings.clockUnit);
 
-    // 3. Initialize Layout
-    this.layoutManager.init(settings.layout, getDateInfo());
+    // 3. Initialize Layout with appropriate unit
+    const currentUnit = settings.layout === 'grid' ? settings.gridUnit :
+                        settings.layout === 'clock' ? settings.clockUnit : null;
+    this.layoutManager.init(settings.layout, getDateInfo(), currentUnit);
 
     // 4. Start Loop
     this.loop.start(settings.precision);
