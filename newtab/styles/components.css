@@ -321,3 +321,113 @@
   align-items: center;
   justify-content: center;
 }
+
+/* Theme Option Toggle */
+.theme-option {
+  display: none;
+  margin-top: 20px;
+  padding: 15px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 10px;
+}
+
+.theme-option.visible {
+  display: block;
+}
+
+.theme-option-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.theme-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.theme-option-title {
+  font-weight: 500;
+  font-size: 0.95rem;
+}
+
+.theme-option-desc {
+  font-size: 0.8rem;
+  opacity: 0.6;
+}
+
+/* Mode Tabs */
+.mode-tabs {
+  display: flex;
+  gap: 4px;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 8px;
+  padding: 4px;
+}
+
+.mode-tab {
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.6);
+  padding: 6px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  transition: all 0.2s;
+}
+
+.mode-tab:hover {
+  color: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.mode-tab.active {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
+
+/* Theme-specific mode tab overrides */
+:root[data-theme='monochrome'] .theme-option {
+  background: #f0f0f0;
+}
+
+:root[data-theme='monochrome'] .mode-tabs {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+:root[data-theme='monochrome'] .mode-tab {
+  color: rgba(0, 0, 0, 0.5);
+}
+
+:root[data-theme='monochrome'] .mode-tab:hover {
+  color: rgba(0, 0, 0, 0.8);
+  background: rgba(0, 0, 0, 0.08);
+}
+
+:root[data-theme='monochrome'] .mode-tab.active {
+  background: rgba(0, 0, 0, 0.12);
+  color: #000;
+}
+
+:root[data-theme='monochrome-dark'] .theme-option {
+  background: #2a2a2a;
+}
+
+:root[data-theme='monochrome-dark'] .mode-tabs {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme='monochrome-dark'] .mode-tab {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+:root[data-theme='monochrome-dark'] .mode-tab:hover {
+  color: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+:root[data-theme='monochrome-dark'] .mode-tab.active {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}

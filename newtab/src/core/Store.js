@@ -8,20 +8,23 @@ export class Store {
     this.defaults = {
       theme: 'monochrome',
       precision: 'normal',
-      layout: 'grid'
+      layout: 'grid',
+      monochromeMode: 'auto'
     };
   }
 
   async load() {
     return new Promise((resolve) => {
-      chrome.storage.local.get(['theme', 'precision', 'layout'], (result) => {
+      chrome.storage.local.get(['theme', 'precision', 'layout', 'monochromeMode'], (result) => {
         const settings = {
           theme: result.theme || this.defaults.theme,
           precision: result.precision || this.defaults.precision,
-          layout: result.layout || this.defaults.layout
+          layout: result.layout || this.defaults.layout,
+          monochromeMode: result.monochromeMode || this.defaults.monochromeMode
         };
         // Sync localStorage cache for instant theme loading on next visit
         localStorage.setItem('theme', settings.theme);
+        localStorage.setItem('monochromeMode', settings.monochromeMode);
         resolve(settings);
       });
     });
@@ -38,5 +41,10 @@ export class Store {
 
   setLayout(layout) {
     chrome.storage.local.set({ layout });
+  }
+
+  setMonochromeMode(mode) {
+    chrome.storage.local.set({ monochromeMode: mode });
+    localStorage.setItem('monochromeMode', mode);
   }
 }

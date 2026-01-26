@@ -48,6 +48,18 @@
   --text-secondary: #6bf178;
 }
 
+/* Theme: Monochrome Dark (auto-dim variant) */
+:root[data-theme='monochrome-dark'] {
+  --bg-color: #1a1a1a;
+  --bg-gradient: none;
+  --circle-empty: #333333;
+  --circle-filled: #ffffff;
+  --circle-glow: none;
+  --circle-border: rgba(255, 255, 255, 0.3);
+  --text-primary: #ffffff;
+  --text-secondary: #aaaaaa;
+}
+
 /* Monochrome Theme Overrides for Modal */
 :root[data-theme='monochrome'] .modal-content {
   background: rgba(255, 255, 255, 0.95);
@@ -94,4 +106,52 @@
 
 :root[data-theme='monochrome'] .layout-card.active {
   border-color: black;
+}
+
+/* Monochrome Dark Theme Overrides for Modal */
+:root[data-theme='monochrome-dark'] .modal-content {
+  background: rgba(30, 30, 30, 0.95);
+  color: white;
+  border: 1px solid #444;
+}
+
+:root[data-theme='monochrome-dark'] .close-btn {
+  color: white;
+}
+
+:root[data-theme='monochrome-dark'] .theme-card {
+  color: white;
+  border: 1px solid #444;
+}
+
+:root[data-theme='monochrome-dark'] .theme-card.active {
+  border-color: white;
+  background: #333;
+}
+
+:root[data-theme='monochrome-dark'] .radio-label {
+  color: white;
+  background: #2a2a2a;
+}
+
+:root[data-theme='monochrome-dark'] .radio-label:hover {
+  background: #333;
+}
+
+:root[data-theme='monochrome-dark'] .modal-sidebar {
+  background: rgba(255, 255, 255, 0.05);
+  border-right-color: #444;
+}
+
+:root[data-theme='monochrome-dark'] .sidebar-tab {
+  color: white;
+}
+
+:root[data-theme='monochrome-dark'] .layout-card {
+  color: white;
+  border-color: #444;
+}
+
+:root[data-theme='monochrome-dark'] .layout-card.active {
+  border-color: white;
 }

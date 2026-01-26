@@ -31,7 +31,7 @@ class App {
     const settings = await this.store.load();
     
     // 2. Initialize Subsystems
-    this.themeManager.init(settings.theme);
+    this.themeManager.init(settings.theme, settings.monochromeMode);
     document.body.classList.add('theme-ready');
     this.settingsModal.init(settings.precision, settings.layout);
 
