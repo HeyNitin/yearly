@@ -1,0 +1,292 @@
+/**
+ * OnboardingModal.js
+ * 4-step onboarding wizard for first-time users
+ */
+
+export class OnboardingModal {
+  constructor(store, onComplete) {
+    this.store = store;
+    this.onComplete = onComplete;
+    this.currentStep = 0;
+    this.totalSteps = 4;
+    this.modal = null;
+    this.isTransitioning = false;
+  }
+
+  show() {
+    this.modal = this.createModal();
+    document.body.appendChild(this.modal);
+
+    // Trigger animation
+    requestAnimationFrame(() => {
+      this.modal.classList.remove('hidden');
+    });
+  }
+
+  createModal() {
+    const modal = document.createElement('div');
+    modal.className = 'onboarding-modal hidden';
+    modal.innerHTML = `
+      <div class="onboarding-content">
+        <button class="onboarding-skip">Skip</button>
+        <div class="onboarding-step">
+          ${this.getStepContent(0)}
+        </div>
+        <div class="onboarding-footer">
+          <div class="progress-dots">
+            ${this.createProgressDots()}
+          </div>
+          <div class="onboarding-nav">
+            <button class="onboarding-btn back" disabled>Back</button>
+            <button class="onboarding-btn next">Next</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    this.bindEvents(modal);
+    return modal;
+  }
+
+  createProgressDots() {
+    return Array.from({ length: this.totalSteps }, (_, i) =>
+      `<button class="progress-dot${i === 0 ? ' active' : ''}" data-step="${i}"></button>`
+    ).join('');
+  }
+
+  getStepContent(step) {
+    switch (step) {
+      case 0: return this.getWelcomeStep();
+      case 1: return this.getVisualizationStep();
+      case 2: return this.getLayoutsStep();
+      case 3: return this.getCustomizeStep();
+      default: return '';
+    }
+  }
+
+  getWelcomeStep() {
+    return `
+      <h2>Welcome to Year Progress</h2>
+      <p>Visualize your year at a glance. Watch each day fill up as time passes, giving you a beautiful and mindful perspective on the passage of time.</p>
+      <div class="welcome-visual">
+        <div class="animated-progress-circle">
+          <div class="fill"></div>
+        </div>
+      </div>
+    `;
+  }
+
+  getVisualizationStep() {
+    return `
+      <h2>Reading the Circles</h2>
+      <p>Each circle represents a unit of time. Here's how to read them:</p>
+      <div class="circle-demo">
+        <div class="demo-circle-item">
+          <div class="demo-circle filled"></div>
+          <div class="demo-label">
+            <strong>Filled</strong>
+            Past (completed)
+          </div>
+        </div>
+        <div class="demo-circle-item">
+          <div class="demo-circle current">
+            <div class="demo-fill"></div>
+          </div>
+          <div class="demo-label">
+            <strong>Current</strong>
+            Today's progress
+          </div>
+        </div>
+        <div class="demo-circle-item">
+          <div class="demo-circle empty"></div>
+          <div class="demo-label">
+            <strong>Empty</strong>
+            Future
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  getLayoutsStep() {
+    return `
+      <h2>Choose Your View</h2>
+      <p>Pick a layout that suits your style:</p>
+      <div class="layouts-preview">
+        <div class="layout-preview-item">
+          <img src="../images/layout-grid.jpg" alt="Grid layout">
+          <span>Grid</span>
+        </div>
+        <div class="layout-preview-item">
+          <img src="../images/layout-clock.jpg" alt="Clock layout">
+          <span>Clock</span>
+        </div>
+        <div class="layout-preview-item">
+          <img src="../images/layout-minimal.jpg" alt="Minimal layout">
+          <span>Minimal</span>
+        </div>
+        <div class="layout-preview-item">
+          <img src="../images/layout-circular-calendar.jpg" alt="Circular Calendar layout">
+          <span>Circular Calendar</span>
+        </div>
+      </div>
+    `;
+  }
+
+  getCustomizeStep() {
+    return `
+      <h2>Make It Yours</h2>
+      <p>Personalize your experience with these options:</p>
+      <div class="customize-features">
+        <div class="feature-item">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+          </div>
+          <div class="feature-text">
+            <strong>Themes</strong>
+            <span>Neon, Sunset, Nature, or Monochrome</span>
+          </div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
+          </div>
+          <div class="feature-text">
+            <strong>Precision</strong>
+            <span>Normal or hyper-accurate time tracking</span>
+          </div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>
+          </div>
+          <div class="feature-text">
+            <strong>Units</strong>
+            <span>Days, weeks, or months view</span>
+          </div>
+        </div>
+      </div>
+      <div class="settings-pointer">
+        <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.04.3-.06.63-.06.94s.02.64.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.04.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.57 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.08-.47-.12-.61l-2.03-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+        Click the gear icon anytime to customize
+      </div>
+    `;
+  }
+
+  bindEvents(modal) {
+    // Skip button
+    modal.querySelector('.onboarding-skip').addEventListener('click', () => {
+      this.complete();
+    });
+
+    // Back button
+    modal.querySelector('.onboarding-btn.back').addEventListener('click', () => {
+      if (this.currentStep > 0) {
+        this.goToStep(this.currentStep - 1);
+      }
+    });
+
+    // Next button
+    modal.querySelector('.onboarding-btn.next').addEventListener('click', () => {
+      this.handleNext();
+    });
+
+    // Progress dots
+    modal.querySelectorAll('.progress-dot').forEach(dot => {
+      dot.addEventListener('click', () => {
+        const step = parseInt(dot.dataset.step, 10);
+        this.goToStep(step);
+      });
+    });
+
+    // Close on click outside
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        this.complete();
+      }
+    });
+  }
+
+  handleNext() {
+    if (this.currentStep < this.totalSteps - 1) {
+      this.goToStep(this.currentStep + 1);
+    } else {
+      this.complete();
+    }
+  }
+
+  goToStep(step) {
+    if (step === this.currentStep || this.isTransitioning) return;
+    if (step < 0 || step >= this.totalSteps) return;
+
+    this.isTransitioning = true;
+    const stepContainer = this.modal.querySelector('.onboarding-step');
+    const direction = step > this.currentStep ? 'left' : 'right';
+
+    // Fade out current step
+    stepContainer.classList.add('fade-out');
+    if (direction === 'right') {
+      stepContainer.style.transform = 'translateX(20px)';
+    }
+
+    setTimeout(() => {
+      // Update content
+      stepContainer.innerHTML = this.getStepContent(step);
+      this.currentStep = step;
+      this.updateProgress();
+      this.updateNavigation();
+
+      // Prepare for fade in
+      stepContainer.classList.remove('fade-out');
+      stepContainer.classList.add('fade-in');
+
+      requestAnimationFrame(() => {
+        stepContainer.classList.remove('fade-in');
+        stepContainer.style.transform = '';
+        this.isTransitioning = false;
+      });
+    }, 200);
+  }
+
+  updateProgress() {
+    const dots = this.modal.querySelectorAll('.progress-dot');
+    dots.forEach((dot, index) => {
+      dot.classList.remove('active', 'completed');
+      if (index === this.currentStep) {
+        dot.classList.add('active');
+      } else if (index < this.currentStep) {
+        dot.classList.add('completed');
+      }
+    });
+  }
+
+  updateNavigation() {
+    const backBtn = this.modal.querySelector('.onboarding-btn.back');
+    const nextBtn = this.modal.querySelector('.onboarding-btn.next');
+
+    // Disable back on first step
+    backBtn.disabled = this.currentStep === 0;
+
+    // Change button text on last step
+    if (this.currentStep === this.totalSteps - 1) {
+      nextBtn.textContent = 'Get Started';
+    } else {
+      nextBtn.textContent = 'Next';
+    }
+  }
+
+  complete() {
+    // Mark onboarding as completed
+    this.store.setOnboardingCompleted();
+
+    // Fade out and remove modal
+    this.modal.classList.add('hidden');
+
+    setTimeout(() => {
+      this.modal.remove();
+      if (this.onComplete) {
+        this.onComplete();
+      }
+    }, 300);
+  }
+}

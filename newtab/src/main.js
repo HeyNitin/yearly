@@ -9,6 +9,7 @@ import { ThemeManager } from './themes/ThemeManager.js';
 import { LayoutManager } from './layouts/LayoutManager.js';
 import { Header } from './components/Header.js';
 import { SettingsModal } from './components/SettingsModal.js';
+import { OnboardingModal } from './components/OnboardingModal.js';
 import { getDateInfo } from './utils/dateUtils.js';
 
 class App {
@@ -42,6 +43,12 @@ class App {
 
     // 4. Start Loop
     this.loop.start(settings.precision);
+
+    // 5. Show onboarding for first-time users
+    if (!settings.onboardingCompleted) {
+      const onboarding = new OnboardingModal(this.store, () => {});
+      onboarding.show();
+    }
   }
 
   tick(dateInfo) {

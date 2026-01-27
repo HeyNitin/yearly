@@ -8,23 +8,25 @@ export class Store {
     this.defaults = {
       theme: 'monochrome',
       precision: 'normal',
-      layout: 'grid',
+      layout: 'clock',
       monochromeMode: 'auto',
       gridUnit: 'days',    // 'days' | 'weeks' | 'months'
-      clockUnit: 'weeks'   // 'weeks' | 'months'
+      clockUnit: 'weeks',  // 'weeks' | 'months'
+      onboardingCompleted: false
     };
   }
 
   async load() {
     return new Promise((resolve) => {
-      chrome.storage.local.get(['theme', 'precision', 'layout', 'monochromeMode', 'gridUnit', 'clockUnit'], (result) => {
+      chrome.storage.local.get(['theme', 'precision', 'layout', 'monochromeMode', 'gridUnit', 'clockUnit', 'onboardingCompleted'], (result) => {
         const settings = {
           theme: result.theme || this.defaults.theme,
           precision: result.precision || this.defaults.precision,
           layout: result.layout || this.defaults.layout,
           monochromeMode: result.monochromeMode || this.defaults.monochromeMode,
           gridUnit: result.gridUnit || this.defaults.gridUnit,
-          clockUnit: result.clockUnit || this.defaults.clockUnit
+          clockUnit: result.clockUnit || this.defaults.clockUnit,
+          onboardingCompleted: result.onboardingCompleted || this.defaults.onboardingCompleted
         };
         // Sync localStorage cache for instant theme loading on next visit
         localStorage.setItem('theme', settings.theme);
@@ -58,5 +60,9 @@ export class Store {
 
   setClockUnit(unit) {
     chrome.storage.local.set({ clockUnit: unit });
+  }
+
+  setOnboardingCompleted() {
+    chrome.storage.local.set({ onboardingCompleted: true });
   }
 }
