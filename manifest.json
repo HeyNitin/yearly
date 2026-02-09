@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Yearly: Visual Year Progress",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Transform your New Tab into a beautiful year progress visualization with themes and layouts.",
   "permissions": [
     "storage"

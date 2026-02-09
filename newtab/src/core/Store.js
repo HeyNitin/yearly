@@ -7,7 +7,7 @@ export class Store {
   constructor() {
     this.defaults = {
       theme: 'monochrome',
-      precision: 'normal',
+      precision: 'high',
       layout: 'clock',
       monochromeMode: 'auto',
       gridUnit: 'days',    // 'days' | 'weeks' | 'months'
