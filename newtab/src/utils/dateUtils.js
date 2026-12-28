@@ -131,3 +131,14 @@ export const getDateInfo = (now = new Date()) => {
     yearProgress
   };
 };
+
+// The year is shown as 52 weeks. The last one also takes the leftover
+// 1 day (2 in leap years), so it runs 8 or 9 days.
+export const getWeekInfo = ({ dayOfYear, totalDays, dayProgressPercent }) => {
+  const currentWeek = Math.min(Math.ceil(dayOfYear / 7), 52);
+  const weekStartDay = (currentWeek - 1) * 7 + 1;
+  const weekLength = currentWeek === 52 ? totalDays - weekStartDay + 1 : 7;
+  const weekProgress = ((dayOfYear - weekStartDay + dayProgressPercent / 100) / weekLength) * 100;
+
+  return { currentWeek, weekProgress };
+};

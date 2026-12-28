@@ -3,6 +3,8 @@
  * Circular progress arc with analog clock and unit indicators (weeks/months)
  */
 
+import { getWeekInfo } from '../utils/dateUtils.js';
+
 export class ClockLayout {
   constructor(containerId) {
     this.container = document.getElementById(containerId);
@@ -114,12 +116,7 @@ export class ClockLayout {
   }
 
   updateWeekDots(dateInfo) {
-    const dayOfYear = dateInfo.dayOfYear;
-    const currentWeek = Math.ceil(dayOfYear / 7);
-
-    // Calculate progress within current week (0-100%)
-    const dayInWeek = ((dayOfYear - 1) % 7) + 1;
-    const weekProgress = ((dayInWeek - 1 + dateInfo.dayProgressPercent / 100) / 7) * 100;
+    const { currentWeek, weekProgress } = getWeekInfo(dateInfo);
 
     this.unitDots.forEach((dot, index) => {
       const fill = this.unitDotFills[index];

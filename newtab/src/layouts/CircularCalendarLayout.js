@@ -44,6 +44,8 @@ export class CircularCalendarLayout {
   }
 
   mount(dateInfo) {
+    this.year = dateInfo.year;
+    this.months[1].days = this.isLeapYear(dateInfo.year) ? 29 : 28;
     document.body.classList.add('layout-circular-calendar');
     this.container.innerHTML = this.createSVG(dateInfo);
     this.cacheElements();
@@ -320,6 +322,12 @@ export class CircularCalendarLayout {
   }
 
   update(dateInfo) {
+    // New year: redraw so the centre year and spoke count are right
+    if (dateInfo.year !== this.year) {
+      this.mount(dateInfo);
+      return;
+    }
+
     const currentDay = dateInfo.dayOfYear;
     const spokeLength = this.config.rings.daysOuter - this.config.rings.daysInner; // 110
 
