@@ -6,9 +6,6 @@
 
 import { throwConfetti } from './confetti.js';
 
-// Days of mourning or reflection are named, without confetti. Milad-un-Nabi is
-// also observed by many as the Prophet's death anniversary (Barah Wafat).
-const QUIET = ['Good Friday', 'Milad-un-Nabi', 'Gandhi Jayanti', 'Buddha Purnima'];
 const NEW_YEAR = "New Year's Day";
 
 export class Celebration {
@@ -50,13 +47,12 @@ export class Celebration {
   today(year, dayOfYear) {
     const events = this.dates.eventsFor(year).filter(({ day }) => day === dayOfYear);
     const names = events.map(({ name }) => name);
-    let confetti = events.some((event) =>
-      event.kind === 'mine' ? event.confetti !== false : !QUIET.includes(event.id));
+    let confetti = events.some((event) => this.dates.confettiFor(event));
 
     // New Year is celebrated even with festivals turned off, unless removed
     if (dayOfYear === 1 && !names.includes(NEW_YEAR) && !this.dates.removed.includes(NEW_YEAR)) {
       names.push(NEW_YEAR);
-      confetti = true;
+      confetti ||= this.dates.confettiFor({ kind: 'festival', id: NEW_YEAR });
     }
     return { names, confetti: confetti && this.dates.confettiOn };
   }

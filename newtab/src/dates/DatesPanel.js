@@ -3,11 +3,13 @@
  * The Dates tab in Settings: add your own, remove any, bring festivals back.
  */
 
+import { throwConfetti } from './confetti.js';
 import { getDateInfo } from '../utils/dateUtils.js';
 
 export class DatesPanel {
   constructor(dates) {
     this.dates = dates;
+    this.confirming = null; // the date waiting for "Remove?" to be answered
     this.form = document.getElementById('date-form');
     this.name = document.getElementById('date-name');
     this.date = document.getElementById('date-value');
@@ -60,6 +62,50 @@ export class DatesPanel {
       this.dates.festivalsOn ? 'All removed.' : 'Turned off.');
   }
 
+  button(text, ariaLabel, className, onClick) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = className;
+    button.textContent = text;
+    button.setAttribute('aria-label', ariaLabel);
+    button.addEventListener('click', onClick);
+    return button;
+  }
+
+  // Ticking it plays the confetti once, so you can see what you chose
+  confettiChoice(event) {
+    const choice = document.createElement('label');
+    choice.className = 'date-confetti';
+    choice.title = this.dates.confettiOn ? 'Confetti on the day' : 'All confetti is turned off';
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = this.dates.confettiFor(event);
+    box.disabled = !this.dates.confettiOn;
+    box.setAttribute('aria-label', `Confetti for ${event.name}`);
+    box.addEventListener('change', () => {
+      if (box.checked) throwConfetti();
+      this.dates.setEventConfetti(event, box.checked);
+      this.focus(`Confetti for ${event.name}`);
+    });
+    choice.append(box, '🎉');
+    return choice;
+  }
+
+  // Swaps a row between its normal form and "Remove?"
+  ask(id, event) {
+    this.confirming = id;
+    this.render();
+    this.focus(id ? `Keep ${event.name}` : `Remove ${event.name}`);
+  }
+
+  // Redrawing the list would otherwise lose the keyboard's place
+  focus(ariaLabel) {
+    [this.mineList, this.festivalList]
+      .flatMap((list) => [...list.querySelectorAll('[aria-label]')])
+      .find((element) => element.getAttribute('aria-label') === ariaLabel)
+      ?.focus({ preventScroll: true });
+  }
+
   fill(list, events, emptyText) {
     list.replaceChildren(...events.map((event) => {
       const [year, month, day] = event.date.split('-').map(Number);
@@ -76,12 +122,22 @@ export class DatesPanel {
       const label = document.createElement('span');
       label.className = 'date-name';
       label.textContent = event.name;
-      const remove = document.createElement('button');
-      remove.type = 'button';
-      remove.textContent = 'Remove';
-      remove.setAttribute('aria-label', `Remove ${event.name}`);
-      remove.addEventListener('click', () => this.dates.remove(event));
-      item.append(dateLabel, label, remove);
+      if (this.confirming === event.id) {
+        const question = document.createElement('span');
+        question.className = 'date-name';
+        question.textContent = `Remove ${event.name}?`;
+        item.className = 'confirming';
+        item.append(question,
+          this.button('Cancel', `Keep ${event.name}`, 'keep', () => this.ask(null, event)),
+          this.button('Remove', `Yes, remove ${event.name}`, 'remove', () => {
+            this.confirming = null;
+            this.dates.remove(event);
+          }));
+        return item;
+      }
+
+      item.append(dateLabel, label, this.confettiChoice(event),
+        this.button('Remove', `Remove ${event.name}`, 'remove', () => this.ask(event.id, event)));
       return item;
     }));
 

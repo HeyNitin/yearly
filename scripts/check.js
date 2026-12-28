@@ -142,8 +142,14 @@ for (const layout of ['circular-calendar', 'grid']) {
       await page.fill('#date-value', '2027-07-08');
       await page.click('#date-form button[type="submit"]');
       expect(await page.locator(marks).count() === festivals + 1, 'own date was not marked');
+      // Removing asks first, and Cancel keeps the date
       await page.click('[aria-label="Remove Holi"]');
-      await page.click('[aria-label="Remove Trip"]');
+      await page.click('[aria-label="Keep Holi"]');
+      expect(await page.locator(marks).count() === festivals + 1, 'Cancel still removed it');
+      for (const name of ['Holi', 'Trip']) {
+        await page.click(`[aria-label="Remove ${name}"]`);
+        await page.click(`[aria-label="Yes, remove ${name}"]`);
+      }
       expect(await page.locator(marks).count() === festivals - 1, 'removing did not unmark');
       await page.click('#festivals-restore');
       expect(await page.locator(marks).count() === festivals, 'restore did not bring Holi back');
@@ -188,6 +194,35 @@ await scenario('confetti turned off', {
     await page.click('#confetti-on');
     // Plays on the next frame
     await page.locator('#confetti').waitFor({ state: 'attached', timeout: 3000 });
+  }
+});
+await scenario('confetti chosen per date', {
+  date: '2027-03-23T10:00:00',
+  settings: { onboardingCompleted: true, festivalsOn: true, newYearSeen: 2027, celebratedOn: '2027-82',
+    myDates: [{ id: 'a', name: 'Trip', date: '2027-07-08', yearly: true, confetti: false }] },
+  run: async (page) => {
+    await openDates(page);
+    const box = (name) => page.locator(`[aria-label="Confetti for ${name}"]`);
+    expect(await box('Holi').isChecked(), 'Holi should start ticked');
+    expect(!await box('Good Friday').isChecked(), 'Good Friday should start unticked');
+    expect(!await box('Trip').isChecked(), 'saved choice for own date was ignored');
+    await box('Holi').click();
+    await page.waitForFunction(() => document.getElementById('today-line').textContent === 'Today is Holi');
+    expect(!await box('Holi').isChecked(), 'Holi did not stay unticked');
+    await box('Trip').click();
+    await page.locator('#confetti').waitFor({ state: 'attached', timeout: 3000 });
+    expect(await box('Trip').isChecked(), 'own date did not stay ticked');
+  }
+});
+await scenario('first run tour', {
+  settings: {},
+  run: async (page) => {
+    for (let i = 0; i < 3; i++) {
+      await page.click('.onboarding-btn.next');
+      await page.waitForTimeout(400);
+    }
+    expect((await page.textContent('.onboarding-step h2')) === 'Mark Your Days', 'dates slide missing');
+    expect(await page.locator('.progress-dot').count() === 5, 'wrong number of dots');
   }
 });
 await scenario('share card download', {

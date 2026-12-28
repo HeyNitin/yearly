@@ -1,6 +1,6 @@
 /**
  * OnboardingModal.js
- * 4-step onboarding wizard for first-time users
+ * 5-step onboarding wizard for first-time users
  */
 
 export class OnboardingModal {
@@ -8,7 +8,7 @@ export class OnboardingModal {
     this.store = store;
     this.onComplete = onComplete;
     this.currentStep = 0;
-    this.totalSteps = 4;
+    this.totalSteps = 5;
     this.modal = null;
     this.isTransitioning = false;
   }
@@ -59,7 +59,8 @@ export class OnboardingModal {
       case 0: return this.getWelcomeStep();
       case 1: return this.getVisualizationStep();
       case 2: return this.getLayoutsStep();
-      case 3: return this.getCustomizeStep();
+      case 3: return this.getDatesStep();
+      case 4: return this.getCustomizeStep();
       default: return '';
     }
   }
@@ -128,6 +129,42 @@ export class OnboardingModal {
         <div class="layout-preview-item">
           <img src="../images/layout-circular-calendar.jpg" alt="Circular Calendar layout">
           <span>Circular Calendar</span>
+        </div>
+      </div>
+    `;
+  }
+
+  getDatesStep() {
+    return `
+      <h2>Mark Your Days</h2>
+      <p>See what's coming, not just what's gone:</p>
+      <div class="customize-features">
+        <div class="feature-item">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V9h14v11z"/></svg>
+          </div>
+          <div class="feature-text">
+            <strong>Your dates and festivals</strong>
+            <span>Add them in Settings, under Dates, with confetti on the day if you like</span>
+          </div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M12 5C7 5 2.7 8.1 1 12c1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"/></svg>
+          </div>
+          <div class="feature-text">
+            <strong>Hover any day</strong>
+            <span>In Grid and Circular Calendar, see how far away it is</span>
+          </div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></svg>
+          </div>
+          <div class="feature-text">
+            <strong>Share your year</strong>
+            <span>Save it as an image</span>
+          </div>
         </div>
       </div>
     `;
