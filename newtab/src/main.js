@@ -11,6 +11,7 @@ import { Header } from './components/Header.js';
 import { SettingsModal } from './components/SettingsModal.js';
 import { OnboardingModal } from './components/OnboardingModal.js';
 import { Tooltip } from './components/Tooltip.js';
+import { NewYear } from './components/NewYear.js';
 import { isExtension } from './core/storage.js';
 import { getDateInfo } from './utils/dateUtils.js';
 
@@ -19,6 +20,7 @@ class App {
     this.store = new Store();
     this.header = new Header();
     this.tooltip = new Tooltip('grid-container');
+    this.newYear = new NewYear(this.store);
     this.themeManager = new ThemeManager(this.store);
     this.layoutManager = new LayoutManager('grid-container');
     
@@ -54,12 +56,17 @@ class App {
     } else if (!settings.onboardingCompleted) {
       const onboarding = new OnboardingModal(this.store, () => {});
       onboarding.show();
+      return;
     }
+
+    // 6. First week of January (first-time users get it on their next tab)
+    this.newYear.init(settings);
   }
 
   tick(dateInfo) {
     this.header.update(dateInfo, this.loop.precision);
     this.themeManager.refresh();
+    this.newYear.check(dateInfo);
 
     // In Hyper mode this runs every frame; shapes only need one redraw a second
     const second = Math.floor(Date.now() / 1000);
