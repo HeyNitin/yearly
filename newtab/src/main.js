@@ -12,6 +12,7 @@ import { SettingsModal } from './components/SettingsModal.js';
 import { OnboardingModal } from './components/OnboardingModal.js';
 import { Tooltip } from './components/Tooltip.js';
 import { NewYear } from './components/NewYear.js';
+import { ShareCard } from './components/ShareCard.js';
 import { DateBook } from './dates/DateBook.js';
 import { DateMarks } from './dates/DateMarks.js';
 import { DatesPanel } from './dates/DatesPanel.js';
@@ -65,6 +66,8 @@ class App {
     optional(() => this.dates.init(settings));
     optional(() => new DateMarks('grid-container', this.dates));
     optional(() => new DatesPanel(this.dates));
+
+    optional(() => new ShareCard(this.newYear));
 
     // 4. Start Loop
     this.loop.start(settings.precision);

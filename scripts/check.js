@@ -147,6 +147,14 @@ for (const layout of ['circular-calendar', 'grid']) {
     }
   });
 }
+await scenario('share card download', {
+  date: '2027-03-01T10:00:00',
+  settings: { onboardingCompleted: true, theme: 'sunset', newYearSeen: 2027, yearWord: { year: 2027, text: 'Focus' } },
+  run: async (page) => {
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click('#share-btn')]);
+    expect(download.suggestedFilename() === 'yearly-2027-03-01.png', download.suggestedFilename());
+  }
+});
 await scenario('demo on another day', {
   query: '?on=2027-03-23',
   run: async (page) => expect((await page.textContent('#current-date')) === 'March 23', '?on= had no effect')
