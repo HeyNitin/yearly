@@ -20,7 +20,7 @@ export class Store {
 
   async load() {
     return new Promise((resolve) => {
-      storage.get(['theme', 'precision', 'layout', 'monochromeMode', 'gridUnit', 'clockUnit', 'onboardingCompleted', 'newYearSeen', 'yearWord'], (result) => {
+      storage.get(['theme', 'precision', 'layout', 'monochromeMode', 'gridUnit', 'clockUnit', 'onboardingCompleted', 'newYearSeen', 'yearWord', 'yearWordHidden'], (result) => {
         const settings = {
           theme: result.theme || this.defaults.theme,
           precision: result.precision || this.defaults.precision,
@@ -31,7 +31,8 @@ export class Store {
           clockUnit: result.clockUnit || this.defaults.clockUnit,
           onboardingCompleted: result.onboardingCompleted || this.defaults.onboardingCompleted,
           newYearSeen: result.newYearSeen || null,
-          yearWord: result.yearWord || null
+          yearWord: result.yearWord || null,
+          yearWordHidden: result.yearWordHidden || false
         };
         // Sync localStorage cache for instant theme loading on next visit
         localStorage.setItem('theme', settings.theme);
@@ -73,6 +74,10 @@ export class Store {
 
   setYearWord(yearWord) {
     storage.set({ yearWord });
+  }
+
+  setYearWordHidden(yearWordHidden) {
+    storage.set({ yearWordHidden });
   }
 
   setOnboardingCompleted() {

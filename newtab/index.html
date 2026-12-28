@@ -26,7 +26,10 @@
         <span id="current-date"></span><span id="current-year"></span>
       </div>
       <div id="progress-text"></div>
-      <button id="year-word" type="button" title="Edit your word for the year" hidden></button>
+      <div id="year-line" hidden>
+        <button id="year-word" type="button" title="Edit your word for the year"></button>
+        <button id="year-word-hide" type="button" title="Hide from here. You can still change it in Settings.">Hide</button>
+      </div>
     </header>
     <main id="grid-container">
       <!-- Circles will be injected here -->
@@ -130,6 +133,14 @@
 
               <!-- Others Panel -->
               <div class="modal-panel" data-panel="others">
+                <div class="settings-section">
+                  <h3 id="year-word-heading">Word for the year</h3>
+                  <input id="year-word-input" type="text" maxlength="40" autocomplete="off" placeholder="One word or goal" aria-labelledby="year-word-heading">
+                  <label class="radio-label">
+                    <input type="checkbox" id="year-word-show" checked>
+                    Show under the date
+                  </label>
+                </div>
                 <div id="unit-selector-section" class="settings-section hidden">
                   <h3>Display Unit</h3>
                   <div class="unit-selector">

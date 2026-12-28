@@ -49,18 +49,17 @@ class App {
     // 4. Start Loop
     this.loop.start(settings.precision);
 
-    // 5. Show onboarding for first-time users. The web demo skips it and
+    // 5. Word for the year. The new year screen waits on a first run.
+    this.newYear.init(settings, { autoShow: !isExtension || settings.onboardingCompleted });
+
+    // 6. Show onboarding for first-time users. The web demo skips it and
     // offers the extension instead.
     if (!isExtension) {
       document.getElementById('install-link').hidden = false;
     } else if (!settings.onboardingCompleted) {
       const onboarding = new OnboardingModal(this.store, () => {});
       onboarding.show();
-      return;
     }
-
-    // 6. First week of January (first-time users get it on their next tab)
-    this.newYear.init(settings);
   }
 
   tick(dateInfo) {

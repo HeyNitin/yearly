@@ -1,7 +1,8 @@
 /**
  * NewYear.js
- * The "2027 has begun" screen. It appears once in the first week of January
- * and asks for one word or goal, which then sits under the date all year.
+ * The word or goal for the year. It is asked on the "2027 has begun" screen in
+ * the first week of January, sits under the date (unless hidden there) and can
+ * always be changed in Settings.
  * Add ?newyear to the address to preview it on any day; previews are not saved.
  */
 
@@ -16,48 +17,93 @@ export class NewYear {
     this.preview = new URLSearchParams(location.search).has('newyear');
     this.seen = null;
     this.word = null; // { year, text }
+    this.hidden = false; // under the date only; Settings always has it
     this.screen = null;
 
+    this.line = document.getElementById('year-line');
     this.wordButton = document.getElementById('year-word');
-    this.wordButton.addEventListener('click', () => this.show(this.word.year));
+    this.input = document.getElementById('year-word-input');
+    this.showToggle = document.getElementById('year-word-show');
+    this.heading = document.getElementById('year-word-heading');
+
+    this.wordButton.addEventListener('click', () => this.show(this.targetYear()));
+    document.getElementById('year-word-hide')
+      .addEventListener('click', () => this.setHidden(true));
+    this.showToggle.addEventListener('change', () => this.setHidden(!this.showToggle.checked));
+    this.input.addEventListener('input', () => this.setWord(this.targetYear(), this.input.value.trim()));
   }
 
-  init({ newYearSeen, yearWord }) {
+  // autoShow is off on a first run, where the welcome screen comes first
+  init({ newYearSeen, yearWord, yearWordHidden }, { autoShow = true } = {}) {
     this.seen = newYearSeen;
     this.word = yearWord;
+    this.hidden = yearWordHidden;
+    this.autoShow = autoShow;
     this.ready = true;
+    this.render();
 
-    if (this.preview) {
-      const now = new Date();
-      this.show(now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear());
-    }
+    if (this.preview && autoShow) this.show(this.targetYear());
+  }
+
+  // The year the word is for: this year, or 2027 while we are still before it
+  targetYear() {
+    const now = new Date();
+    if (this.preview && now.getMonth() === 11) return now.getFullYear() + 1;
+    return Math.max(now.getFullYear(), FIRST_YEAR);
   }
 
   // Called on every tick, so a tab left open over midnight gets the screen too
   check({ year, dayOfYear }) {
     if (!this.ready) return;
-    this.renderWord(year);
+    this.render();
 
-    if (year >= FIRST_YEAR && dayOfYear <= LAST_DAY && this.seen !== year && !this.screen) {
-      this.show(year);
-    }
+    const due = year >= FIRST_YEAR && dayOfYear <= LAST_DAY && this.seen !== year;
+    if (due && this.autoShow && !this.screen) this.show(year);
   }
 
-  renderWord(year) {
-    const visible = Boolean(this.word?.text) && (this.preview || this.word.year === year);
-    if (this.wordButton.hidden === visible) this.wordButton.hidden = !visible;
-    if (visible && this.wordButton.textContent !== this.word.text) {
-      this.wordButton.textContent = this.word.text;
+  setWord(year, text) {
+    this.word = { year, text };
+    if (!this.preview) this.store.setYearWord(this.word);
+    this.render();
+  }
+
+  setHidden(hidden) {
+    this.hidden = hidden;
+    if (!this.preview) this.store.setYearWordHidden(hidden);
+    this.render();
+  }
+
+  // Runs often, so it only touches the page when something changed
+  render() {
+    const year = this.targetYear();
+    const text = this.word?.year === year ? this.word.text : '';
+    // Nothing under the date before the year arrives
+    const started = this.preview || new Date().getFullYear() >= year;
+    const visible = started && !this.hidden;
+
+    if (this.line.hidden === visible) this.line.hidden = !visible;
+
+    const label = text || `+ Add your word for ${year}`;
+    if (this.wordButton.textContent !== label) this.wordButton.textContent = label;
+    this.wordButton.classList.toggle('empty', !text);
+
+    const heading = `Word for ${year}`;
+    if (this.heading.textContent !== heading) this.heading.textContent = heading;
+    if (document.activeElement !== this.input && this.input.value !== text) {
+      this.input.value = text;
     }
+    this.showToggle.checked = !this.hidden;
   }
 
   show(year) {
     if (this.screen) return;
 
     const now = getDateInfo();
-    const daysLeft = year === now.year
-      ? now.totalDays - now.dayOfYear + 1
-      : getLeapYearInfo(year).totalDays;
+    const upcoming = year !== now.year;
+    const isNewYear = upcoming || now.dayOfYear <= LAST_DAY;
+    const daysLeft = upcoming
+      ? getLeapYearInfo(year).totalDays
+      : now.totalDays - now.dayOfYear + 1;
 
     const screen = document.createElement('div');
     screen.className = 'new-year';
@@ -70,13 +116,15 @@ export class NewYear {
         <label for="new-year-word">One word or goal for the year</label>
         <input id="new-year-word" type="text" maxlength="40" autocomplete="off">
         <div class="new-year-actions">
-          <button type="button" class="new-year-skip">Skip</button>
+          <button type="button" class="new-year-skip"></button>
           <button type="submit" class="new-year-save">Save</button>
         </div>
       </form>
     `;
-    screen.querySelector('h1').textContent = `${year} has begun`;
-    screen.querySelector('.new-year-days').textContent = `${daysLeft} days ahead of you.`;
+    screen.querySelector('h1').textContent = isNewYear ? `${year} has begun` : `Your word for ${year}`;
+    screen.querySelector('.new-year-days').textContent =
+      `${daysLeft} days ${isNewYear ? 'ahead of you' : 'left'}.`;
+    screen.querySelector('.new-year-skip').textContent = isNewYear ? 'Skip' : 'Cancel';
 
     const input = screen.querySelector('input');
     input.value = this.word?.year === year ? this.word.text : '';
@@ -100,12 +148,9 @@ export class NewYear {
     this.screen.remove();
     this.screen = null;
     this.seen = year;
+    if (!this.preview) this.store.setNewYearSeen(year);
 
-    if (text !== undefined) this.word = { year, text };
-    if (!this.preview) {
-      this.store.setNewYearSeen(year);
-      if (text !== undefined) this.store.setYearWord(this.word);
-    }
-    this.renderWord(getDateInfo().year);
+    if (text !== undefined) this.setWord(year, text);
+    else this.render();
   }
 }
