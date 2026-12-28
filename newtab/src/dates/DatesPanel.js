@@ -24,12 +24,13 @@ export class DatesPanel {
       e.preventDefault();
       const name = this.name.value.trim();
       if (!name || !this.date.value) return;
-      this.dates.add({ name, date: this.date.value, yearly: this.yearly.checked, confetti: this.confetti.checked });
+      this.dates.add({ name, date: this.date.value, yearly: this.yearly.checked, confetti: this.confetti?.checked ?? true });
       this.form.reset();
     });
     this.festivalsToggle.addEventListener('change',
       () => this.dates.setFestivalsOn(this.festivalsToggle.checked));
-    this.confettiToggle.addEventListener('change',
+    // Optional: a cached older page may not have this switch
+    this.confettiToggle?.addEventListener('change',
       () => this.dates.setConfettiOn(this.confettiToggle.checked));
     this.restore.addEventListener('click', () => this.dates.restoreFestivals());
 
@@ -43,9 +44,9 @@ export class DatesPanel {
     const events = this.dates.eventsFor(year);
 
     this.festivalsToggle.checked = this.dates.festivalsOn;
-    this.confettiToggle.checked = this.dates.confettiOn;
+    if (this.confettiToggle) this.confettiToggle.checked = this.dates.confettiOn;
     // The per-date choice means nothing while all confetti is off
-    this.confetti.disabled = !this.dates.confettiOn;
+    if (this.confetti) this.confetti.disabled = !this.dates.confettiOn;
     this.heading.textContent = `Festivals and holidays ${year}`;
     this.restore.hidden = !this.dates.festivalsOn || this.dates.removed.length === 0;
     this.restore.textContent = `Restore removed (${this.dates.removed.length})`;

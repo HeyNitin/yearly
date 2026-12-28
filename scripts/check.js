@@ -1,5 +1,6 @@
 // Pre-commit checks: files parse, every element the code asks for exists, and
 // the app runs in a real browser without errors. Run with `npm run check`.
+import { execSync } from 'node:child_process';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -59,7 +60,7 @@ const extensionStub = (settings) => {
   window.chrome = { storage: { local: { get: (keys, done) => done(settings), set: () => {} } } };
 };
 
-async function scenario(name, { date = '2026-12-28T10:00:00', settings, query = '', oldPage = false, run }) {
+async function scenario(name, { date = '2026-12-28T10:00:00', settings, query = '', oldPage = false, html, run }) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
   const errors = [];
@@ -73,6 +74,10 @@ async function scenario(name, { date = '2026-12-28T10:00:00', settings, query = 
       contentType: 'text/html',
       body: read('newtab/index.html').replace(/<div id="year-line"[\s\S]*?<\/div>/, '')
     }));
+  }
+
+  if (html) {
+    await page.route(/newtab\/(\?.*)?$/, (route) => route.fulfill({ contentType: 'text/html', body: html }));
   }
 
   try {
@@ -191,6 +196,19 @@ await scenario('share card download', {
   run: async (page) => {
     const [download] = await Promise.all([page.waitForEvent('download'), page.click('#share-btn')]);
     expect(download.suggestedFilename() === 'yearly-2027-03-01.png', download.suggestedFilename());
+  }
+});
+// Browsers keep the last published page for a while and load it with new
+// scripts, so the Dates tab must still work with the previous commit's page
+const previousPage = execSync('git show HEAD:newtab/index.html', { cwd: root, encoding: 'utf8' });
+await scenario('previous commit page, Dates tab', {
+  html: previousPage,
+  settings: { onboardingCompleted: true, festivalsOn: true },
+  run: async (page) => {
+    if (!previousPage.includes('id="date-form"')) return;
+    await openDates(page);
+    expect(await page.locator('#festival-dates li').count() > 5, 'the festival list is missing');
+    expect(await page.isChecked('#festivals-on'), 'the festivals switch is not filled in');
   }
 });
 await scenario('demo on another day', {
