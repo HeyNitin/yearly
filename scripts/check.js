@@ -57,7 +57,10 @@ const browser = await chromium.launch(process.env.CHROME_PATH
   : { channel: 'chrome' });
 
 const extensionStub = (settings) => {
-  window.chrome = { storage: { local: { get: (keys, done) => done(settings), set: () => {} } } };
+  window.chrome = { storage: { local: {
+    get: (keys, done) => done({ ...settings }),
+    set: (values, done) => { Object.assign(settings, values); done?.(); }
+  } } };
 };
 
 async function scenario(name, { date = '2026-12-28T10:00:00', settings, query = '', oldPage = false, html, run }) {
@@ -225,6 +228,86 @@ await scenario('first run tour', {
     expect(await page.locator('.progress-dot').count() === 5, 'wrong number of dots');
   }
 });
+// "Add to Chrome" is for the web demo only, never the installed extension
+for (const [name, settings] of [['extension', { onboardingCompleted: true }], ['web demo', undefined]]) {
+  await scenario(`${name}, Add to Chrome button`, {
+    settings,
+    run: async (page) => {
+      expect(await page.isVisible('#install-link') === !settings, settings ? 'shown in the extension' : 'missing on the demo');
+    }
+  });
+}
+const jarBase = { onboardingCompleted: true, newYearSeen: 2027 };
+await scenario('memory jar: write, seal, undo', {
+  date: '2027-03-02T10:00:00',
+  settings: { ...jarBase },
+  run: async (page) => {
+    await page.click('#jar-btn');
+    await page.fill('#jar-text', 'Saw a peacock');
+    await page.click('#jar-add');
+    await page.waitForSelector('#jar-status:not([hidden])');
+    expect(await page.textContent('#jar-count') === '1 slip in the jar', 'slip not counted');
+    expect((await page.textContent('#jar-message')).includes('end of December'), 'wrong message');
+    await page.click('#jar-undo');
+    await page.waitForSelector('#jar-form:not(.folding)');
+    expect(await page.inputValue('#jar-text') === 'Saw a peacock', 'undo lost the words');
+    expect(await page.textContent('#jar-count') === '0 slips in the jar', 'undo kept the slip');
+    await page.click('#jar-add');
+    await page.waitForSelector('#jar-status:not([hidden])');
+    await page.click('#jar-close');
+    expect(!(await page.textContent('body')).includes('Saw a peacock'), 'a sealed slip is on the page');
+    await page.click('#settings-btn');
+    await page.click('[data-tab="jar"]');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click('#jar-export')]);
+    const backup = readFileSync(await download.path(), 'utf8');
+    expect(!backup.includes('peacock'), 'backup is readable at a glance');
+    await page.click('#jar-clear');
+    await page.click('#jar-clear-yes');
+    expect((await page.textContent('#jar-total')).startsWith('0 '), 'delete all did not');
+    await page.setInputFiles('#jar-import-file', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(backup) });
+    await page.waitForFunction(() => document.getElementById('jar-result').textContent === '1 slip added.');
+    await page.setInputFiles('#jar-import-file', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('nope') });
+    await page.waitForFunction(() => document.getElementById('jar-result').textContent.includes('could not be read'));
+  }
+});
+await scenario('memory jar: written in late 2026, kept for 2027', {
+  date: '2026-12-30T21:00:00',
+  settings: { ...jarBase },
+  run: async (page) => {
+    await page.click('#jar-btn');
+    await page.fill('#jar-text', 'Early slip');
+    await page.click('#jar-add');
+    await page.waitForSelector('#jar-status:not([hidden])');
+    expect((await page.textContent('#jar-message')).includes('end of December 2027'), 'wrong year in message');
+    await page.click('#jar-close');
+    await page.clock.setSystemTime(new Date('2027-01-02T10:00:00'));
+    await page.click('#jar-btn');
+    await page.waitForFunction(() => document.getElementById('jar-count').textContent === '1 slip in the jar');
+  }
+});
+const slip = (day) => [{ id: day, day, text: 'x' }];
+for (const [name, date, extra, bubble] of [
+  ['evening', '2027-03-02T20:30:00', {}, true],
+  ['morning is off by default', '2027-03-02T09:00:00', {}, false],
+  ['morning when chosen', '2027-03-02T09:00:00', { jarReminders: { slots: ['morning'] } }, true],
+  ['late night', '2027-03-02T01:00:00', {}, false],
+  ['already written', '2027-03-02T20:30:00', { jarNotes: slip('2027-03-02') }, false],
+  ['switched off', '2027-03-02T20:30:00', { jarReminders: { on: false } }, false],
+  ['dismissed', '2027-03-02T20:30:00', { jarNudge: { key: '2027-03-02:evening', dismissed: true } }, false],
+  ['weekly, missed Sunday', '2027-03-09T10:00:00', { jarReminders: { every: 'weekly', weekday: 0 } }, true],
+  ['weekly, Wednesday', '2027-03-10T10:00:00', { jarReminders: { every: 'weekly', weekday: 0 } }, false],
+  ['monthly, last day', '2027-03-31T10:00:00', { jarReminders: { every: 'monthly' } }, true],
+  ['monthly, missed', '2027-04-02T10:00:00', { jarReminders: { every: 'monthly' } }, true],
+  ['monthly, written', '2027-04-02T10:00:00', { jarReminders: { every: 'monthly' }, jarNotes: slip('2027-03-31') }, false]
+]) {
+  await scenario(`reminder: ${name}`, {
+    date,
+    settings: { ...jarBase, ...extra },
+    run: async (page) => {
+      expect(await page.isVisible('#jar-bubble') === bubble, bubble ? 'no reminder' : 'reminder shown');
+    }
+  });
+}
 await scenario('share card download', {
   date: '2027-03-01T10:00:00',
   settings: { onboardingCompleted: true, theme: 'sunset', newYearSeen: 2027, yearWord: { year: 2027, text: 'Focus' } },

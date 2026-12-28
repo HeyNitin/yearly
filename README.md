@@ -16,6 +16,7 @@
     - **Normal**: 4 decimal places, updating every second (battery saver).
 - **Responsive Design**: Adapts perfectly to any screen size.
 - **Marked Dates**: Festivals and holidays plus your own birthdays and deadlines. Choose confetti for each one; removing asks first.
+- **Memory Jar**: Seal one good thing on a slip, with daily, weekly or monthly reminders, backup and delete all.
 - **Share Card**: Download today's view of the year as an image.
 - **Hover Any Date**: See how far away it is.
 - **Word for the Year**: Set one when the new year begins.
