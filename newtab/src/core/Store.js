@@ -8,7 +8,7 @@ export class Store {
     this.defaults = {
       theme: 'monochrome',
       precision: 'high',
-      layout: 'clock',
+      layout: 'circular-calendar',
       monochromeMode: 'auto',
       gridUnit: 'days',    // 'days' | 'weeks' | 'months'
       clockUnit: 'weeks',  // 'weeks' | 'months'
@@ -22,7 +22,8 @@ export class Store {
         const settings = {
           theme: result.theme || this.defaults.theme,
           precision: result.precision || this.defaults.precision,
-          layout: result.layout || this.defaults.layout,
+          // Existing users who never picked a layout keep the old default (Clock)
+          layout: result.layout || (result.onboardingCompleted ? 'clock' : this.defaults.layout),
           monochromeMode: result.monochromeMode || this.defaults.monochromeMode,
           gridUnit: result.gridUnit || this.defaults.gridUnit,
           clockUnit: result.clockUnit || this.defaults.clockUnit,

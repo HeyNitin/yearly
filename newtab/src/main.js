@@ -53,7 +53,14 @@ class App {
 
   tick(dateInfo) {
     this.header.update(dateInfo, this.loop.precision);
-    this.layoutManager.update(dateInfo);
+    this.themeManager.refresh();
+
+    // In Hyper mode this runs every frame; shapes only need one redraw a second
+    const second = Math.floor(Date.now() / 1000);
+    if (second !== this.lastSecond) {
+      this.lastSecond = second;
+      this.layoutManager.update(dateInfo);
+    }
   }
 }
 

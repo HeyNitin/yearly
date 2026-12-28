@@ -11,7 +11,6 @@ export class ThemeManager {
     this.modeTabs = document.querySelectorAll('.mode-tab');
     this.currentTheme = 'monochrome';
     this.monochromeMode = 'auto'; // 'light' | 'dark' | 'auto'
-    this.transitionTimer = null;
   }
 
   init(currentTheme, monochromeMode) {
@@ -25,9 +24,6 @@ export class ThemeManager {
     this.updateActiveCard(currentTheme);
     this.updateActiveTab(monochromeMode);
     this.updateModeVisibility(currentTheme);
-
-    // Schedule next transition (only matters for auto mode)
-    this.scheduleNextTransition();
 
     // Bind theme card click events
     this.themeCards.forEach(card => {
@@ -49,8 +45,6 @@ export class ThemeManager {
         this.store.setMonochromeMode(mode);
         this.updateActiveTab(mode);
         this.applyEffectiveTheme();
-        // Reschedule transition timer based on new mode
-        this.scheduleNextTransition();
       });
     });
   }
@@ -78,7 +72,9 @@ export class ThemeManager {
       // monochromeMode === 'light' stays as 'monochrome'
     }
 
-    document.documentElement.setAttribute('data-theme', effectiveTheme);
+    if (document.documentElement.getAttribute('data-theme') !== effectiveTheme) {
+      document.documentElement.setAttribute('data-theme', effectiveTheme);
+    }
   }
 
   /**
@@ -119,43 +115,10 @@ export class ThemeManager {
   }
 
   /**
-   * Schedule automatic theme transition at 6 AM or 6 PM
-   * Only runs timer when mode is 'auto'
+   * Called on every tick, so auto mode switches at 6 AM / 6 PM
+   * even in a tab that has been open for days or slept through it
    */
-  scheduleNextTransition() {
-    // Clear any existing timer
-    if (this.transitionTimer) {
-      clearTimeout(this.transitionTimer);
-      this.transitionTimer = null;
-    }
-
-    // Only schedule if in auto mode and using monochrome theme
-    if (this.monochromeMode !== 'auto' || this.currentTheme !== 'monochrome') {
-      return;
-    }
-
-    const now = new Date();
-    const hour = now.getHours();
-
-    // Calculate next transition time (6 AM or 6 PM)
-    const nextTransition = new Date(now);
-    if (hour >= 18) {
-      // After 6 PM, next transition is 6 AM tomorrow
-      nextTransition.setDate(nextTransition.getDate() + 1);
-      nextTransition.setHours(6, 0, 0, 0);
-    } else if (hour >= 6) {
-      // Between 6 AM and 6 PM, next transition is 6 PM today
-      nextTransition.setHours(18, 0, 0, 0);
-    } else {
-      // Before 6 AM, next transition is 6 AM today
-      nextTransition.setHours(6, 0, 0, 0);
-    }
-
-    const msUntilTransition = nextTransition.getTime() - now.getTime();
-
-    this.transitionTimer = setTimeout(() => {
-      this.applyEffectiveTheme();
-      this.scheduleNextTransition(); // Schedule the next one
-    }, msUntilTransition);
+  refresh() {
+    this.applyEffectiveTheme();
   }
 }

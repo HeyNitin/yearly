@@ -3,6 +3,8 @@
  * Implements the standard grid of circles layout
  */
 
+import { getWeekInfo } from '../utils/dateUtils.js';
+
 export class GridLayout {
   constructor(containerId) {
     this.container = document.getElementById(containerId);
@@ -16,6 +18,7 @@ export class GridLayout {
     this.circles = [];
     this.fills = [];
     this.unit = unit;
+    this.year = dateInfo.year;
 
     const { totalDays } = dateInfo;
     const count = unit === 'days' ? totalDays : unit === 'weeks' ? 52 : 12;
@@ -43,6 +46,12 @@ export class GridLayout {
   }
 
   update(dateInfo) {
+    // New year: rebuild, the number of days may have changed
+    if (dateInfo.year !== this.year) {
+      this.mount(dateInfo, this.unit);
+      return;
+    }
+
     if (this.unit === 'days') {
       this.updateDays(dateInfo);
     } else if (this.unit === 'weeks') {
@@ -85,16 +94,7 @@ export class GridLayout {
   }
 
   updateWeeks(dateInfo) {
-    const now = new Date();
-    const startOfYear = new Date(now.getFullYear(), 0, 1);
-    const dayOfYear = dateInfo.dayOfYear;
-
-    // Calculate current week (1-indexed)
-    const currentWeek = Math.ceil(dayOfYear / 7);
-
-    // Calculate progress within current week (0-100%)
-    const dayInWeek = ((dayOfYear - 1) % 7) + 1;
-    const weekProgress = ((dayInWeek - 1 + dateInfo.dayProgressPercent / 100) / 7) * 100;
+    const { currentWeek, weekProgress } = getWeekInfo(dateInfo);
 
     this.circles.forEach((circle, index) => {
         const weekNum = index + 1;

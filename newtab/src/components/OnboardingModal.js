@@ -66,7 +66,7 @@ export class OnboardingModal {
 
   getWelcomeStep() {
     return `
-      <h2>Welcome to Year Progress</h2>
+      <h2>Welcome to Yearly</h2>
       <p>Visualize your year at a glance. Watch each day fill up as time passes, giving you a beautiful and mindful perspective on the passage of time.</p>
       <div class="welcome-visual">
         <div class="animated-progress-circle">
