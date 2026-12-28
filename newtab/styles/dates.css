@@ -37,34 +37,87 @@
 /* Dates tab in Settings */
 #date-form {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 12px;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 14px;
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  border-radius: 12px;
 }
 
 #date-form input[type='text'],
 #date-form input[type='date'],
-#date-form button,
-.date-list button,
-#festivals-restore {
-  padding: 8px 10px;
-  border: 1px solid rgba(128, 128, 128, 0.4);
+#date-form button {
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
   border-radius: 8px;
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
 }
 
-#date-form input[type='text'] {
+#date-form input:focus-visible {
+  outline: 2px solid var(--mark-mine);
+  outline-offset: 1px;
+}
+
+.date-row {
+  display: flex;
+  gap: 10px;
+}
+
+.date-row input {
   flex: 1;
-  min-width: 140px;
+  min-width: 0;
 }
 
-#date-form button,
-.date-list button,
+#date-form button {
+  flex-shrink: 0;
+  padding: 0 20px;
+  border-color: var(--circle-filled);
+  background: var(--circle-filled);
+  color: var(--bg-color);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.date-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.dates-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.dates-toggle input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--mark-mine);
+}
+
+/* The festivals switch sits above its list */
+[data-panel='dates'] > .dates-toggle {
+  margin-bottom: 8px;
+}
+
 #festivals-restore {
+  padding: 6px 12px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -76,29 +129,88 @@
 
 .date-list li {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 6px 0;
-  border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+  min-height: 36px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.18);
   font-size: 14px;
+}
+
+.date-list li:last-child {
+  border-bottom: none;
+}
+
+.date-when {
+  flex-shrink: 0;
+  min-width: 92px;
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+}
+
+.date-name {
+  flex: 1;
+  overflow-wrap: anywhere;
 }
 
 .date-list button {
-  padding: 4px 10px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
   font-size: 12px;
+  opacity: 0.5;
+  cursor: pointer;
+}
+
+.date-list button:hover,
+.date-list button:focus-visible {
+  background: rgba(255, 59, 48, 0.12);
+  color: #ff3b30;
+  opacity: 1;
 }
 
 .date-list .empty {
+  font-size: 13px;
   opacity: 0.6;
 }
 
-.dates-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-  font-size: 14px;
+.dates-toggle.master {
+  margin-bottom: 20px;
+}
+
+/* Phones: keep the Settings window inside the screen */
+@media (max-width: 600px) {
+  .modal-content,
+  .modal-panels {
+    min-width: 0;
+  }
+
+  .modal-sidebar {
+    width: 92px;
+  }
+
+  .sidebar-tab {
+    padding: 12px 12px;
+  }
+
+  .modal-panels {
+    padding: 16px 14px;
+  }
+
+  .date-row {
+    flex-direction: column;
+  }
+
+  .date-row input {
+    flex: none;
+    width: 100%;
+  }
+
+  .date-when {
+    min-width: 0;
+  }
 }
 
 /* "Today is …" under the date, and the confetti over the page */

@@ -14,6 +14,7 @@ export class DatesPanel {
     this.yearly = document.getElementById('date-yearly');
     this.confetti = document.getElementById('date-confetti');
     this.festivalsToggle = document.getElementById('festivals-on');
+    this.confettiToggle = document.getElementById('confetti-on');
     this.mineList = document.getElementById('my-dates');
     this.festivalList = document.getElementById('festival-dates');
     this.restore = document.getElementById('festivals-restore');
@@ -28,6 +29,8 @@ export class DatesPanel {
     });
     this.festivalsToggle.addEventListener('change',
       () => this.dates.setFestivalsOn(this.festivalsToggle.checked));
+    this.confettiToggle.addEventListener('change',
+      () => this.dates.setConfettiOn(this.confettiToggle.checked));
     this.restore.addEventListener('click', () => this.dates.restoreFestivals());
 
     dates.onChange(() => this.render());
@@ -40,6 +43,9 @@ export class DatesPanel {
     const events = this.dates.eventsFor(year);
 
     this.festivalsToggle.checked = this.dates.festivalsOn;
+    this.confettiToggle.checked = this.dates.confettiOn;
+    // The per-date choice means nothing while all confetti is off
+    this.confetti.disabled = !this.dates.confettiOn;
     this.heading.textContent = `Festivals and holidays ${year}`;
     this.restore.hidden = !this.dates.festivalsOn || this.dates.removed.length === 0;
     this.restore.textContent = `Restore removed (${this.dates.removed.length})`;
@@ -63,14 +69,18 @@ export class DatesPanel {
       });
 
       const item = document.createElement('li');
+      const dateLabel = document.createElement('span');
+      dateLabel.className = 'date-when';
+      dateLabel.textContent = when;
       const label = document.createElement('span');
-      label.textContent = `${when} · ${event.name}`;
+      label.className = 'date-name';
+      label.textContent = event.name;
       const remove = document.createElement('button');
       remove.type = 'button';
       remove.textContent = 'Remove';
       remove.setAttribute('aria-label', `Remove ${event.name}`);
       remove.addEventListener('click', () => this.dates.remove(event));
-      item.append(label, remove);
+      item.append(dateLabel, label, remove);
       return item;
     }));
 

@@ -6,8 +6,9 @@
 
 import { throwConfetti } from './confetti.js';
 
-// Days of remembrance are named, without confetti
-const QUIET = ['Good Friday'];
+// Days of mourning or reflection are named, without confetti. Milad-un-Nabi is
+// also observed by many as the Prophet's death anniversary (Barah Wafat).
+const QUIET = ['Good Friday', 'Milad-un-Nabi', 'Gandhi Jayanti', 'Buddha Purnima'];
 const NEW_YEAR = "New Year's Day";
 
 export class Celebration {
@@ -57,7 +58,7 @@ export class Celebration {
       names.push(NEW_YEAR);
       confetti = true;
     }
-    return { names, confetti };
+    return { names, confetti: confetti && this.dates.confettiOn };
   }
 
   render() {

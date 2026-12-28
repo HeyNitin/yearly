@@ -13,10 +13,12 @@ export class DateBook {
     this.mine = []; // { id, name, date: 'YYYY-MM-DD', yearly, confetti }
     this.removed = []; // festival ids
     this.festivalsOn = false;
+    this.confettiOn = true;
     this.listeners = [];
   }
 
-  init({ myDates, removedFestivals, festivalsOn }) {
+  init({ myDates, removedFestivals, festivalsOn, confettiOn }) {
+    this.confettiOn = confettiOn ?? true;
     this.mine = myDates;
     this.removed = removedFestivals;
     // Until chosen, festivals are on for South Asian time zones only
@@ -73,6 +75,12 @@ export class DateBook {
   setRemoved(ids) {
     this.removed = ids;
     this.store.setRemovedFestivals(ids);
+  }
+
+  setConfettiOn(on) {
+    this.confettiOn = on;
+    this.store.setConfettiOn(on);
+    this.changed();
   }
 
   setFestivalsOn(on) {

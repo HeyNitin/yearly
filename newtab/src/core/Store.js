@@ -20,7 +20,7 @@ export class Store {
 
   async load() {
     return new Promise((resolve) => {
-      storage.get(['theme', 'precision', 'layout', 'monochromeMode', 'gridUnit', 'clockUnit', 'onboardingCompleted', 'newYearSeen', 'yearWord', 'yearWordHidden', 'myDates', 'removedFestivals', 'festivalsOn', 'celebratedOn'], (result) => {
+      storage.get(['theme', 'precision', 'layout', 'monochromeMode', 'gridUnit', 'clockUnit', 'onboardingCompleted', 'newYearSeen', 'yearWord', 'yearWordHidden', 'myDates', 'removedFestivals', 'festivalsOn', 'celebratedOn', 'confettiOn'], (result) => {
         const settings = {
           theme: result.theme || this.defaults.theme,
           precision: result.precision || this.defaults.precision,
@@ -36,7 +36,8 @@ export class Store {
           myDates: result.myDates || [],
           removedFestivals: result.removedFestivals || [],
           festivalsOn: result.festivalsOn, // undefined until chosen
-          celebratedOn: result.celebratedOn || null
+          celebratedOn: result.celebratedOn || null,
+          confettiOn: result.confettiOn // on until turned off
         };
         // Sync localStorage cache for instant theme loading on next visit
         localStorage.setItem('theme', settings.theme);
@@ -94,6 +95,10 @@ export class Store {
 
   setFestivalsOn(festivalsOn) {
     storage.set({ festivalsOn });
+  }
+
+  setConfettiOn(confettiOn) {
+    storage.set({ confettiOn });
   }
 
   setCelebratedOn(celebratedOn) {

@@ -141,13 +141,18 @@
 
               <!-- Dates Panel -->
               <div class="modal-panel" data-panel="dates">
+                <label class="dates-toggle master"><input id="confetti-on" type="checkbox"> Confetti on festivals and special days</label>
                 <h3>Your dates</h3>
                 <form id="date-form">
                   <input id="date-name" type="text" maxlength="40" placeholder="Birthday, deadline, festival…" aria-label="Name" required>
-                  <input id="date-value" type="date" aria-label="Date" required>
-                  <label class="dates-toggle"><input id="date-yearly" type="checkbox" checked> Every year</label>
-                  <label class="dates-toggle"><input id="date-confetti" type="checkbox" checked> Confetti on the day</label>
-                  <button type="submit">Add</button>
+                  <div class="date-row">
+                    <input id="date-value" type="date" aria-label="Date" required>
+                    <button type="submit">Add date</button>
+                  </div>
+                  <div class="date-options">
+                    <label class="dates-toggle"><input id="date-yearly" type="checkbox" checked> Every year</label>
+                    <label class="dates-toggle"><input id="date-confetti" type="checkbox" checked> Confetti on the day</label>
+                  </div>
                 </form>
                 <ul id="my-dates" class="date-list"></ul>
                 <h3 id="festivals-heading">Festivals and holidays</h3>

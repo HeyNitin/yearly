@@ -152,6 +152,7 @@ for (const [name, date, festivalsOn, text, confetti] of [
   ['two on one day', '2027-08-15', true, 'Today is Independence Day and Milad-un-Nabi 🎉', 1],
   ['New Year with festivals off', '2027-01-01', false, "Today is New Year's Day 🎉", 1],
   ['Good Friday, no confetti', '2027-03-26', true, 'Today is Good Friday', 0],
+  ['Gandhi Jayanti, no confetti', '2027-10-02', true, 'Today is Gandhi Jayanti', 0],
   ['an ordinary day', '2027-03-02', true, '', 0]
 ]) {
   await scenario(`celebration: ${name}`, {
@@ -170,6 +171,18 @@ await scenario('celebration plays once a day', {
     expect(await page.locator('#confetti').count() === 0, 'played twice');
     await page.click('#today-line');
     expect(await page.locator('#confetti').count() === 1, 'click did not replay');
+  }
+});
+await scenario('confetti turned off', {
+  date: '2027-03-23T10:00:00',
+  settings: { onboardingCompleted: true, festivalsOn: true, newYearSeen: 2027, confettiOn: false },
+  run: async (page) => {
+    expect((await page.textContent('#today-line')) === 'Today is Holi', 'line should stay, without the party');
+    expect(await page.locator('#confetti').count() === 0, 'confetti played while off');
+    await openDates(page);
+    await page.click('#confetti-on');
+    // Plays on the next frame
+    await page.locator('#confetti').waitFor({ state: 'attached', timeout: 3000 });
   }
 });
 await scenario('share card download', {
