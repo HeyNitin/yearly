@@ -5,6 +5,10 @@
  * included), so add a new block for each year. Eid dates depend on the moon.
  */
 
+// Days of mourning or reflection: confetti stays off unless someone ticks it.
+// Milad-un-Nabi is also observed by many as Barah Wafat.
+export const QUIET = ['Good Friday', 'Milad-un-Nabi', 'Gandhi Jayanti', 'Buddha Purnima'];
+
 const FIXED = [
   ['01-01', "New Year's Day"],
   ['01-26', 'Republic Day'],

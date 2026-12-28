@@ -164,11 +164,33 @@
   cursor: pointer;
 }
 
-.date-list button:hover,
-.date-list button:focus-visible {
+.date-list button.remove:hover,
+.date-list button.remove:focus-visible,
+.date-list .confirming button.remove {
   background: rgba(255, 59, 48, 0.12);
   color: #ff3b30;
   opacity: 1;
+}
+
+.date-list button.keep:hover,
+.date-list button.keep:focus-visible {
+  background: rgba(128, 128, 128, 0.18);
+  opacity: 1;
+}
+
+.date-confetti {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.date-confetti input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--mark-mine);
 }
 
 .date-list .empty {

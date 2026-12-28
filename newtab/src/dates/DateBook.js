@@ -4,7 +4,7 @@
  * Either kind can be removed.
  */
 
-import { getFestivals } from './festivals.js';
+import { getFestivals, QUIET } from './festivals.js';
 import { getRegion } from '../utils/dateUtils.js';
 
 export class DateBook {
@@ -14,10 +14,12 @@ export class DateBook {
     this.removed = []; // festival ids
     this.festivalsOn = false;
     this.confettiOn = true;
+    this.festivalConfetti = {}; // festival id -> choice, where changed
     this.listeners = [];
   }
 
-  init({ myDates, removedFestivals, festivalsOn, confettiOn }) {
+  init({ myDates, removedFestivals, festivalsOn, confettiOn, festivalConfetti }) {
+    this.festivalConfetti = festivalConfetti ?? {};
     this.confettiOn = confettiOn ?? true;
     this.mine = myDates;
     this.removed = removedFestivals;
@@ -63,6 +65,22 @@ export class DateBook {
       this.store.setMyDates(this.mine);
     } else {
       this.setRemoved([...this.removed, event.id]);
+    }
+    this.changed();
+  }
+
+  confettiFor(event) {
+    if (event.kind === 'mine') return event.confetti !== false;
+    return this.festivalConfetti[event.id] ?? !QUIET.includes(event.id);
+  }
+
+  setEventConfetti(event, on) {
+    if (event.kind === 'mine') {
+      this.mine = this.mine.map((mine) => (mine.id === event.id ? { ...mine, confetti: on } : mine));
+      this.store.setMyDates(this.mine);
+    } else {
+      this.festivalConfetti = { ...this.festivalConfetti, [event.id]: on };
+      this.store.setFestivalConfetti(this.festivalConfetti);
     }
     this.changed();
   }
