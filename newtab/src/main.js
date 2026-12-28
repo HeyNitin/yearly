@@ -16,6 +16,7 @@ import { ShareCard } from './components/ShareCard.js';
 import { DateBook } from './dates/DateBook.js';
 import { DateMarks } from './dates/DateMarks.js';
 import { DatesPanel } from './dates/DatesPanel.js';
+import { Celebration } from './dates/Celebration.js';
 import { isExtension } from './core/storage.js';
 import { getDateInfo } from './utils/dateUtils.js';
 
@@ -37,6 +38,7 @@ class App {
     this.dates = optional(() => new DateBook(this.store));
     this.tooltip = optional(() => new Tooltip('grid-container', this.dates));
     this.newYear = optional(() => new NewYear(this.store));
+    this.celebration = optional(() => new Celebration(this.store, this.dates));
     this.themeManager = new ThemeManager(this.store);
     this.layoutManager = new LayoutManager('grid-container');
     
@@ -66,6 +68,7 @@ class App {
     optional(() => this.dates.init(settings));
     optional(() => new DateMarks('grid-container', this.dates));
     optional(() => new DatesPanel(this.dates));
+    optional(() => this.celebration.init(settings));
 
     optional(() => new ShareCard(this.newYear));
 
@@ -90,6 +93,7 @@ class App {
     this.header.update(dateInfo, this.loop.precision);
     this.themeManager.refresh();
     this.newYear?.check(dateInfo);
+    this.celebration?.check(dateInfo);
 
     // In Hyper mode this runs every frame; shapes only need one redraw a second
     const second = Math.floor(Date.now() / 1000);

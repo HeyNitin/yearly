@@ -147,6 +147,31 @@ for (const layout of ['circular-calendar', 'grid']) {
     }
   });
 }
+for (const [name, date, festivalsOn, text, confetti] of [
+  ['Holi', '2027-03-23', true, 'Today is Holi 🎉', 1],
+  ['two on one day', '2027-08-15', true, 'Today is Independence Day and Milad-un-Nabi 🎉', 1],
+  ['New Year with festivals off', '2027-01-01', false, "Today is New Year's Day 🎉", 1],
+  ['Good Friday, no confetti', '2027-03-26', true, 'Today is Good Friday', 0],
+  ['an ordinary day', '2027-03-02', true, '', 0]
+]) {
+  await scenario(`celebration: ${name}`, {
+    date: `${date}T10:00:00`,
+    settings: { onboardingCompleted: true, festivalsOn, newYearSeen: 2027 },
+    run: async (page) => {
+      expect((await page.textContent('#today-line')) === text, await page.textContent('#today-line'));
+      expect(await page.locator('#confetti').count() === confetti, 'wrong confetti');
+    }
+  });
+}
+await scenario('celebration plays once a day', {
+  date: '2027-03-23T10:00:00',
+  settings: { onboardingCompleted: true, festivalsOn: true, newYearSeen: 2027, celebratedOn: '2027-82' },
+  run: async (page) => {
+    expect(await page.locator('#confetti').count() === 0, 'played twice');
+    await page.click('#today-line');
+    expect(await page.locator('#confetti').count() === 1, 'click did not replay');
+  }
+});
 await scenario('share card download', {
   date: '2027-03-01T10:00:00',
   settings: { onboardingCompleted: true, theme: 'sunset', newYearSeen: 2027, yearWord: { year: 2027, text: 'Focus' } },

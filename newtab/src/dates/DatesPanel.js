@@ -12,6 +12,7 @@ export class DatesPanel {
     this.name = document.getElementById('date-name');
     this.date = document.getElementById('date-value');
     this.yearly = document.getElementById('date-yearly');
+    this.confetti = document.getElementById('date-confetti');
     this.festivalsToggle = document.getElementById('festivals-on');
     this.mineList = document.getElementById('my-dates');
     this.festivalList = document.getElementById('festival-dates');
@@ -22,7 +23,7 @@ export class DatesPanel {
       e.preventDefault();
       const name = this.name.value.trim();
       if (!name || !this.date.value) return;
-      this.dates.add({ name, date: this.date.value, yearly: this.yearly.checked });
+      this.dates.add({ name, date: this.date.value, yearly: this.yearly.checked, confetti: this.confetti.checked });
       this.form.reset();
     });
     this.festivalsToggle.addEventListener('change',

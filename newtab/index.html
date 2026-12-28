@@ -27,6 +27,7 @@
         <span id="current-date"></span><span id="current-year"></span>
       </div>
       <div id="progress-text"></div>
+      <button id="today-line" type="button" hidden></button>
       <div id="year-line" hidden>
         <button id="year-word" type="button" title="Edit your word for the year"></button>
         <button id="year-word-hide" type="button" title="Hide from here. You can still change it in Settings.">Hide</button>
@@ -145,6 +146,7 @@
                   <input id="date-name" type="text" maxlength="40" placeholder="Birthday, deadline, festival…" aria-label="Name" required>
                   <input id="date-value" type="date" aria-label="Date" required>
                   <label class="dates-toggle"><input id="date-yearly" type="checkbox" checked> Every year</label>
+                  <label class="dates-toggle"><input id="date-confetti" type="checkbox" checked> Confetti on the day</label>
                   <button type="submit">Add</button>
                 </form>
                 <ul id="my-dates" class="date-list"></ul>

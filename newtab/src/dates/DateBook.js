@@ -10,7 +10,7 @@ import { getRegion } from '../utils/dateUtils.js';
 export class DateBook {
   constructor(store) {
     this.store = store;
-    this.mine = []; // { id, name, date: 'YYYY-MM-DD', yearly }
+    this.mine = []; // { id, name, date: 'YYYY-MM-DD', yearly, confetti }
     this.removed = []; // festival ids
     this.festivalsOn = false;
     this.listeners = [];
@@ -48,9 +48,9 @@ export class DateBook {
       .sort((a, b) => a.day - b.day);
   }
 
-  add({ name, date, yearly }) {
+  add({ name, date, yearly, confetti }) {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    this.mine = [...this.mine, { id, name, date, yearly }];
+    this.mine = [...this.mine, { id, name, date, yearly, confetti }];
     this.store.setMyDates(this.mine);
     this.changed();
   }
