@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="styles/layouts/circular-calendar.css">
   <!-- Onboarding -->
   <link rel="stylesheet" href="styles/onboarding.css">
+  <link rel="stylesheet" href="styles/new-year.css">
+  <link rel="stylesheet" href="styles/dates.css">
 </head>
 <body>
   <div id="app" class="fade-in">
@@ -25,13 +27,26 @@
         <span id="current-date"></span><span id="current-year"></span>
       </div>
       <div id="progress-text"></div>
+      <button id="today-line" type="button" hidden></button>
+      <div id="year-line" hidden>
+        <button id="year-word" type="button" title="Edit your word for the year"></button>
+        <button id="year-word-hide" type="button" title="Hide from here. You can still change it in Settings.">Hide</button>
+      </div>
     </header>
     <main id="grid-container">
       <!-- Circles will be injected here -->
     </main>
 
+    <!-- Only shown in the web demo -->
+    <a id="install-link" href="https://chromewebstore.google.com/detail/yearly-visual-year-progre/fecolmdnfkdilpphkjddnoceejemegpn" hidden>Add to Chrome</a>
+
     <!-- Theme Settings -->
     <div id="settings-container">
+      <button id="share-btn" type="button" aria-label="Download today as an image" title="Download today as an image" hidden>
+        <svg fill="currentColor" viewBox="0 0 24 24" width="24" height="24">
+          <path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/>
+        </svg>
+      </button>
       <button id="settings-btn" aria-label="Settings">
         <svg fill="currentColor" viewBox="0 0 24 24" width="24" height="24">
           <path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.04.3-.06.63-.06.94s.02.64.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.04.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.57 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.08-.47-.12-.61l-2.03-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
@@ -50,6 +65,7 @@
             <nav class="modal-sidebar">
               <button class="sidebar-tab active" data-tab="layouts">Layouts</button>
               <button class="sidebar-tab" data-tab="themes">Themes</button>
+              <button class="sidebar-tab" data-tab="dates">Dates</button>
               <button class="sidebar-tab" data-tab="others">Others</button>
             </nav>
 
@@ -123,8 +139,38 @@
                 </div>
               </div>
 
+              <!-- Dates Panel -->
+              <div class="modal-panel" data-panel="dates">
+                <label class="dates-toggle master"><input id="confetti-on" type="checkbox"> Confetti on festivals and special days</label>
+                <h3>Your dates</h3>
+                <form id="date-form">
+                  <input id="date-name" type="text" maxlength="40" placeholder="Birthday, deadline, festival…" aria-label="Name" required>
+                  <div class="date-row">
+                    <input id="date-value" type="date" aria-label="Date" required>
+                    <button type="submit">Add date</button>
+                  </div>
+                  <div class="date-options">
+                    <label class="dates-toggle"><input id="date-yearly" type="checkbox" checked> Every year</label>
+                    <label class="dates-toggle"><input id="date-confetti" type="checkbox" checked> Confetti on the day</label>
+                  </div>
+                </form>
+                <ul id="my-dates" class="date-list"></ul>
+                <h3 id="festivals-heading">Festivals and holidays</h3>
+                <label class="dates-toggle"><input id="festivals-on" type="checkbox"> Show festivals and holidays</label>
+                <button id="festivals-restore" type="button" hidden></button>
+                <ul id="festival-dates" class="date-list"></ul>
+              </div>
+
               <!-- Others Panel -->
               <div class="modal-panel" data-panel="others">
+                <div class="settings-section">
+                  <h3 id="year-word-heading">Word for the year</h3>
+                  <input id="year-word-input" type="text" maxlength="40" autocomplete="off" placeholder="One word or goal" aria-labelledby="year-word-heading">
+                  <label class="radio-label">
+                    <input type="checkbox" id="year-word-show" checked>
+                    Show under the date
+                  </label>
+                </div>
                 <div id="unit-selector-section" class="settings-section hidden">
                   <h3>Display Unit</h3>
                   <div class="unit-selector">

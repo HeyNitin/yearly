@@ -202,3 +202,19 @@ body.layout-circular-calendar #grid-container {
     display: none;
   }
 }
+
+/* Phones and narrow windows: date above the calendar */
+@media (max-width: 800px) {
+  body.layout-circular-calendar #app {
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  body.layout-circular-calendar header {
+    text-align: center;
+  }
+
+  body.layout-circular-calendar .circular-calendar-layout {
+    width: min(95vw, 630px);
+  }
+}

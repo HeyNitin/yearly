@@ -1,0 +1,226 @@
+// Pre-commit checks: files parse, every element the code asks for exists, and
+// the app runs in a real browser without errors. Run with `npm run check`.
+import { execSync } from 'node:child_process';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { createServer } from 'node:http';
+import { join, extname, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const failures = [];
+const read = (path) => readFileSync(join(root, path), 'utf8');
+
+// 1. Syntax
+JSON.parse(read('manifest.json'));
+const sources = readdirSync(join(root, 'newtab/src'), { recursive: true })
+  .filter((file) => file.endsWith('.js'))
+  .map((file) => join('newtab/src', file));
+for (const file of sources) {
+  const result = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: read(file) });
+  if (result.status !== 0) failures.push(`${file}: ${result.stderr}`);
+}
+
+// 2. Every getElementById('x') has a matching id="x"
+const markup = [read('newtab/index.html'), ...sources.map(read)].join('\n');
+for (const file of sources) {
+  for (const [, id] of read(file).matchAll(/getElementById\('([\w-]+)'\)/g)) {
+    if (!markup.includes(`id="${id}"`)) failures.push(`${file}: no element with id "${id}"`);
+  }
+}
+
+// 3. Run it in a browser
+let chromium;
+try {
+  ({ chromium } = await import('playwright-core'));
+} catch {
+  console.error('Checks need one install first: run `npm install`.');
+  process.exit(1);
+}
+
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png' };
+const server = createServer((request, response) => {
+  let path = normalize(decodeURIComponent(new URL(request.url, 'http://x').pathname));
+  if (path.endsWith('/')) path += 'index.html';
+  if (path === '/favicon.ico') return response.writeHead(204).end();
+  const file = join(root, path);
+  if (!existsSync(file)) return response.writeHead(404).end();
+  response.writeHead(200, { 'Content-Type': types[extname(file)] || 'application/octet-stream' });
+  response.end(readFileSync(file));
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const url = `http://127.0.0.1:${server.address().port}/newtab/`;
+
+// Uses the installed Google Chrome; set CHROME_PATH to use another browser
+const browser = await chromium.launch(process.env.CHROME_PATH
+  ? { executablePath: process.env.CHROME_PATH }
+  : { channel: 'chrome' });
+
+const extensionStub = (settings) => {
+  window.chrome = { storage: { local: { get: (keys, done) => done(settings), set: () => {} } } };
+};
+
+async function scenario(name, { date = '2026-12-28T10:00:00', settings, query = '', oldPage = false, html, run }) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  await page.clock.install({ time: new Date(date) });
+  if (settings) await page.addInitScript(extensionStub, settings);
+  if (oldPage) {
+    // A cached page from before a feature, paired with today's scripts
+    await page.route(/newtab\/(\?.*)?$/, (route) => route.fulfill({
+      contentType: 'text/html',
+      body: read('newtab/index.html').replace(/<div id="year-line"[\s\S]*?<\/div>/, '')
+    }));
+  }
+
+  if (html) {
+    await page.route(/newtab\/(\?.*)?$/, (route) => route.fulfill({ contentType: 'text/html', body: html }));
+  }
+
+  try {
+    await page.goto(url + query);
+    await page.clock.runFor(2000);
+    if (!(await page.textContent('#progress-text')).includes('%')) errors.push('the progress never appeared');
+    if (run) await run(page);
+  } catch (error) {
+    errors.push(error.message.split('\n')[0]);
+  }
+  errors.forEach((error) => failures.push(`${name}: ${error}`));
+  await context.close();
+}
+
+// Opens settings, visits every tab and hovers the middle of the layout
+const useIt = async (page) => {
+  await page.mouse.move(640, 400);
+  await page.click('#settings-btn');
+  for (const tab of ['themes', 'others', 'layouts']) await page.click(`[data-tab="${tab}"]`);
+  await page.click('#close-modal-btn');
+};
+
+for (const layout of ['circular-calendar', 'grid', 'clock', 'minimal']) {
+  const settings = { onboardingCompleted: true, layout };
+  await scenario(`extension, ${layout}`, { settings, run: useIt });
+  await scenario(`extension, ${layout}, New Year's Eve`, { settings, date: '2026-12-31T23:59:59' });
+}
+await scenario('extension, first run', { settings: {} });
+await scenario('web demo', { run: useIt });
+await scenario('first week of January', {
+  date: '2027-01-02T10:00:00',
+  run: async (page) => {
+    await page.click('.new-year-skip');
+    await page.click('#year-word');
+    await page.fill('#new-year-word', 'Test');
+    await page.click('.new-year-save');
+    await page.click('#year-word-hide', { force: true });
+    await useIt(page);
+  }
+});
+await scenario('new year preview', { query: '?newyear', run: (page) => page.click('.new-year-skip') });
+await scenario('cached old page', { oldPage: true });
+
+const openDates = async (page) => {
+  await page.click('#settings-btn');
+  await page.click('[data-tab="dates"]');
+};
+const expect = (condition, message) => {
+  if (!condition) throw new Error(message);
+};
+
+for (const layout of ['circular-calendar', 'grid']) {
+  const marks = layout === 'grid' ? '.circle.marked' : '.date-mark';
+  await scenario(`marked dates, ${layout}`, {
+    date: '2027-03-01T10:00:00',
+    settings: { onboardingCompleted: true, layout, festivalsOn: true, newYearSeen: 2027 },
+    run: async (page) => {
+      const festivals = await page.locator(marks).count();
+      expect(festivals > 20, `only ${festivals} festival marks`);
+      await openDates(page);
+      await page.fill('#date-name', 'Trip');
+      await page.fill('#date-value', '2027-07-08');
+      await page.click('#date-form button[type="submit"]');
+      expect(await page.locator(marks).count() === festivals + 1, 'own date was not marked');
+      await page.click('[aria-label="Remove Holi"]');
+      await page.click('[aria-label="Remove Trip"]');
+      expect(await page.locator(marks).count() === festivals - 1, 'removing did not unmark');
+      await page.click('#festivals-restore');
+      expect(await page.locator(marks).count() === festivals, 'restore did not bring Holi back');
+      await page.click('#festivals-on');
+      expect(await page.locator(marks).count() === 0, 'festivals did not turn off');
+    }
+  });
+}
+for (const [name, date, festivalsOn, text, confetti] of [
+  ['Holi', '2027-03-23', true, 'Today is Holi 🎉', 1],
+  ['two on one day', '2027-08-15', true, 'Today is Independence Day and Milad-un-Nabi 🎉', 1],
+  ['New Year with festivals off', '2027-01-01', false, "Today is New Year's Day 🎉", 1],
+  ['Good Friday, no confetti', '2027-03-26', true, 'Today is Good Friday', 0],
+  ['Gandhi Jayanti, no confetti', '2027-10-02', true, 'Today is Gandhi Jayanti', 0],
+  ['an ordinary day', '2027-03-02', true, '', 0]
+]) {
+  await scenario(`celebration: ${name}`, {
+    date: `${date}T10:00:00`,
+    settings: { onboardingCompleted: true, festivalsOn, newYearSeen: 2027 },
+    run: async (page) => {
+      expect((await page.textContent('#today-line')) === text, await page.textContent('#today-line'));
+      expect(await page.locator('#confetti').count() === confetti, 'wrong confetti');
+    }
+  });
+}
+await scenario('celebration plays once a day', {
+  date: '2027-03-23T10:00:00',
+  settings: { onboardingCompleted: true, festivalsOn: true, newYearSeen: 2027, celebratedOn: '2027-82' },
+  run: async (page) => {
+    expect(await page.locator('#confetti').count() === 0, 'played twice');
+    await page.click('#today-line');
+    expect(await page.locator('#confetti').count() === 1, 'click did not replay');
+  }
+});
+await scenario('confetti turned off', {
+  date: '2027-03-23T10:00:00',
+  settings: { onboardingCompleted: true, festivalsOn: true, newYearSeen: 2027, confettiOn: false },
+  run: async (page) => {
+    expect((await page.textContent('#today-line')) === 'Today is Holi', 'line should stay, without the party');
+    expect(await page.locator('#confetti').count() === 0, 'confetti played while off');
+    await openDates(page);
+    await page.click('#confetti-on');
+    // Plays on the next frame
+    await page.locator('#confetti').waitFor({ state: 'attached', timeout: 3000 });
+  }
+});
+await scenario('share card download', {
+  date: '2027-03-01T10:00:00',
+  settings: { onboardingCompleted: true, theme: 'sunset', newYearSeen: 2027, yearWord: { year: 2027, text: 'Focus' } },
+  run: async (page) => {
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click('#share-btn')]);
+    expect(download.suggestedFilename() === 'yearly-2027-03-01.png', download.suggestedFilename());
+  }
+});
+// Browsers keep the last published page for a while and load it with new
+// scripts, so the Dates tab must still work with the previous commit's page
+const previousPage = execSync('git show HEAD:newtab/index.html', { cwd: root, encoding: 'utf8' });
+await scenario('previous commit page, Dates tab', {
+  html: previousPage,
+  settings: { onboardingCompleted: true, festivalsOn: true },
+  run: async (page) => {
+    if (!previousPage.includes('id="date-form"')) return;
+    await openDates(page);
+    expect(await page.locator('#festival-dates li').count() > 5, 'the festival list is missing');
+    expect(await page.isChecked('#festivals-on'), 'the festivals switch is not filled in');
+  }
+});
+await scenario('demo on another day', {
+  query: '?on=2027-03-23',
+  run: async (page) => expect((await page.textContent('#current-date')) === 'March 23', '?on= had no effect')
+});
+
+await browser.close();
+server.close();
+
+if (failures.length) {
+  console.error(`Checks failed:\n- ${failures.join('\n- ')}`);
+  process.exit(1);
+}
+console.log('All checks passed.');

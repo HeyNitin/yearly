@@ -10,12 +10,35 @@ import { LayoutManager } from './layouts/LayoutManager.js';
 import { Header } from './components/Header.js';
 import { SettingsModal } from './components/SettingsModal.js';
 import { OnboardingModal } from './components/OnboardingModal.js';
+import { Tooltip } from './components/Tooltip.js';
+import { NewYear } from './components/NewYear.js';
+import { ShareCard } from './components/ShareCard.js';
+import { DateBook } from './dates/DateBook.js';
+import { DateMarks } from './dates/DateMarks.js';
+import { DatesPanel } from './dates/DatesPanel.js';
+import { Celebration } from './dates/Celebration.js';
+import { isExtension } from './core/storage.js';
 import { getDateInfo } from './utils/dateUtils.js';
+
+// Extras such as the tooltip must never stop the year from showing. A failure
+// is logged and that one feature is left out.
+const optional = (create) => {
+  try {
+    return create();
+  } catch (error) {
+    console.warn('Yearly: a feature failed to start', error);
+    return null;
+  }
+};
 
 class App {
   constructor() {
     this.store = new Store();
     this.header = new Header();
+    this.dates = optional(() => new DateBook(this.store));
+    this.tooltip = optional(() => new Tooltip('grid-container', this.dates));
+    this.newYear = optional(() => new NewYear(this.store));
+    this.celebration = optional(() => new Celebration(this.store, this.dates));
     this.themeManager = new ThemeManager(this.store);
     this.layoutManager = new LayoutManager('grid-container');
     
@@ -41,11 +64,26 @@ class App {
                         settings.layout === 'clock' ? settings.clockUnit : null;
     this.layoutManager.init(settings.layout, getDateInfo(), currentUnit);
 
+    // Marked dates: dots on the layouts and the Dates tab in Settings
+    optional(() => this.dates.init(settings));
+    optional(() => new DateMarks('grid-container', this.dates));
+    optional(() => new DatesPanel(this.dates));
+    optional(() => this.celebration.init(settings));
+
+    optional(() => new ShareCard(this.newYear));
+
     // 4. Start Loop
     this.loop.start(settings.precision);
 
-    // 5. Show onboarding for first-time users
-    if (!settings.onboardingCompleted) {
+    // 5. Word for the year. The new year screen waits on a first run.
+    const autoShow = !isExtension || settings.onboardingCompleted;
+    optional(() => this.newYear?.init(settings, { autoShow }));
+
+    // 6. Show onboarding for first-time users. The web demo skips it and
+    // offers the extension instead.
+    if (!isExtension) {
+      document.getElementById('install-link').hidden = false;
+    } else if (!settings.onboardingCompleted) {
       const onboarding = new OnboardingModal(this.store, () => {});
       onboarding.show();
     }
@@ -54,6 +92,8 @@ class App {
   tick(dateInfo) {
     this.header.update(dateInfo, this.loop.precision);
     this.themeManager.refresh();
+    this.newYear?.check(dateInfo);
+    this.celebration?.check(dateInfo);
 
     // In Hyper mode this runs every frame; shapes only need one redraw a second
     const second = Math.floor(Date.now() / 1000);

@@ -1,0 +1,7 @@
+
+# Release zip and store images
+yearly-*.zip
+store-screenshots/
+
+# Dev tools
+node_modules/

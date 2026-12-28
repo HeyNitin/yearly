@@ -542,3 +542,68 @@
 :root[data-theme='monochrome-dark'] .unit-option {
   background: rgba(255, 255, 255, 0.05);
 }
+
+/* Hover tooltip */
+.tooltip {
+  position: fixed;
+  z-index: 40;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--text-primary);
+  color: var(--bg-color);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.tooltip.visible {
+  visibility: visible;
+}
+
+.tooltip-title {
+  font-weight: 600;
+}
+
+.tooltip-detail {
+  opacity: 0.75;
+  font-size: 12px;
+}
+
+.day-spoke.hovered {
+  stroke: var(--text-primary);
+  stroke-width: 3;
+  opacity: 1;
+}
+
+.unit-dot:hover {
+  box-shadow: 0 0 8px var(--circle-filled);
+}
+
+/* "Add to Chrome" in the web demo */
+#install-link {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  padding: 8px 14px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+#install-link[hidden] {
+  display: none;
+}
+
+/* Smaller circles on phones */
+@media (max-width: 600px) {
+  :root {
+    --circle-size: 3.8vw;
+    --gap: 1.4vw;
+  }
+}

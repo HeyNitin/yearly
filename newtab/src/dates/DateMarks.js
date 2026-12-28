@@ -1,0 +1,53 @@
+/**
+ * DateMarks.js
+ * Puts a dot on marked days in the Grid and Circular Calendar layouts.
+ */
+
+import { getDateInfo } from '../utils/dateUtils.js';
+
+const SVG = 'http://www.w3.org/2000/svg';
+
+export class DateMarks {
+  constructor(containerId, dates) {
+    this.container = document.getElementById(containerId);
+    this.dates = dates;
+
+    // Repaint when a layout is built or rebuilt, and when the dates change
+    new MutationObserver(() => this.paint()).observe(this.container, { childList: true });
+    dates.onChange(() => this.paint());
+    this.paint();
+  }
+
+  paint() {
+    const { year, totalDays } = getDateInfo();
+    const byDay = new Map();
+    // Your own date wins the colour when it shares a day with a festival
+    this.dates.eventsFor(year).forEach(({ day, kind }) => {
+      if (byDay.get(day) !== 'mine') byDay.set(day, kind);
+    });
+
+    this.container.querySelectorAll('[data-period="day"]').forEach((circle) => {
+      const kind = byDay.get(Number(circle.dataset.index));
+      circle.classList.toggle('marked', Boolean(kind));
+      circle.classList.toggle('marked-mine', kind === 'mine');
+    });
+
+    const svg = this.container.querySelector('.circular-calendar-svg');
+    if (!svg) return;
+    svg.querySelector('.date-marks')?.remove();
+
+    const group = document.createElementNS(SVG, 'g');
+    group.setAttribute('class', 'date-marks');
+    byDay.forEach((kind, day) => {
+      // Same angle as the day's spoke, just inside it
+      const angle = ((day - 1) / totalDays) * 2 * Math.PI - Math.PI / 2;
+      const dot = document.createElementNS(SVG, 'circle');
+      dot.setAttribute('cx', 400 + 221 * Math.cos(angle));
+      dot.setAttribute('cy', 400 + 221 * Math.sin(angle));
+      dot.setAttribute('r', 3.5);
+      dot.setAttribute('class', `date-mark ${kind}`);
+      group.appendChild(dot);
+    });
+    svg.appendChild(group);
+  }
+}

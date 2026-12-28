@@ -1,0 +1,3 @@
+#!/bin/sh
+# Blocks the commit if the checks fail
+npm run --silent check

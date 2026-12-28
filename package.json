@@ -1,0 +1,12 @@
+{
+  "name": "yearly",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node scripts/check.js",
+    "prepare": "git config core.hooksPath .githooks"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.50.0"
+  }
+}

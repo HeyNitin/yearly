@@ -1,3 +1,22 @@
+// Web demo only: ?on=2027-03-23 shows the app as it will look on that day
+(function() {
+  const on = new URLSearchParams(location.search).get('on');
+  if (!on || (window.chrome && window.chrome.storage)) return;
+
+  const RealDate = Date;
+  const offset = new RealDate(on + 'T12:00:00') - RealDate.now();
+  if (Number.isNaN(offset)) return;
+
+  window.Date = class extends RealDate {
+    constructor(...args) {
+      super(...(args.length ? args : [RealDate.now() + offset]));
+    }
+    static now() {
+      return RealDate.now() + offset;
+    }
+  };
+})();
+
 // Sync theme application - runs before CSS to prevent FOUC
 // This must be a regular script (not module) loaded in <head> before stylesheets
 (function() {

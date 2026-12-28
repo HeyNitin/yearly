@@ -1,7 +1,9 @@
 /**
  * Store.js
- * Wrapper for chrome.storage.local to handle specific settings
+ * Loads and saves the specific settings (see storage.js)
  */
+
+import { storage } from './storage.js';
 
 export class Store {
   constructor() {
@@ -18,7 +20,7 @@ export class Store {
 
   async load() {
     return new Promise((resolve) => {
-      chrome.storage.local.get(['theme', 'precision', 'layout', 'monochromeMode', 'gridUnit', 'clockUnit', 'onboardingCompleted'], (result) => {
+      storage.get(['theme', 'precision', 'layout', 'monochromeMode', 'gridUnit', 'clockUnit', 'onboardingCompleted', 'newYearSeen', 'yearWord', 'yearWordHidden', 'myDates', 'removedFestivals', 'festivalsOn', 'celebratedOn', 'confettiOn'], (result) => {
         const settings = {
           theme: result.theme || this.defaults.theme,
           precision: result.precision || this.defaults.precision,
@@ -27,7 +29,15 @@ export class Store {
           monochromeMode: result.monochromeMode || this.defaults.monochromeMode,
           gridUnit: result.gridUnit || this.defaults.gridUnit,
           clockUnit: result.clockUnit || this.defaults.clockUnit,
-          onboardingCompleted: result.onboardingCompleted || this.defaults.onboardingCompleted
+          onboardingCompleted: result.onboardingCompleted || this.defaults.onboardingCompleted,
+          newYearSeen: result.newYearSeen || null,
+          yearWord: result.yearWord || null,
+          yearWordHidden: result.yearWordHidden || false,
+          myDates: result.myDates || [],
+          removedFestivals: result.removedFestivals || [],
+          festivalsOn: result.festivalsOn, // undefined until chosen
+          celebratedOn: result.celebratedOn || null,
+          confettiOn: result.confettiOn // on until turned off
         };
         // Sync localStorage cache for instant theme loading on next visit
         localStorage.setItem('theme', settings.theme);
@@ -38,32 +48,64 @@ export class Store {
   }
 
   setTheme(theme) {
-    chrome.storage.local.set({ theme });
+    storage.set({ theme });
     localStorage.setItem('theme', theme);
   }
 
   setPrecision(precision) {
-    chrome.storage.local.set({ precision });
+    storage.set({ precision });
   }
 
   setLayout(layout) {
-    chrome.storage.local.set({ layout });
+    storage.set({ layout });
   }
 
   setMonochromeMode(mode) {
-    chrome.storage.local.set({ monochromeMode: mode });
+    storage.set({ monochromeMode: mode });
     localStorage.setItem('monochromeMode', mode);
   }
 
   setGridUnit(unit) {
-    chrome.storage.local.set({ gridUnit: unit });
+    storage.set({ gridUnit: unit });
   }
 
   setClockUnit(unit) {
-    chrome.storage.local.set({ clockUnit: unit });
+    storage.set({ clockUnit: unit });
+  }
+
+  setNewYearSeen(year) {
+    storage.set({ newYearSeen: year });
+  }
+
+  setYearWord(yearWord) {
+    storage.set({ yearWord });
+  }
+
+  setYearWordHidden(yearWordHidden) {
+    storage.set({ yearWordHidden });
+  }
+
+  setMyDates(myDates) {
+    storage.set({ myDates });
+  }
+
+  setRemovedFestivals(removedFestivals) {
+    storage.set({ removedFestivals });
+  }
+
+  setFestivalsOn(festivalsOn) {
+    storage.set({ festivalsOn });
+  }
+
+  setConfettiOn(confettiOn) {
+    storage.set({ confettiOn });
+  }
+
+  setCelebratedOn(celebratedOn) {
+    storage.set({ celebratedOn });
   }
 
   setOnboardingCompleted() {
-    chrome.storage.local.set({ onboardingCompleted: true });
+    storage.set({ onboardingCompleted: true });
   }
 }
