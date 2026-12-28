@@ -15,12 +15,23 @@ import { NewYear } from './components/NewYear.js';
 import { isExtension } from './core/storage.js';
 import { getDateInfo } from './utils/dateUtils.js';
 
+// Extras such as the tooltip must never stop the year from showing. A failure
+// is logged and that one feature is left out.
+const optional = (create) => {
+  try {
+    return create();
+  } catch (error) {
+    console.warn('Yearly: a feature failed to start', error);
+    return null;
+  }
+};
+
 class App {
   constructor() {
     this.store = new Store();
     this.header = new Header();
-    this.tooltip = new Tooltip('grid-container');
-    this.newYear = new NewYear(this.store);
+    this.tooltip = optional(() => new Tooltip('grid-container'));
+    this.newYear = optional(() => new NewYear(this.store));
     this.themeManager = new ThemeManager(this.store);
     this.layoutManager = new LayoutManager('grid-container');
     
@@ -50,7 +61,8 @@ class App {
     this.loop.start(settings.precision);
 
     // 5. Word for the year. The new year screen waits on a first run.
-    this.newYear.init(settings, { autoShow: !isExtension || settings.onboardingCompleted });
+    const autoShow = !isExtension || settings.onboardingCompleted;
+    optional(() => this.newYear?.init(settings, { autoShow }));
 
     // 6. Show onboarding for first-time users. The web demo skips it and
     // offers the extension instead.
@@ -65,7 +77,7 @@ class App {
   tick(dateInfo) {
     this.header.update(dateInfo, this.loop.precision);
     this.themeManager.refresh();
-    this.newYear.check(dateInfo);
+    this.newYear?.check(dateInfo);
 
     // In Hyper mode this runs every frame; shapes only need one redraw a second
     const second = Math.floor(Date.now() / 1000);
