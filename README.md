@@ -15,6 +15,11 @@
     - **Hyper**: 6 decimal places, updating every frame (60fps).
     - **Normal**: 4 decimal places, updating every second (battery saver).
 - **Responsive Design**: Adapts perfectly to any screen size.
+- **Marked Dates**: Festivals and holidays plus your own birthdays and deadlines, each removable.
+- **Share Card**: Download today's view of the year as an image.
+- **Hover Any Date**: See how far away it is.
+- **Word for the Year**: Set one when the new year begins.
+- **[Web Demo](https://heynitin.github.io/yearly/newtab/)**: Try it without installing.
 
 ## 🛠️ Architecture
 
