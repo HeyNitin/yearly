@@ -162,8 +162,8 @@ export class OnboardingModal {
             <svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></svg>
           </div>
           <div class="feature-text">
-            <strong>Share your year</strong>
-            <span>Save it as an image</span>
+            <strong>Memory Jar and sharing</strong>
+            <span>Seal a good moment on a slip, or save your year as an image</span>
           </div>
         </div>
       </div>

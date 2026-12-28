@@ -17,11 +17,12 @@ const read = () => {
 
 export const storage = isExtension ? globalThis.chrome.storage.local : {
   get: (keys, callback) => callback(read()),
-  set: (values) => {
+  set: (values, done) => {
     try {
       localStorage.setItem(KEY, JSON.stringify({ ...read(), ...values }));
     } catch {
       // Storage blocked: settings just last until the page is closed
     }
+    done?.();
   }
 };

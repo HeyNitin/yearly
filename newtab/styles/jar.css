@@ -1,0 +1,216 @@
+/* Memory Jar */
+#jar-btn {
+  position: fixed;
+  top: 20px;
+  right: 24px;
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+#jar-btn[hidden],
+#jar-bubble[hidden],
+#jar-screen[hidden],
+#jar-screen [hidden],
+.jar-settings [hidden] {
+  display: none;
+}
+
+#jar-btn.due::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff8c00;
+}
+
+/* Keep clear of the web demo's "Add to Chrome" */
+body:has(#install-link:not([hidden])) #jar-btn { right: 190px; }
+body:has(#install-link:not([hidden])) #jar-bubble { right: 190px; }
+
+#jar-bubble {
+  position: fixed;
+  top: 74px;
+  right: 24px;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100vw - 48px);
+  padding: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 12px;
+  background: var(--bg-color);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+#jar-bubble button,
+#jar-screen button {
+  border: none;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+#jar-ask { padding: 6px 10px; font-size: 14px; text-align: left; }
+#jar-later { padding: 6px 10px; font-size: 18px; opacity: 0.6; }
+
+#jar-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 18px;
+  overflow-y: auto;
+  padding: 64px 20px 32px;
+  background: var(--bg-color);
+  color: var(--text-primary);
+  text-align: center;
+}
+
+#jar-close {
+  position: absolute;
+  top: 18px;
+  right: 24px;
+  font-size: 32px;
+  line-height: 1;
+}
+
+#jar-screen h2 { margin: 0; font-size: 1.5rem; font-weight: 500; }
+
+#jar-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(420px, 100%);
+}
+
+#jar-text {
+  box-sizing: border-box;
+  width: 100%;
+  height: 130px;
+  resize: none;
+  padding: 16px;
+  border: none;
+  border-radius: 4px;
+  background: #fdf6e3;
+  color: #3b3226;
+  font: inherit;
+  font-size: 16px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+}
+
+#jar-screen #jar-add,
+#jar-screen #jar-again {
+  padding: 10px 22px;
+  border-radius: 8px;
+  background: var(--circle-filled);
+  color: var(--bg-color);
+  font-weight: 600;
+}
+
+#jar-screen #jar-undo { text-decoration: underline; padding: 10px; }
+
+/* The slip folds in half, then again, and drops into the jar */
+#jar-form.folding {
+  pointer-events: none;
+  animation: jar-fold 1.2s ease-in forwards;
+}
+
+#jar-form.folding #jar-add { visibility: hidden; }
+
+@keyframes jar-fold {
+  0% { transform: none; }
+  30% { transform: perspective(600px) rotateX(55deg) scale(0.7, 0.5); }
+  55% { transform: scale(0.18, 0.3) rotate(-8deg); opacity: 1; }
+  100% { transform: translateY(260px) scale(0.08, 0.14) rotate(24deg); opacity: 0; }
+}
+
+.jar {
+  position: relative;
+  flex-shrink: 0;
+  width: 170px;
+  height: 200px;
+  margin-top: 16px;
+  border: 3px solid rgba(128, 128, 128, 0.6);
+  border-radius: 28px 28px 40px 40px;
+  background: rgba(128, 128, 128, 0.08);
+}
+
+.jar::before {
+  content: '';
+  position: absolute;
+  top: -18px;
+  left: 28px;
+  right: 28px;
+  height: 14px;
+  border-radius: 5px;
+  background: rgba(128, 128, 128, 0.7);
+}
+
+#jar-slips i {
+  position: absolute;
+  width: 26px;
+  height: 14px;
+  border-radius: 2px;
+  background: #fdf6e3;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+#jar-count { margin: 0; font-size: 13px; opacity: 0.65; }
+#jar-status { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+#jar-message { margin: 0; font-size: 1.1rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  #jar-form.folding { animation: jar-fade 0.4s forwards; }
+  @keyframes jar-fade { to { opacity: 0; } }
+}
+
+/* Memory Jar tab in Settings */
+.jar-settings select,
+.jar-settings button {
+  padding: 8px 12px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+}
+
+.jar-settings button { cursor: pointer; }
+.jar-settings button:disabled { opacity: 0.4; cursor: default; }
+.jar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin: 12px 0; }
+.jar-row .dates-toggle input { accent-color: var(--mark-mine); }
+.jar-settings p { margin: 8px 0; font-size: 13px; opacity: 0.7; }
+.jar-settings h3 { margin-top: 24px; }
+
+@media (max-width: 600px) {
+  #jar-btn { top: 12px; right: 12px; }
+  #jar-bubble { top: 62px; right: 12px; }
+}
+
+/* Stay out of the way while Settings is open */
+body:has(#settings-modal:not(.hidden)) #jar-btn,
+body:has(#settings-modal:not(.hidden)) #jar-bubble {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  body:has(#install-link:not([hidden])) #jar-bubble { right: 12px; }
+}

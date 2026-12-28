@@ -17,6 +17,9 @@ import { DateBook } from './dates/DateBook.js';
 import { DateMarks } from './dates/DateMarks.js';
 import { DatesPanel } from './dates/DatesPanel.js';
 import { Celebration } from './dates/Celebration.js';
+import { JarBook } from './jar/JarBook.js';
+import { JarScreen } from './jar/JarScreen.js';
+import { JarSettings } from './jar/JarSettings.js';
 import { isExtension } from './core/storage.js';
 import { getDateInfo } from './utils/dateUtils.js';
 
@@ -72,6 +75,14 @@ class App {
 
     optional(() => new ShareCard(this.newYear));
 
+    // Memory Jar: starts once its slips are read
+    optional(() => {
+      const jar = new JarBook();
+      const screen = new JarScreen(jar);
+      new JarSettings(jar);
+      jar.load().then(() => { this.jar = screen; });
+    });
+
     // 4. Start Loop
     this.loop.start(settings.precision);
 
@@ -94,6 +105,7 @@ class App {
     this.themeManager.refresh();
     this.newYear?.check(dateInfo);
     this.celebration?.check(dateInfo);
+    this.jar?.check();
 
     // In Hyper mode this runs every frame; shapes only need one redraw a second
     const second = Math.floor(Date.now() / 1000);

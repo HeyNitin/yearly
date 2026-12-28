@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="styles/onboarding.css">
   <link rel="stylesheet" href="styles/new-year.css">
   <link rel="stylesheet" href="styles/dates.css">
+  <link rel="stylesheet" href="styles/jar.css">
 </head>
 <body>
   <div id="app" class="fade-in">
@@ -39,6 +40,34 @@
 
     <!-- Only shown in the web demo -->
     <a id="install-link" href="https://chromewebstore.google.com/detail/yearly-visual-year-progre/fecolmdnfkdilpphkjddnoceejemegpn" hidden>Add to Chrome</a>
+
+    <!-- Memory Jar -->
+    <button id="jar-btn" type="button" aria-label="Memory Jar" title="Memory Jar" hidden>
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+        <path d="M8 3h8M9 3v3L6 9v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V9l-3-3V3M9 14h6"/>
+      </svg>
+    </button>
+    <div id="jar-bubble" role="status" hidden>
+      <button id="jar-ask" type="button">What’s one good thing that happened?</button>
+      <button id="jar-later" type="button" aria-label="Not now">&times;</button>
+    </div>
+    <div id="jar-screen" role="dialog" aria-modal="true" aria-labelledby="jar-question" hidden>
+      <button id="jar-close" type="button" aria-label="Close the jar">&times;</button>
+      <h2 id="jar-question">What’s one good thing that happened?</h2>
+      <form id="jar-form">
+        <textarea id="jar-text" maxlength="500" aria-labelledby="jar-question" placeholder="Write it on the slip…"></textarea>
+        <button id="jar-add" type="submit">Add to jar</button>
+      </form>
+      <div class="jar"><div id="jar-slips" aria-hidden="true"></div></div>
+      <p id="jar-count"></p>
+      <div id="jar-status" aria-live="polite" hidden>
+        <p id="jar-message"></p>
+        <div>
+          <button id="jar-again" type="button">Write another</button>
+          <button id="jar-undo" type="button">Undo</button>
+        </div>
+      </div>
+    </div>
 
     <!-- Theme Settings -->
     <div id="settings-container">
@@ -66,6 +95,7 @@
               <button class="sidebar-tab active" data-tab="layouts">Layouts</button>
               <button class="sidebar-tab" data-tab="themes">Themes</button>
               <button class="sidebar-tab" data-tab="dates">Dates</button>
+              <button class="sidebar-tab" data-tab="jar">Memory Jar</button>
               <button class="sidebar-tab" data-tab="others">Others</button>
             </nav>
 
@@ -159,6 +189,49 @@
                 <label class="dates-toggle"><input id="festivals-on" type="checkbox"> Show festivals and holidays</label>
                 <button id="festivals-restore" type="button" hidden></button>
                 <ul id="festival-dates" class="date-list"></ul>
+              </div>
+
+              <!-- Memory Jar Panel -->
+              <div class="modal-panel jar-settings" data-panel="jar">
+                <h3>Reminders</h3>
+                <label class="dates-toggle"><input id="jar-reminders-on" type="checkbox"> Remind me to write</label>
+                <div class="jar-row">
+                  <label>How often
+                    <select id="jar-every">
+                      <option value="daily">Daily</option>
+                      <option value="weekly">Weekly</option>
+                      <option value="monthly">Monthly</option>
+                    </select>
+                  </label>
+                </div>
+                <div id="jar-slots" class="jar-row">
+                  <label class="dates-toggle"><input type="checkbox" value="morning"> Morning (6–12)</label>
+                  <label class="dates-toggle"><input type="checkbox" value="afternoon"> Afternoon (12–2)</label>
+                  <label class="dates-toggle"><input type="checkbox" value="evening"> Evening (after 8)</label>
+                </div>
+                <div id="jar-weekday-row" class="jar-row">
+                  <label>On
+                    <select id="jar-weekday">
+                      <option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option>
+                    </select>
+                  </label>
+                </div>
+                <p id="jar-month-hint">On the last day of each month.</p>
+
+                <h3>Your slips</h3>
+                <p id="jar-total"></p>
+                <p>They live only in this browser and are deleted if you remove Yearly. Export a backup now and then.</p>
+                <div class="jar-row">
+                  <button id="jar-export" type="button">Export</button>
+                  <button id="jar-import" type="button">Import</button>
+                  <input id="jar-import-file" type="file" accept=".json,application/json" hidden>
+                  <button id="jar-clear" type="button">Delete all</button>
+                  <span id="jar-clear-confirm" class="jar-row" hidden>Delete every slip for good?
+                    <button id="jar-clear-no" type="button">Cancel</button>
+                    <button id="jar-clear-yes" type="button">Delete</button>
+                  </span>
+                </div>
+                <p id="jar-result" role="status"></p>
               </div>
 
               <!-- Others Panel -->
