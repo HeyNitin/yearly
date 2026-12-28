@@ -228,6 +228,15 @@ await scenario('first run tour', {
     expect(await page.locator('.progress-dot').count() === 5, 'wrong number of dots');
   }
 });
+// "Add to Chrome" is for the web demo only, never the installed extension
+for (const [name, settings] of [['extension', { onboardingCompleted: true }], ['web demo', undefined]]) {
+  await scenario(`${name}, Add to Chrome button`, {
+    settings,
+    run: async (page) => {
+      expect(await page.isVisible('#install-link') === !settings, settings ? 'shown in the extension' : 'missing on the demo');
+    }
+  });
+}
 const jarBase = { onboardingCompleted: true, newYearSeen: 2027 };
 await scenario('memory jar: write, seal, undo', {
   date: '2027-03-02T10:00:00',
