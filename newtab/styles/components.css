@@ -581,3 +581,29 @@
 .unit-dot:hover {
   box-shadow: 0 0 8px var(--circle-filled);
 }
+
+/* "Add to Chrome" in the web demo */
+#install-link {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  padding: 8px 14px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+#install-link[hidden] {
+  display: none;
+}
+
+/* Smaller circles on phones */
+@media (max-width: 600px) {
+  :root {
+    --circle-size: 3.8vw;
+    --gap: 1.4vw;
+  }
+}

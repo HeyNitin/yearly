@@ -1,7 +1,9 @@
 /**
  * Store.js
- * Wrapper for chrome.storage.local to handle specific settings
+ * Loads and saves the specific settings (see storage.js)
  */
+
+import { storage } from './storage.js';
 
 export class Store {
   constructor() {
@@ -18,7 +20,7 @@ export class Store {
 
   async load() {
     return new Promise((resolve) => {
-      chrome.storage.local.get(['theme', 'precision', 'layout', 'monochromeMode', 'gridUnit', 'clockUnit', 'onboardingCompleted'], (result) => {
+      storage.get(['theme', 'precision', 'layout', 'monochromeMode', 'gridUnit', 'clockUnit', 'onboardingCompleted'], (result) => {
         const settings = {
           theme: result.theme || this.defaults.theme,
           precision: result.precision || this.defaults.precision,
@@ -38,32 +40,32 @@ export class Store {
   }
 
   setTheme(theme) {
-    chrome.storage.local.set({ theme });
+    storage.set({ theme });
     localStorage.setItem('theme', theme);
   }
 
   setPrecision(precision) {
-    chrome.storage.local.set({ precision });
+    storage.set({ precision });
   }
 
   setLayout(layout) {
-    chrome.storage.local.set({ layout });
+    storage.set({ layout });
   }
 
   setMonochromeMode(mode) {
-    chrome.storage.local.set({ monochromeMode: mode });
+    storage.set({ monochromeMode: mode });
     localStorage.setItem('monochromeMode', mode);
   }
 
   setGridUnit(unit) {
-    chrome.storage.local.set({ gridUnit: unit });
+    storage.set({ gridUnit: unit });
   }
 
   setClockUnit(unit) {
-    chrome.storage.local.set({ clockUnit: unit });
+    storage.set({ clockUnit: unit });
   }
 
   setOnboardingCompleted() {
-    chrome.storage.local.set({ onboardingCompleted: true });
+    storage.set({ onboardingCompleted: true });
   }
 }

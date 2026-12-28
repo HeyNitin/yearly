@@ -11,6 +11,7 @@ import { Header } from './components/Header.js';
 import { SettingsModal } from './components/SettingsModal.js';
 import { OnboardingModal } from './components/OnboardingModal.js';
 import { Tooltip } from './components/Tooltip.js';
+import { isExtension } from './core/storage.js';
 import { getDateInfo } from './utils/dateUtils.js';
 
 class App {
@@ -46,8 +47,11 @@ class App {
     // 4. Start Loop
     this.loop.start(settings.precision);
 
-    // 5. Show onboarding for first-time users
-    if (!settings.onboardingCompleted) {
+    // 5. Show onboarding for first-time users. The web demo skips it and
+    // offers the extension instead.
+    if (!isExtension) {
+      document.getElementById('install-link').hidden = false;
+    } else if (!settings.onboardingCompleted) {
       const onboarding = new OnboardingModal(this.store, () => {});
       onboarding.show();
     }
