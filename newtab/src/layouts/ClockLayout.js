@@ -63,7 +63,7 @@ export class ClockLayout {
   createUnitDots() {
     const count = this.unit === 'weeks' ? 52 : 12;
     return Array.from({ length: count }, (_, index) =>
-      `<div class="unit-dot" data-index="${index}">
+      `<div class="unit-dot" data-period="${this.unit.slice(0, -1)}" data-index="${index + 1}">
         <div class="unit-dot-fill"></div>
       </div>`
     ).join('');

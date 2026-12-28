@@ -10,12 +10,14 @@ import { LayoutManager } from './layouts/LayoutManager.js';
 import { Header } from './components/Header.js';
 import { SettingsModal } from './components/SettingsModal.js';
 import { OnboardingModal } from './components/OnboardingModal.js';
+import { Tooltip } from './components/Tooltip.js';
 import { getDateInfo } from './utils/dateUtils.js';
 
 class App {
   constructor() {
     this.store = new Store();
     this.header = new Header();
+    this.tooltip = new Tooltip('grid-container');
     this.themeManager = new ThemeManager(this.store);
     this.layoutManager = new LayoutManager('grid-container');
     

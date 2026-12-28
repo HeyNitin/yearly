@@ -27,6 +27,8 @@ export class GridLayout {
         const circle = document.createElement('div');
         circle.classList.add('circle');
         circle.id = `${unit}-${i}`;
+        circle.dataset.period = unit.slice(0, -1); // 'days' -> 'day'
+        circle.dataset.index = i;
 
         const fill = document.createElement('div');
         fill.classList.add('fill-level');
