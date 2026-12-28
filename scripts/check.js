@@ -116,6 +116,42 @@ await scenario('first week of January', {
 await scenario('new year preview', { query: '?newyear', run: (page) => page.click('.new-year-skip') });
 await scenario('cached old page', { oldPage: true });
 
+const openDates = async (page) => {
+  await page.click('#settings-btn');
+  await page.click('[data-tab="dates"]');
+};
+const expect = (condition, message) => {
+  if (!condition) throw new Error(message);
+};
+
+for (const layout of ['circular-calendar', 'grid']) {
+  const marks = layout === 'grid' ? '.circle.marked' : '.date-mark';
+  await scenario(`marked dates, ${layout}`, {
+    date: '2027-03-01T10:00:00',
+    settings: { onboardingCompleted: true, layout, festivalsOn: true, newYearSeen: 2027 },
+    run: async (page) => {
+      const festivals = await page.locator(marks).count();
+      expect(festivals > 20, `only ${festivals} festival marks`);
+      await openDates(page);
+      await page.fill('#date-name', 'Trip');
+      await page.fill('#date-value', '2027-07-08');
+      await page.click('#date-form button[type="submit"]');
+      expect(await page.locator(marks).count() === festivals + 1, 'own date was not marked');
+      await page.click('[aria-label="Remove Holi"]');
+      await page.click('[aria-label="Remove Trip"]');
+      expect(await page.locator(marks).count() === festivals - 1, 'removing did not unmark');
+      await page.click('#festivals-restore');
+      expect(await page.locator(marks).count() === festivals, 'restore did not bring Holi back');
+      await page.click('#festivals-on');
+      expect(await page.locator(marks).count() === 0, 'festivals did not turn off');
+    }
+  });
+}
+await scenario('demo on another day', {
+  query: '?on=2027-03-23',
+  run: async (page) => expect((await page.textContent('#current-date')) === 'March 23', '?on= had no effect')
+});
+
 await browser.close();
 server.close();
 

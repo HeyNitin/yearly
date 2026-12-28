@@ -18,6 +18,7 @@
   <!-- Onboarding -->
   <link rel="stylesheet" href="styles/onboarding.css">
   <link rel="stylesheet" href="styles/new-year.css">
+  <link rel="stylesheet" href="styles/dates.css">
 </head>
 <body>
   <div id="app" class="fade-in">
@@ -58,6 +59,7 @@
             <nav class="modal-sidebar">
               <button class="sidebar-tab active" data-tab="layouts">Layouts</button>
               <button class="sidebar-tab" data-tab="themes">Themes</button>
+              <button class="sidebar-tab" data-tab="dates">Dates</button>
               <button class="sidebar-tab" data-tab="others">Others</button>
             </nav>
 
@@ -129,6 +131,22 @@
                     </div>
                   </button>
                 </div>
+              </div>
+
+              <!-- Dates Panel -->
+              <div class="modal-panel" data-panel="dates">
+                <h3>Your dates</h3>
+                <form id="date-form">
+                  <input id="date-name" type="text" maxlength="40" placeholder="Birthday, deadline, festival…" aria-label="Name" required>
+                  <input id="date-value" type="date" aria-label="Date" required>
+                  <label class="dates-toggle"><input id="date-yearly" type="checkbox" checked> Every year</label>
+                  <button type="submit">Add</button>
+                </form>
+                <ul id="my-dates" class="date-list"></ul>
+                <h3 id="festivals-heading">Festivals and holidays</h3>
+                <label class="dates-toggle"><input id="festivals-on" type="checkbox"> Show festivals and holidays</label>
+                <button id="festivals-restore" type="button" hidden></button>
+                <ul id="festival-dates" class="date-list"></ul>
               </div>
 
               <!-- Others Panel -->

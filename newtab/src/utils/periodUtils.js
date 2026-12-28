@@ -47,5 +47,5 @@ export const describePeriod = (period, index, now = new Date()) => {
   const { state, text } = describeState(first, last, today, currentLabel, progress);
   const lead = period === 'day' ? `Day ${index} of ${totalDays}` : plural(last - first + 1, 'day');
 
-  return { title, detail: `${lead} · ${text}`, state };
+  return { title, detail: `${lead} · ${text}`, state, year, first, last };
 };

@@ -12,6 +12,9 @@ import { SettingsModal } from './components/SettingsModal.js';
 import { OnboardingModal } from './components/OnboardingModal.js';
 import { Tooltip } from './components/Tooltip.js';
 import { NewYear } from './components/NewYear.js';
+import { DateBook } from './dates/DateBook.js';
+import { DateMarks } from './dates/DateMarks.js';
+import { DatesPanel } from './dates/DatesPanel.js';
 import { isExtension } from './core/storage.js';
 import { getDateInfo } from './utils/dateUtils.js';
 
@@ -30,7 +33,8 @@ class App {
   constructor() {
     this.store = new Store();
     this.header = new Header();
-    this.tooltip = optional(() => new Tooltip('grid-container'));
+    this.dates = optional(() => new DateBook(this.store));
+    this.tooltip = optional(() => new Tooltip('grid-container', this.dates));
     this.newYear = optional(() => new NewYear(this.store));
     this.themeManager = new ThemeManager(this.store);
     this.layoutManager = new LayoutManager('grid-container');
@@ -56,6 +60,11 @@ class App {
     const currentUnit = settings.layout === 'grid' ? settings.gridUnit :
                         settings.layout === 'clock' ? settings.clockUnit : null;
     this.layoutManager.init(settings.layout, getDateInfo(), currentUnit);
+
+    // Marked dates: dots on the layouts and the Dates tab in Settings
+    optional(() => this.dates.init(settings));
+    optional(() => new DateMarks('grid-container', this.dates));
+    optional(() => new DatesPanel(this.dates));
 
     // 4. Start Loop
     this.loop.start(settings.precision);

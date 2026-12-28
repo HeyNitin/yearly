@@ -15,6 +15,8 @@ export class NewYear {
   constructor(store) {
     this.store = store;
     this.preview = new URLSearchParams(location.search).has('newyear');
+    // Previews and time travel (?on=) don't save the new-year answers
+    this.dry = this.preview || new URLSearchParams(location.search).has('on');
     this.seen = null;
     this.word = null; // { year, text }
     this.hidden = false; // under the date only; Settings always has it
@@ -63,13 +65,13 @@ export class NewYear {
 
   setWord(year, text) {
     this.word = { year, text };
-    if (!this.preview) this.store.setYearWord(this.word);
+    if (!this.dry) this.store.setYearWord(this.word);
     this.render();
   }
 
   setHidden(hidden) {
     this.hidden = hidden;
-    if (!this.preview) this.store.setYearWordHidden(hidden);
+    if (!this.dry) this.store.setYearWordHidden(hidden);
     this.render();
   }
 
@@ -148,7 +150,7 @@ export class NewYear {
     this.screen.remove();
     this.screen = null;
     this.seen = year;
-    if (!this.preview) this.store.setNewYearSeen(year);
+    if (!this.dry) this.store.setNewYearSeen(year);
 
     if (text !== undefined) this.setWord(year, text);
     else this.render();

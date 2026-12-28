@@ -1,0 +1,102 @@
+/* Marked days */
+:root {
+  --mark-festival: #ff8c00;
+  --mark-mine: #2f80ed;
+}
+
+.circle.marked::after {
+  content: '';
+  position: absolute;
+  inset: 28%;
+  z-index: 2;
+  border-radius: 50%;
+  background: var(--mark-festival);
+}
+
+.circle.marked-mine::after {
+  background: var(--mark-mine);
+}
+
+.date-mark {
+  fill: var(--mark-festival);
+}
+
+.date-mark.mine {
+  fill: var(--mark-mine);
+}
+
+.tooltip-events {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tooltip-events:empty {
+  display: none;
+}
+
+/* Dates tab in Settings */
+#date-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+#date-form input[type='text'],
+#date-form input[type='date'],
+#date-form button,
+.date-list button,
+#festivals-restore {
+  padding: 8px 10px;
+  border: 1px solid rgba(128, 128, 128, 0.4);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+}
+
+#date-form input[type='text'] {
+  flex: 1;
+  min-width: 140px;
+}
+
+#date-form button,
+.date-list button,
+#festivals-restore {
+  cursor: pointer;
+}
+
+.date-list {
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.date-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+  font-size: 14px;
+}
+
+.date-list button {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.date-list .empty {
+  opacity: 0.6;
+}
+
+.dates-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}

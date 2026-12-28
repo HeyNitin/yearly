@@ -9,14 +9,15 @@ import { describePeriod } from '../utils/periodUtils.js';
 import { getDateInfo } from '../utils/dateUtils.js';
 
 export class Tooltip {
-  constructor(containerId) {
+  constructor(containerId, dates) {
+    this.dates = dates;
     this.container = document.getElementById(containerId);
     this.hoveredSpoke = null;
 
     this.element = document.createElement('div');
     this.element.className = 'tooltip';
     this.element.setAttribute('role', 'tooltip');
-    this.element.innerHTML = '<div class="tooltip-title"></div><div class="tooltip-detail"></div>';
+    this.element.innerHTML = '<div class="tooltip-title"></div><div class="tooltip-detail"></div><div class="tooltip-events"></div>';
     document.body.appendChild(this.element);
 
     this.container.addEventListener('pointermove', (e) => this.handle(e));
@@ -56,7 +57,7 @@ export class Tooltip {
     let spoke = null;
 
     // Spokes run from radius 230 to 340, day numbers sit just outside
-    if (radius >= 225 && radius <= 375) {
+    if (radius >= 212 && radius <= 375) {
       const { totalDays } = getDateInfo();
       const turn = (Math.atan2(y, x) / (2 * Math.PI) + 0.25 + 1) % 1; // 0 at the top
       const day = (Math.round(turn * totalDays) % totalDays) + 1;
@@ -74,7 +75,12 @@ export class Tooltip {
     this.hoveredSpoke = spoke;
   }
 
-  show({ title, detail }, x, y) {
+  show({ title, detail, year, first, last }, x, y) {
+    const names = (this.dates?.eventsFor(year) || [])
+      .filter(({ day }) => day >= first && day <= last)
+      .map(({ name }) => name);
+    const more = names.length > 3 ? ` +${names.length - 3} more` : '';
+    this.element.querySelector('.tooltip-events').textContent = names.slice(0, 3).join(', ') + more;
     this.element.querySelector('.tooltip-title').textContent = title;
     this.element.querySelector('.tooltip-detail').textContent = detail;
     this.element.classList.add('visible');
