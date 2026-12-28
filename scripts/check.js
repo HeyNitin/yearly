@@ -270,6 +270,21 @@ await scenario('memory jar: write, seal, undo', {
     await page.waitForFunction(() => document.getElementById('jar-result').textContent.includes('could not be read'));
   }
 });
+await scenario('memory jar: written in late 2026, kept for 2027', {
+  date: '2026-12-30T21:00:00',
+  settings: { ...jarBase },
+  run: async (page) => {
+    await page.click('#jar-btn');
+    await page.fill('#jar-text', 'Early slip');
+    await page.click('#jar-add');
+    await page.waitForSelector('#jar-status:not([hidden])');
+    expect((await page.textContent('#jar-message')).includes('end of December 2027'), 'wrong year in message');
+    await page.click('#jar-close');
+    await page.clock.setSystemTime(new Date('2027-01-02T10:00:00'));
+    await page.click('#jar-btn');
+    await page.waitForFunction(() => document.getElementById('jar-count').textContent === '1 slip in the jar');
+  }
+});
 const slip = (day) => [{ id: day, day, text: 'x' }];
 for (const [name, date, extra, bubble] of [
   ['evening', '2027-03-02T20:30:00', {}, true],

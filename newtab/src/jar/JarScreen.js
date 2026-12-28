@@ -5,6 +5,7 @@
  */
 
 import { dueReminder, noteDay } from './reminders.js';
+import { jarYear } from './JarBook.js';
 import { getSeasons } from '../utils/dateUtils.js';
 
 const UNDO_MS = 10000;
@@ -79,11 +80,11 @@ export class JarScreen {
   render() {
     const count = this.book.count();
     this.countLine.textContent = count === 1 ? '1 slip in the jar' : `${count} slips in the jar`;
-    this.year.textContent = noteDay(new Date()).slice(0, 4);
+    this.year.textContent = jarYear(noteDay(new Date()));
     // Folded slips piled from the bottom of the jar
-    const year = this.year.textContent;
+    const year = jarYear(noteDay(new Date()));
     // A slip still in the air isn't in the pile yet
-    const landed = this.book.notes.filter(({ day }) => day.startsWith(year))
+    const landed = this.book.notes.filter(({ day }) => jarYear(day) === year)
       .slice(0, this.flying ? -1 : undefined).slice(-SHOWN_SLIPS);
     this.slips.replaceChildren(...landed.map(({ day }, i) => {
       const { x, y, turn } = slipPlace(i);
@@ -224,7 +225,9 @@ export class JarScreen {
     else this.flying = false;
     this.form.classList.add('folding');
     this.status.hidden = false;
-    this.message.textContent = 'It comes back at the end of December.';
+    // Before 2027 begins, "December" alone would sound like this one
+    const early = new Date().getFullYear() < jarYear(this.last.day);
+    this.message.textContent = `It comes back at the end of December${early ? ` ${jarYear(this.last.day)}` : ''}.`;
     this.undo.hidden = false;
     this.again.hidden = false;
     this.again.focus({ preventScroll: true });

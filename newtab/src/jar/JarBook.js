@@ -10,6 +10,9 @@ import { DEFAULTS, noteDay } from './reminders.js';
 const KEYS = ['jarNotes', 'jarDraft', 'jarReminders', 'jarNudge'];
 export const MAX_LENGTH = 500;
 
+// The first jar is 2027's, so slips written in the last days of 2026 go in it
+export const jarYear = (day) => Math.max(2027, Number(day.slice(0, 4)));
+
 export class JarBook {
   constructor() {
     this.notes = []; // { id, day: 'YYYY-MM-DD', text }
@@ -73,8 +76,8 @@ export class JarBook {
 
   // How many slips are in this year's jar
   count() {
-    const year = noteDay(new Date()).slice(0, 4);
-    return this.notes.filter(({ day }) => day.startsWith(year)).length;
+    const year = jarYear(noteDay(new Date()));
+    return this.notes.filter(({ day }) => jarYear(day) === year).length;
   }
 
   setDraft(draft) {
