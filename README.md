@@ -20,7 +20,7 @@
 - **Share Card**: Download today's view of the year as an image.
 - **Hover Any Date**: See how far away it is.
 - **Word for the Year**: Set one when the new year begins.
-- **[Web Demo](https://heynitin.github.io/yearly/newtab/)**: Try it without installing.
+- **[Web Demo](https://yearly.heynitin.com/newtab/)**: Try it without installing.
 
 ## 🛠️ Architecture
 

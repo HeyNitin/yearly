@@ -74,7 +74,7 @@ export class ShareCard {
     if (word?.year === year && word.text && !this.newYear.hidden) {
       write(`My word for ${year}: ${word.text}`, 1100, 500, 34, color('--text-primary'));
     }
-    write('Yearly · heynitin.github.io/yearly', 1160, 400, 24, color('--text-secondary'));
+    write('Yearly · yearly.heynitin.com', 1160, 400, 24, color('--text-secondary'));
 
     return canvas;
   }
