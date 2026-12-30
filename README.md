@@ -49,3 +49,7 @@ This extension is built with a scalable, modular architecture using modern **ES 
 
 Built by **Nitin Kalra**
 [Twitter](https://x.com/07_Nitin_07)
+
+## Licence
+
+The code is public so you can check what Yearly does. It is not open source: all rights reserved, see [LICENSE](LICENSE).

@@ -334,6 +334,25 @@ await scenario('demo on another day', {
   run: async (page) => expect((await page.textContent('#current-date')) === 'March 23', '?on= had no effect')
 });
 
+// The home page: the store button, the hero, and nothing from other sites
+// until the video is asked for
+{
+  const page = await browser.newPage();
+  const outside = [];
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('request', (request) => !request.url().startsWith('http://127.0.0.1') && outside.push(request.url()));
+  await page.route(/youtube/, (route) => route.abort());
+  await page.goto(url.replace('newtab/', ''));
+  if (!(await page.getAttribute('.add', 'href')).includes('fecolmdnfkdilpphkjddnoceejemegpn')) errors.push('no store button');
+  if (!(await page.evaluate(() => document.querySelector('.hero img').naturalWidth > 0))) errors.push('the hero image is missing');
+  if (outside.length) errors.push(`loaded from another site: ${outside[0]}`);
+  await page.click('#play');
+  if (!(await page.getAttribute('.video iframe', 'src'))?.includes('youtube-nocookie')) errors.push('the video did not load');
+  errors.forEach((error) => failures.push(`home page: ${error}`));
+  await page.close();
+}
+
 await browser.close();
 server.close();
 

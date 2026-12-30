@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Yearly: Visual Year Progress",
-  "version": "1.2.0",
-  "description": "Transform your New Tab into a beautiful year progress visualization with themes and layouts.",
+  "name": "Yearly: Year Progress New Tab & Memory Jar",
+  "short_name": "Yearly",
+  "version": "1.2.1",
+  "description": "Watch 2027 fill up on every new tab. Seal notes in a Memory Jar for next New Year. Free, private, no account.",
   "permissions": [
     "storage"
   ],
