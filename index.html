@@ -3,14 +3,75 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="refresh" content="0; url=newtab/">
-  <title>Yearly: Visual Year Progress</title>
-  <meta name="description" content="See your year fill up on every new tab. Try Yearly in your browser.">
-  <meta property="og:title" content="Yearly: Visual Year Progress">
-  <meta property="og:description" content="See your year fill up on every new tab. Try Yearly in your browser.">
+  <title>Yearly: Year Progress New Tab &amp; Memory Jar</title>
+  <meta name="description" content="Watch 2027 fill up on every new tab. A free Chrome extension with a Memory Jar. Private, no account.">
+  <meta property="og:title" content="Yearly: Year Progress New Tab &amp; Memory Jar">
+  <meta property="og:description" content="Watch 2027 fill up on every new tab. Free, private, no account.">
   <meta property="og:image" content="https://yearly.heynitin.com/images/layout-circular-calendar.jpg">
+  <link rel="icon" href="icons/icon32.png">
+  <style>
+    :root { --bg: #fff; --text: #000; --soft: #555; --line: #e0e0e0; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #1a1a1a; --text: #fff; --soft: #aaa; --line: #2a2a2a; } }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 Inter, system-ui, -apple-system, sans-serif; }
+    header, section, footer { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+    header { text-align: center; padding-top: 64px; }
+    h1 { font-size: clamp(32px, 6vw, 56px); font-weight: 300; line-height: 1.15; margin: 0 0 12px; }
+    header p { color: var(--soft); margin: 0 0 28px; }
+    .add { display: inline-block; padding: 12px 22px; border: 1px solid currentColor; border-radius: 999px; color: var(--text); font-weight: 600; text-decoration: none; }
+    .add:hover { background: var(--text); color: var(--bg); }
+    .try { display: block; margin-top: 12px; color: var(--soft); font-size: 14px; }
+    .hero img { display: block; width: min(100%, 560px); height: auto; margin: 40px auto; }
+    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 32px; margin-top: 24px; margin-bottom: 64px; }
+    .features div { border-top: 1px solid var(--line); padding-top: 16px; }
+    h2 { font-size: 20px; margin: 0 0 8px; }
+    .features p { color: var(--soft); margin: 0; }
+    .video { aspect-ratio: 16 / 9; border: 1px solid var(--line); border-radius: 12px; display: grid; place-items: center; overflow: hidden; }
+    .video iframe { width: 100%; height: 100%; border: 0; }
+    #play { background: none; border: 1px solid currentColor; border-radius: 999px; color: var(--text); font: 600 15px inherit; font-family: inherit; padding: 12px 22px; cursor: pointer; }
+    footer { color: var(--soft); font-size: 13px; text-align: center; padding: 48px 24px; }
+    footer a { color: inherit; }
+  </style>
 </head>
 <body>
-  <p><a href="newtab/">Open the Yearly demo</a></p>
+  <header class="hero">
+    <h1>Watch 2027 fill up on every new tab</h1>
+    <p>Yearly is a free Chrome extension with a Memory Jar for your good moments.</p>
+    <a class="add" href="https://chromewebstore.google.com/detail/fecolmdnfkdilpphkjddnoceejemegpn">Add to Chrome</a>
+    <a class="try" href="newtab/">Or try it in your browser first</a>
+    <picture>
+      <source srcset="site/hero-dark.png" media="(prefers-color-scheme: dark)">
+      <img src="site/hero.png" alt="Yearly’s circular calendar: every day of the year on one ring, with months and seasons" width="1120" height="1120">
+    </picture>
+  </header>
+  <section class="features">
+    <div>
+      <h2>Your year, visible</h2>
+      <p>See it as a circular calendar, a grid, a clock or just numbers, with your own dates, festivals and the seasons where you live.</p>
+    </div>
+    <div>
+      <h2>Memory Jar</h2>
+      <p>Drop in a note when something good happens. It stays sealed and comes back at the end of December. Reminders are optional.</p>
+    </div>
+    <div>
+      <h2>Private by design</h2>
+      <p>Only the storage permission. No account, tracking or ads. Your notes stay in your browser, so export them before you remove Yearly.</p>
+    </div>
+  </section>
+  <section>
+    <div class="video"><button id="play" type="button">▶ Watch the launch video (loads from YouTube)</button></div>
+  </section>
+  <footer>
+    <a href="https://github.com/HeyNitin/yearly">Code on GitHub</a> · <a href="privacy.html">Privacy</a>
+  </footer>
+  <script>
+    document.getElementById('play').addEventListener('click', (event) => {
+      const frame = document.createElement('iframe');
+      frame.src = 'https://www.youtube-nocookie.com/embed/C85PF1QwuQ4?autoplay=1';
+      frame.title = 'Yearly launch video';
+      frame.allow = 'autoplay; encrypted-media; picture-in-picture';
+      frame.allowFullscreen = true;
+      event.target.replaceWith(frame);
+    });
+  </script>
 </body>
 </html>
