@@ -317,8 +317,11 @@ await scenario('drive backup: connect restores, a new slip is uploaded', {
     });
     await openDates(page);
     await page.click('[data-tab="jar"]');
+    expect((await page.textContent('#jar-where')).includes('Back them up to Google Drive'), 'Settings does not offer Drive');
     await page.click('#drive-connect');
     await page.waitForFunction(() => document.getElementById('drive-status').textContent.startsWith('Backed up'));
+    expect((await page.textContent('#jar-where')).includes('backed up to your Google Drive'), 'Settings still says this browser only');
+    expect((await page.textContent('.jar-backup-note')).includes('backed up to your Google Drive'), 'jar page still says this browser only');
     expect((await page.textContent('#jar-total')).startsWith('1 sealed'), 'slip from Drive not restored');
     const sent = uploads.length;
     await page.click('#close-modal-btn');

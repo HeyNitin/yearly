@@ -68,7 +68,9 @@ export class JarSettings {
     const status = document.getElementById('drive-status');
     const note = document.querySelector('.jar-backup-note');
     const noteText = note?.firstChild;
-    const offText = noteText?.textContent;
+    const where = document.getElementById('jar-where');
+    // Only offered once Drive works here, so the web demo never mentions it
+    const offText = 'They live only in this browser and are deleted if you remove Yearly. Back up to Google Drive or export a file from ';
     const render = () => {
       const { on, at, failed } = sync.state;
       connect.hidden = on && !failed;
@@ -78,6 +80,12 @@ export class JarSettings {
       else if (failed) status.textContent = 'The last backup did not reach Drive.';
       else status.textContent = at ? `Backed up ${new Date(at).toLocaleString()}.` : 'Backing up…';
       if (noteText) noteText.textContent = on && !failed ? 'Your slips are backed up to your Google Drive. Manage it ' : offText;
+      // A cached page may not have this line yet
+      if (where) {
+        where.textContent = on && !failed
+          ? 'They are saved in this browser and backed up to your Google Drive.'
+          : 'They live only in this browser and are deleted if you remove Yearly. Back them up to Google Drive below, or export a file now and then.';
+      }
     };
     connect.addEventListener('click', async () => {
       if (!await sync.connect()) status.textContent = 'Google sign-in was not completed.';
