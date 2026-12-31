@@ -226,3 +226,8 @@ body:has(#settings-modal:not(.hidden)) #jar-btn {
   text-align: center;
   color: var(--text-secondary);
 }
+
+#jar-screen .jar-backup-note button {
+  padding: 0;
+  text-decoration: underline;
+}

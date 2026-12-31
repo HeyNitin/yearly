@@ -283,6 +283,9 @@ await scenario('jar page says where slips live', {
   run: async (page) => {
     await page.click('#jar-btn');
     expect((await page.textContent('.jar-backup-note')).includes('Export a backup'), 'backup line missing');
+    await page.click('#jar-backup-link');
+    expect(await page.locator('#jar-export').isVisible(), 'Export not reachable from the jar page');
+    expect(await page.locator('#jar-screen').isHidden(), 'jar page stayed over Settings');
   }
 });
 await scenario('notifications: stays closed with nothing new', {

@@ -60,6 +60,7 @@ export class JarScreen {
 
     this.button.addEventListener('click', () => this.open());
     element('jar-close').addEventListener('click', () => this.close());
+    element('jar-backup-link').addEventListener('click', () => this.openBackup());
     this.screen.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.close(); });
     this.text.addEventListener('input', () => this.book.setDraft(this.text.value));
     this.form.addEventListener('submit', (e) => { e.preventDefault(); this.add(); });
@@ -159,6 +160,13 @@ export class JarScreen {
   // The key of the reminder due now, or null
   due() {
     return dueReminder(new Date(), this.book.reminders, this.book.notes);
+  }
+
+  // Settings, on the Memory Jar tab, where Export is
+  openBackup() {
+    this.close();
+    document.getElementById('settings-btn').click();
+    document.querySelector('.sidebar-tab[data-tab="jar"]').click();
   }
 
   open() {
