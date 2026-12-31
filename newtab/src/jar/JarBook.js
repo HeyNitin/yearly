@@ -7,7 +7,8 @@
 import { storage } from '../core/storage.js';
 import { DEFAULTS, noteDay } from './reminders.js';
 
-const KEYS = ['jarNotes', 'jarDraft', 'jarReminders', 'jarNudge'];
+const KEYS = ['jarNotes', 'jarDraft', 'jarReminders', 'jarNudge', 'jarAsked'];
+const ASKED_KEPT = 30;
 export const MAX_LENGTH = 500;
 
 // The first jar is 2027's, so slips written in the last days of 2026 go in it
@@ -18,7 +19,8 @@ export class JarBook {
     this.notes = []; // { id, day: 'YYYY-MM-DD', text }
     this.draft = '';
     this.reminders = DEFAULTS;
-    this.nudge = null; // { key, dismissed }
+    this.nudge = null; // { key }, the last reminder announced
+    this.asked = []; // days a reminder was announced
     this.listeners = [];
   }
 
@@ -28,11 +30,12 @@ export class JarBook {
 
   load() {
     return new Promise((resolve) => {
-      storage.get(KEYS, ({ jarNotes, jarDraft, jarReminders, jarNudge }) => {
+      storage.get(KEYS, ({ jarNotes, jarDraft, jarReminders, jarNudge, jarAsked }) => {
         this.notes = jarNotes || [];
         this.draft = jarDraft || '';
         this.reminders = { ...DEFAULTS, ...jarReminders };
         this.nudge = jarNudge || null;
+        this.asked = jarAsked || [];
         this.listeners.forEach((listener) => listener());
         resolve();
       });
@@ -91,9 +94,13 @@ export class JarBook {
     this.listeners.forEach((listener) => listener());
   }
 
-  setNudge(nudge) {
-    this.nudge = nudge;
-    this.save({ jarNudge: nudge }).catch(() => {});
+  // Remembers a reminder was announced, so it opens once and stays in history
+  announced(key) {
+    if (this.nudge?.key === key) return;
+    const day = key.split(':')[0];
+    this.nudge = { key };
+    this.asked = [...this.asked.filter((other) => other !== day), day].slice(-ASKED_KEPT);
+    this.save({ jarNudge: this.nudge, jarAsked: this.asked }).catch(() => {});
   }
 
   // Scrambled so it can't be read at a glance. This is not encryption.

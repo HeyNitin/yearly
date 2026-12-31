@@ -579,11 +579,3 @@
   width: 32px;
   height: 32px;
 }
-
-.today-popup .feature-text span:empty {
-  display: none;
-}
-
-.today-write {
-  flex-shrink: 0;
-}

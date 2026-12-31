@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="styles/new-year.css">
   <link rel="stylesheet" href="styles/dates.css">
   <link rel="stylesheet" href="styles/jar.css">
+  <link rel="stylesheet" href="styles/notifications.css">
 </head>
 <body>
   <div id="app" class="fade-in">
@@ -41,6 +42,14 @@
     <!-- Only shown in the web demo -->
     <a id="install-link" href="https://chromewebstore.google.com/detail/yearly-visual-year-progre/fecolmdnfkdilpphkjddnoceejemegpn" hidden>Add to Chrome</a>
 
+    <!-- Notifications -->
+    <button id="notify-btn" type="button" aria-label="Notifications" title="Notifications" aria-haspopup="dialog" aria-expanded="false" hidden>
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+    </button>
+    <div id="notify-panel" role="dialog" aria-label="Notifications" hidden>
+      <div id="notify-list"></div>
+    </div>
+
     <!-- Memory Jar -->
     <button id="jar-btn" type="button" aria-label="Memory Jar" title="Memory Jar" hidden>
       <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true">
@@ -52,10 +61,6 @@
         <path d="M12 4.5h8" stroke="#fff" stroke-opacity="0.7" stroke-width="1.2" stroke-linecap="round"/>
       </svg>
     </button>
-    <div id="jar-bubble" role="status" hidden>
-      <button id="jar-ask" type="button">What’s one good thing that happened?</button>
-      <button id="jar-later" type="button" aria-label="Not now">&times;</button>
-    </div>
     <div id="jar-screen" role="dialog" aria-modal="true" aria-labelledby="jar-question" hidden>
       <button id="jar-close" type="button" aria-label="Close the jar">
         <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
@@ -122,6 +127,7 @@
           <p id="jar-count"></p>
         </div>
       </div>
+      <p class="jar-backup-note">They live only in this browser and are deleted if you remove Yearly. Export a backup now and then.</p>
     </div>
 
     <!-- Theme Settings -->

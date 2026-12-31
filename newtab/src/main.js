@@ -11,7 +11,7 @@ import { Header } from './components/Header.js';
 import { SettingsModal } from './components/SettingsModal.js';
 import { OnboardingModal } from './components/OnboardingModal.js';
 import { WhatsNew, RELEASE } from './components/WhatsNew.js';
-import { TodayPopup } from './components/TodayPopup.js';
+import { Notifications } from './components/Notifications.js';
 import { Tooltip } from './components/Tooltip.js';
 import { NewYear } from './components/NewYear.js';
 import { ShareCard } from './components/ShareCard.js';
@@ -104,18 +104,19 @@ class App {
       }));
     }
 
-    // 7. Today's events and reminder, on the first open of the day
-    // ?on=YYYY-MM-DD previews that day's popup, every time and on the demo too
+    // 7. The bell, which opens itself on the first open of a day with something
+    // on it. ?on=YYYY-MM-DD previews a day, every time.
     const dayPreview = new URLSearchParams(location.search).has('on');
-    if (dayPreview || (isExtension && settings.onboardingCompleted)) {
-      this.todayPopup = optional(() => new TodayPopup(this.store, {
-        shownOn: settings.popupShownOn,
-        preview: dayPreview,
-        // Waits its turn behind the jar loading and the other full screens
-        isBusy: () => this.jarLoading || Boolean(this.newYear?.screen) ||
-          Boolean(this.whatsNew && !this.whatsNew.done)
-      }));
-    }
+    this.notifications = optional(() => new Notifications(this.store, this.dates, {
+      shownOn: settings.popupShownOn,
+      preview: dayPreview,
+      autoOpen: dayPreview || (isExtension && settings.onboardingCompleted),
+      // Waits its turn behind the jar loading and the full screens
+      isBusy: () => this.jarLoading || Boolean(this.newYear?.screen) ||
+        Boolean(this.whatsNew && !this.whatsNew.done) ||
+        // Not over the tour, or while a slip is being written
+        Boolean(document.querySelector('.onboarding-modal, #jar-screen:not([hidden])'))
+    }));
 
     // 8. Show onboarding for first-time users. The web demo skips it and
     // offers the extension instead.
@@ -136,8 +137,7 @@ class App {
     this.celebration?.check(dateInfo);
     this.jar?.check();
     this.whatsNew?.check();
-    const today = this.celebration;
-    if (today?.info) this.todayPopup?.check(today.lastDay, today.info.names, this.jar);
+    if (this.celebration?.info) this.notifications?.check(this.celebration.lastDay, this.jar);
 
     // In Hyper mode this runs every frame; shapes only need one redraw a second
     const second = Math.floor(Date.now() / 1000);

@@ -239,44 +239,65 @@ await scenario('first run tour', {
     expect(await page.locator('.progress-dot').count() === 6, 'wrong number of dots');
   }
 });
-const todayPopup = (page) => page.locator('.today-popup').count();
-await scenario('today popup: event and jar reminder, once a day', {
+const panelOpen = (page) => page.locator('#notify-panel').isVisible();
+await scenario('notifications: opens once a day, stays under the bell', {
   date: '2027-03-23T21:00:00',
   popup: true,
   settings: { onboardingCompleted: true, festivalsOn: true, newYearSeen: 2027 },
   run: async (page) => {
-    expect(await todayPopup(page) === 1, 'not shown');
-    const text = await page.textContent('.today-popup');
+    expect(await panelOpen(page), 'did not open');
+    const text = await page.textContent('#notify-panel');
     expect(text.includes('Holi') && text.includes('Memory Jar'), text);
-    expect(await page.locator('#jar-bubble').isHidden(), 'reminder shown twice');
-    await page.click('.today-popup .next');
+    await page.mouse.click(400, 500);
+    expect(!await panelOpen(page), 'outside click did not close it');
     await page.reload();
     await page.clock.runFor(2000);
-    expect(await todayPopup(page) === 0, 'shown again the same day');
+    expect(!await panelOpen(page), 'opened by itself again');
+    await page.click('#notify-btn');
+    expect((await page.textContent('#notify-panel')).includes('Holi'), 'gone when reopened');
   }
 });
-await scenario('today popup: write a note opens the jar', {
-  date: '2027-03-02T21:00:00',
+await scenario('notifications: earlier events and writing a note', {
+  date: '2027-03-25T21:00:00',
   popup: true,
-  settings: { onboardingCompleted: true, newYearSeen: 2027 },
+  settings: { onboardingCompleted: true, festivalsOn: true, newYearSeen: 2027 },
   run: async (page) => {
-    await page.click('.today-write');
+    expect((await page.textContent('#notify-list .past')).includes('Holi'), 'Holi missing from Earlier');
+    await page.click('.notify-write');
     await page.locator('#jar-screen').waitFor({ state: 'visible', timeout: 3000 });
   }
 });
-await scenario('today popup: preview on the demo', {
-  query: '?on=2027-01-26',
-  timezoneId: 'Asia/Kolkata',
+await scenario('notifications: past jar reminders are listed', {
+  date: '2027-03-05T10:00:00',
+  popup: true,
+  settings: { onboardingCompleted: true, newYearSeen: 2027, jarAsked: ['2027-03-03'] },
   run: async (page) => {
-    await page.waitForSelector('.today-popup', { timeout: 3000 });
+    await page.click('#notify-btn');
+    const text = await page.textContent('#notify-list .past');
+    expect(text.includes('Memory Jar reminder') && text.includes('Mar 3'), text);
   }
 });
-await scenario('today popup: nothing on the day', {
+await scenario('jar page says where slips live', {
+  date: '2027-03-02T10:00:00',
+  settings: { onboardingCompleted: true, newYearSeen: 2027 },
+  run: async (page) => {
+    await page.click('#jar-btn');
+    expect((await page.textContent('.jar-backup-note')).includes('Export a backup'), 'backup line missing');
+  }
+});
+await scenario('notifications: stays closed with nothing new', {
   date: '2027-03-02T10:00:00',
   popup: true,
   settings: { onboardingCompleted: true, newYearSeen: 2027 },
   run: async (page) => {
-    expect(await todayPopup(page) === 0, 'popped up with nothing to say');
+    expect(!await panelOpen(page), 'opened with nothing to say');
+  }
+});
+await scenario('notifications: preview on the demo', {
+  query: '?on=2027-01-26',
+  timezoneId: 'Asia/Kolkata',
+  run: async (page) => {
+    expect(await panelOpen(page), 'preview did not open');
   }
 });
 const whatsNew = async (page) => page.locator('.whats-new').count();
@@ -380,7 +401,7 @@ for (const [name, date, extra, bubble] of [
   ['late night', '2027-03-02T01:00:00', {}, false],
   ['already written', '2027-03-02T20:30:00', { jarNotes: slip('2027-03-02') }, false],
   ['switched off', '2027-03-02T20:30:00', { jarReminders: { on: false } }, false],
-  ['dismissed', '2027-03-02T20:30:00', { jarNudge: { key: '2027-03-02:evening', dismissed: true } }, false],
+  ['already announced', '2027-03-02T20:30:00', { jarNudge: { key: '2027-03-02:evening' } }, false],
   ['weekly, missed Sunday', '2027-03-09T10:00:00', { jarReminders: { every: 'weekly', weekday: 0 } }, true],
   ['weekly, Wednesday', '2027-03-10T10:00:00', { jarReminders: { every: 'weekly', weekday: 0 } }, false],
   ['monthly, last day', '2027-03-31T10:00:00', { jarReminders: { every: 'monthly' } }, true],
@@ -391,7 +412,7 @@ for (const [name, date, extra, bubble] of [
     date,
     settings: { ...jarBase, ...extra },
     run: async (page) => {
-      expect(await page.isVisible('#jar-bubble') === bubble, bubble ? 'no reminder' : 'reminder shown');
+      expect(await page.isVisible('.notify-write') === bubble, bubble ? 'no reminder' : 'reminder shown');
     }
   });
 }
