@@ -58,8 +58,16 @@ const browser = await chromium.launch(process.env.CHROME_PATH
 
 // Saved values survive a reload, like the real extension storage
 const extensionStub = (settings) => {
+  // Stands in for Google sign-in when a scenario asks for Drive
+  const drive = settings.drive ? {
+    runtime: { getManifest: () => ({ oauth2: { client_id: 'test.apps.googleusercontent.com' } }) },
+    identity: {
+      getAuthToken: (options, done) => done('token'),
+      removeCachedAuthToken: (options, done) => done()
+    }
+  } : {};
   const saved = JSON.parse(sessionStorage.getItem('stub') || 'null') || { ...settings };
-  window.chrome = { storage: { local: {
+  window.chrome = { ...drive, storage: { local: {
     get: (keys, done) => done({ ...saved }),
     set: (values, done) => { Object.assign(saved, values); sessionStorage.setItem('stub', JSON.stringify(saved)); done?.(); }
   } } };
@@ -73,7 +81,7 @@ async function scenario(name, { date = '2026-12-28T10:00:00', settings, query = 
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
   await page.clock.install({ time: new Date(date) });
   if (settings) {
-    const seen = settings.onboardingCompleted && !unseen ? { whatsNewSeen: '1.2' } : {};
+    const seen = settings.onboardingCompleted && !unseen ? { whatsNewSeen: '1.3' } : {};
     const now = new Date(date);
     const day = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 0)) / 86400000);
     if (!popup) seen.popupShownOn = `${now.getFullYear()}-${day}`;
@@ -275,6 +283,50 @@ await scenario('notifications: past jar reminders are listed', {
     await page.click('#notify-btn');
     const text = await page.textContent('#notify-list .past');
     expect(text.includes('Memory Jar reminder') && text.includes('Mar 3'), text);
+  }
+});
+// A pretend Drive holding one slip written on another computer
+const otherSlip = [{ id: 'other', day: '2027-03-01', text: 'from the laptop' }];
+const scramble = (notes, removed = []) => JSON.stringify({ app: 'yearly', memoryJar: 1, removed,
+  slips: Buffer.from(Buffer.from(JSON.stringify(notes)).map((byte) => byte ^ 0x5a)).toString('base64') });
+const uploads = [];
+await scenario('drive backup: connect restores, a new slip is uploaded', {
+  date: '2027-03-02T10:00:00',
+  settings: { onboardingCompleted: true, newYearSeen: 2027, drive: true },
+  run: async (page) => {
+    await page.route('https://www.googleapis.com/**', (route) => {
+      const request = route.request();
+      if (request.method() !== 'GET') {
+        uploads.push(request.postData());
+        return route.fulfill({ json: { id: 'f' } });
+      }
+      return route.request().url().includes('alt=media')
+        ? route.fulfill({ body: scramble(otherSlip) })
+        : route.fulfill({ json: { files: [{ id: 'f' }] } });
+    });
+    await openDates(page);
+    await page.click('[data-tab="jar"]');
+    await page.click('#drive-connect');
+    await page.waitForFunction(() => document.getElementById('drive-status').textContent.startsWith('Backed up'));
+    expect((await page.textContent('#jar-total')).startsWith('1 sealed'), 'slip from Drive not restored');
+    const sent = uploads.length;
+    await page.click('#close-modal-btn');
+    await page.click('#jar-btn');
+    await page.fill('#jar-text', 'written here');
+    await page.click('#jar-add');
+    for (let i = 0; i < 20 && uploads.length === sent; i++) await page.clock.runFor(500);
+    expect(uploads.length > sent, 'new slip was not uploaded');
+    const file = JSON.parse(uploads.at(-1));
+    const notes = JSON.parse(Buffer.from(Buffer.from(file.slips, 'base64').map((byte) => byte ^ 0x5a)).toString());
+    expect(notes.length === 2, `uploaded ${notes.length} slips`);
+  }
+});
+await scenario('drive backup: hidden without a sign-in id', {
+  settings: { onboardingCompleted: true },
+  run: async (page) => {
+    await openDates(page);
+    await page.click('[data-tab="jar"]');
+    expect(await page.locator('#drive-backup').isHidden(), 'Drive offered where it cannot work');
   }
 });
 await scenario('jar page says where slips live', {

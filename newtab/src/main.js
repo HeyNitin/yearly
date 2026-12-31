@@ -21,6 +21,8 @@ import { DatesPanel } from './dates/DatesPanel.js';
 import { Celebration } from './dates/Celebration.js';
 import { JarBook } from './jar/JarBook.js';
 import { JarScreen } from './jar/JarScreen.js';
+import { JarSync } from './jar/JarSync.js';
+import { driveAvailable } from './jar/drive.js';
 import { JarSettings } from './jar/JarSettings.js';
 import { isExtension } from './core/storage.js';
 import { getDateInfo } from './utils/dateUtils.js';
@@ -81,9 +83,15 @@ class App {
     optional(() => {
       const jar = new JarBook();
       const screen = new JarScreen(jar);
-      new JarSettings(jar);
+      // Backup is an extra: without it the jar works as before
+      const sync = driveAvailable() ? optional(() => new JarSync(jar)) : null;
+      new JarSettings(jar, sync);
       this.jarLoading = true;
-      jar.load().then(() => { this.jar = screen; this.jarLoading = false; });
+      jar.load().then(() => {
+        this.jar = screen;
+        this.jarLoading = false;
+        sync?.start();
+      });
     });
 
     // 4. Start Loop

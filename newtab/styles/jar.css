@@ -22,7 +22,8 @@
 #jar-btn[hidden],
 #jar-screen[hidden],
 #jar-screen [hidden],
-.jar-settings [hidden] {
+.jar-settings [hidden],
+#drive-backup [hidden] {
   display: none;
 }
 

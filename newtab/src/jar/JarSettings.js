@@ -1,12 +1,12 @@
 /**
  * JarSettings.js
- * The Memory Jar tab in Settings: reminders, backup and delete all.
+ * The Memory Jar tab in Settings: reminders, backup (a file, or Google Drive) and delete all.
  */
 
 import { format } from './reminders.js';
 
 export class JarSettings {
-  constructor(book) {
+  constructor(book, sync = null) {
     this.book = book;
     this.on = document.getElementById('jar-reminders-on');
     this.every = document.getElementById('jar-every');
@@ -41,6 +41,7 @@ export class JarSettings {
 
     book.onChange(() => this.render());
     this.render();
+    if (sync) this.initDrive(sync);
   }
 
   render() {
@@ -59,6 +60,32 @@ export class JarSettings {
     const total = this.book.notes.length;
     this.total.textContent = total === 1 ? '1 sealed slip saved in this browser.' : `${total} sealed slips saved in this browser.`;
     this.clear.disabled = total === 0;
+  }
+
+  initDrive(sync) {
+    const connect = document.getElementById('drive-connect');
+    const stop = document.getElementById('drive-stop');
+    const status = document.getElementById('drive-status');
+    const note = document.querySelector('.jar-backup-note');
+    const noteText = note?.firstChild;
+    const offText = noteText?.textContent;
+    const render = () => {
+      const { on, at, failed } = sync.state;
+      connect.hidden = on && !failed;
+      connect.textContent = on ? 'Sign in again' : 'Back up to Google Drive';
+      stop.hidden = !on;
+      if (!on) status.textContent = 'Saved in a hidden folder that only Yearly can open.';
+      else if (failed) status.textContent = 'The last backup did not reach Drive.';
+      else status.textContent = at ? `Backed up ${new Date(at).toLocaleString()}.` : 'Backing up…';
+      if (noteText) noteText.textContent = on && !failed ? 'Your slips are backed up to your Google Drive. Manage it ' : offText;
+    };
+    connect.addEventListener('click', async () => {
+      if (!await sync.connect()) status.textContent = 'Google sign-in was not completed.';
+    });
+    stop.addEventListener('click', () => sync.disconnect());
+    sync.onChange(render);
+    render();
+    document.getElementById('drive-backup').hidden = false;
   }
 
   ask(asking) {
