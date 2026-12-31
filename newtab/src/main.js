@@ -105,9 +105,12 @@ class App {
     }
 
     // 7. Today's events and reminder, on the first open of the day
-    if (isExtension && settings.onboardingCompleted) {
+    // ?on=YYYY-MM-DD previews that day's popup, every time and on the demo too
+    const dayPreview = new URLSearchParams(location.search).has('on');
+    if (dayPreview || (isExtension && settings.onboardingCompleted)) {
       this.todayPopup = optional(() => new TodayPopup(this.store, {
         shownOn: settings.popupShownOn,
+        preview: dayPreview,
         // Waits its turn behind the jar loading and the other full screens
         isBusy: () => this.jarLoading || Boolean(this.newYear?.screen) ||
           Boolean(this.whatsNew && !this.whatsNew.done)

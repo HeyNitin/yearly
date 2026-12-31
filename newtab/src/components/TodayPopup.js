@@ -9,9 +9,10 @@ import { JAR_ICON } from './jarIcon.js';
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>';
 
 export class TodayPopup {
-  constructor(store, { shownOn = null, isBusy = () => false } = {}) {
+  constructor(store, { shownOn = null, preview = false, isBusy = () => false } = {}) {
     this.store = store;
     this.shownOn = shownOn;
+    this.preview = preview;
     this.isBusy = isBusy;
     this.done = false;
     this.modal = null;
@@ -23,8 +24,11 @@ export class TodayPopup {
     if (this.done || this.isBusy() || document.visibilityState !== 'visible') return;
     this.done = true;
     const reminder = jar?.due() ?? null;
-    if (this.shownOn === day || (!events.length && !reminder)) return;
-    this.store.setPopupShownOn(day);
+    if (!events.length && !reminder) return;
+    if (!this.preview) {
+      if (this.shownOn === day) return;
+      this.store.setPopupShownOn(day);
+    }
     this.show(events, jar, reminder);
   }
 

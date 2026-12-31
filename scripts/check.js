@@ -65,8 +65,8 @@ const extensionStub = (settings) => {
   } } };
 };
 
-async function scenario(name, { date = '2026-12-28T10:00:00', settings, query = '', oldPage = false, unseen = false, popup = false, html, run }) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+async function scenario(name, { date = '2026-12-28T10:00:00', settings, query = '', oldPage = false, unseen = false, popup = false, timezoneId, html, run }) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -262,6 +262,13 @@ await scenario('today popup: write a note opens the jar', {
   run: async (page) => {
     await page.click('.today-write');
     await page.locator('#jar-screen').waitFor({ state: 'visible', timeout: 3000 });
+  }
+});
+await scenario('today popup: preview on the demo', {
+  query: '?on=2027-01-26',
+  timezoneId: 'Asia/Kolkata',
+  run: async (page) => {
+    await page.waitForSelector('.today-popup', { timeout: 3000 });
   }
 });
 await scenario('today popup: nothing on the day', {
