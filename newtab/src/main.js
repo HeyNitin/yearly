@@ -10,6 +10,7 @@ import { LayoutManager } from './layouts/LayoutManager.js';
 import { Header } from './components/Header.js';
 import { SettingsModal } from './components/SettingsModal.js';
 import { OnboardingModal } from './components/OnboardingModal.js';
+import { WhatsNew, RELEASE } from './components/WhatsNew.js';
 import { Tooltip } from './components/Tooltip.js';
 import { NewYear } from './components/NewYear.js';
 import { ShareCard } from './components/ShareCard.js';
@@ -90,11 +91,24 @@ class App {
     const autoShow = !isExtension || settings.onboardingCompleted;
     optional(() => this.newYear?.init(settings, { autoShow }));
 
-    // 6. Show onboarding for first-time users. The web demo skips it and
+    // 6. Tell existing users about the last big release, once. It waits for
+    // the new year screen to close. ?whatsnew previews it.
+    const preview = new URLSearchParams(location.search).has('whatsnew');
+    const unseen = isExtension && settings.onboardingCompleted && settings.whatsNewSeen !== RELEASE;
+    if (preview || unseen) {
+      this.whatsNew = optional(() => new WhatsNew(this.store, {
+        preview,
+        isBusy: () => Boolean(this.newYear?.screen)
+      }));
+    }
+
+    // 7. Show onboarding for first-time users. The web demo skips it and
     // offers the extension instead.
     if (!isExtension) {
       document.getElementById('install-link').hidden = false;
     } else if (!settings.onboardingCompleted) {
+      // The tour covers everything, so a new user has nothing to catch up on
+      this.store.setWhatsNewSeen(RELEASE);
       const onboarding = new OnboardingModal(this.store, () => {});
       onboarding.show();
     }
@@ -106,6 +120,7 @@ class App {
     this.newYear?.check(dateInfo);
     this.celebration?.check(dateInfo);
     this.jar?.check();
+    this.whatsNew?.check();
 
     // In Hyper mode this runs every frame; shapes only need one redraw a second
     const second = Math.floor(Date.now() / 1000);
