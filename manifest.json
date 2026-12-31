@@ -9,7 +9,7 @@
     "identity"
   ],
   "oauth2": {
-    "client_id": "REPLACE_WITH_CLIENT_ID.apps.googleusercontent.com",
+    "client_id": "501526163341-7d76jjkfn635ncckf4pnmuj39hijo14b.apps.googleusercontent.com",
     "scopes": ["https://www.googleapis.com/auth/drive.appdata"]
   },
   "chrome_url_overrides": {

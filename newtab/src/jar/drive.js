@@ -4,19 +4,29 @@
  * user's Google Drive. It can't see any of their other files.
  */
 
+import { storage } from '../core/storage.js';
+
 const FILES = 'https://www.googleapis.com/drive/v3/files';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
+const ABOUT = 'https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)';
+const SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const NAME = 'memory-jar.json';
 
-// Only Chrome can sign in this way, and only once a client id is filled in
+// The sign-in ID for browsers without Chrome's own sign-in. It is public by design.
+const WEB_CLIENT = '501526163341-mcceb3oktul5a8og2ul3epqv6ose7r28.apps.googleusercontent.com';
+
+// Chrome signs in with the browser's account. Edge and Brave offer the same
+// function but it fails there, so they get Google's sign-in window.
+const native = () => Boolean(globalThis.chrome?.identity?.getAuthToken &&
+  !navigator.userAgent.includes('Edg/') && !navigator.brave);
+
 export const driveAvailable = () => {
   const chrome = globalThis.chrome;
   const client = chrome?.runtime?.getManifest?.().oauth2?.client_id;
-  return Boolean(chrome?.identity?.getAuthToken && client && !client.startsWith('REPLACE') &&
-    !navigator.userAgent.includes('Edg/'));
+  return Boolean(client && (native() || chrome.identity?.launchWebAuthFlow));
 };
 
-const getToken = (interactive) => new Promise((resolve, reject) => {
+const nativeToken = (interactive) => new Promise((resolve, reject) => {
   chrome.identity.getAuthToken({ interactive }, (result) => {
     const token = typeof result === 'string' ? result : result?.token;
     if (chrome.runtime.lastError || !token) reject(new Error('Not signed in'));
@@ -24,8 +34,44 @@ const getToken = (interactive) => new Promise((resolve, reject) => {
   });
 });
 
-const forget = (token) => new Promise((resolve) =>
-  chrome.identity.removeCachedAuthToken({ token }, resolve));
+// The window's token lasts about an hour, so it is kept and then renewed unseen
+const saved = () => new Promise((resolve) =>
+  storage.get(['driveSignIn'], ({ driveSignIn }) => resolve(driveSignIn || {})));
+
+const windowToken = async (interactive) => {
+  const { token, expires, email } = await saved();
+  if (token && Date.now() < expires) return token;
+  const query = new URLSearchParams({
+    client_id: WEB_CLIENT, response_type: 'token', scope: SCOPE,
+    redirect_uri: chrome.identity.getRedirectURL(),
+    prompt: interactive ? 'select_account' : 'none',
+    // Says which account to renew, for people signed in to more than one
+    ...(!interactive && email ? { login_hint: email } : {})
+  });
+  const url = await new Promise((resolve, reject) => {
+    chrome.identity.launchWebAuthFlow(
+      { url: `https://accounts.google.com/o/oauth2/v2/auth?${query}`, interactive },
+      (result) => (chrome.runtime.lastError || !result ? reject(new Error('Not signed in')) : resolve(result)));
+  });
+  const answer = new URLSearchParams(new URL(url).hash.slice(1));
+  const fresh = answer.get('access_token');
+  if (!fresh) throw new Error('Not signed in');
+  // A minute early, so a token does not run out halfway through a sync
+  const lasts = (Number(answer.get('expires_in')) || 3600) - 60;
+  storage.set({ driveSignIn: { token: fresh, expires: Date.now() + lasts * 1000, email } });
+  return fresh;
+};
+
+const getToken = (interactive) => (native() ? nativeToken(interactive) : windowToken(interactive));
+
+const forget = async (token) => {
+  if (native()) {
+    await new Promise((resolve) => chrome.identity.removeCachedAuthToken({ token }, resolve));
+    return;
+  }
+  const { email } = await saved();
+  storage.set({ driveSignIn: { email } });
+};
 
 const request = async (url, options = {}, interactive = false, retried = false) => {
   const token = await getToken(interactive);
@@ -41,13 +87,20 @@ const request = async (url, options = {}, interactive = false, retried = false) 
   return response;
 };
 
-export const signIn = () => getToken(true);
+export const signIn = async () => {
+  const token = await getToken(true);
+  if (native()) return;
+  const response = await fetch(ABOUT, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
+  const email = response?.ok ? (await response.json()).user?.emailAddress : undefined;
+  storage.set({ driveSignIn: { ...await saved(), email } });
+};
 
 export const signOut = async () => {
   const token = await getToken(false).catch(() => null);
   if (!token) return;
   await fetch(`https://accounts.google.com/o/oauth2/revoke?token=${token}`).catch(() => {});
   await forget(token);
+  if (!native()) storage.set({ driveSignIn: {} });
 };
 
 // { id, text } of the backup, or null if there is none yet

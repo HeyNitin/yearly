@@ -66,6 +66,17 @@ const extensionStub = (settings) => {
       removeCachedAuthToken: (options, done) => done()
     }
   } : {};
+  // Edge has no Chrome sign-in: it opens Google's window, which this stands in for
+  if (settings.drive === 'window') {
+    window.signIns = [];
+    drive.identity = {
+      getRedirectURL: () => 'https://test.chromiumapp.org/',
+      launchWebAuthFlow: ({ url, interactive }, done) => {
+        window.signIns.push({ url, interactive });
+        done(`https://test.chromiumapp.org/#access_token=t${window.signIns.length}&expires_in=3600`);
+      }
+    };
+  }
   const saved = JSON.parse(sessionStorage.getItem('stub') || 'null') || { ...settings };
   window.chrome = { ...drive, storage: { local: {
     get: (keys, done) => done({ ...saved }),
@@ -319,6 +330,37 @@ await scenario('drive backup: connect restores, a new slip is uploaded', {
     const file = JSON.parse(uploads.at(-1));
     const notes = JSON.parse(Buffer.from(Buffer.from(file.slips, 'base64').map((byte) => byte ^ 0x5a)).toString());
     expect(notes.length === 2, `uploaded ${notes.length} slips`);
+  }
+});
+await scenario('drive backup: without Chrome sign-in it uses the Google window and renews unseen', {
+  date: '2027-03-02T10:00:00',
+  settings: { onboardingCompleted: true, newYearSeen: 2027, drive: 'window' },
+  run: async (page) => {
+    await page.route('https://www.googleapis.com/**', (route) => {
+      if (route.request().url().includes('/about')) return route.fulfill({ json: { user: { emailAddress: 'someone@example.com' } } });
+      if (route.request().method() !== 'GET') return route.fulfill({ json: { id: 'f' } });
+      return route.fulfill({ json: { files: [] } });
+    });
+    await openDates(page);
+    await page.click('[data-tab="jar"]');
+    await page.click('#drive-connect');
+    await page.waitForFunction(() => document.getElementById('drive-status').textContent.startsWith('Backed up'));
+    let signIns = await page.evaluate(() => window.signIns);
+    expect(signIns.length === 1 && signIns[0].interactive, `${signIns.length} sign-ins on connect`);
+    expect(signIns[0].url.includes('drive.appdata'), signIns[0].url);
+    // Two hours on the token has run out, and a new slip needs another
+    await page.clock.fastForward('02:00:00');
+    await page.click('#close-modal-btn');
+    await page.click('#jar-btn');
+    await page.fill('#jar-text', 'written later');
+    await page.click('#jar-add');
+    for (let i = 0; i < 20 && signIns.length < 2; i++) {
+      await page.clock.runFor(500);
+      signIns = await page.evaluate(() => window.signIns);
+    }
+    const renewal = signIns.at(-1);
+    expect(signIns.length === 2 && !renewal.interactive, 'token was not renewed unseen');
+    expect(renewal.url.includes('prompt=none') && renewal.url.includes('login_hint=someone'), renewal.url);
   }
 });
 await scenario('drive backup: hidden without a sign-in id', {
