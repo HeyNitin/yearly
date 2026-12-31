@@ -169,6 +169,19 @@ export class JarScreen {
     }
   }
 
+  // The key of the reminder due now, unless it was already put off
+  due() {
+    const key = dueReminder(new Date(), this.book.reminders, this.book.notes);
+    return key && !(this.book.nudge?.key === key && this.book.nudge.dismissed) ? key : null;
+  }
+
+  // Shown somewhere else, so the bubble and dot need not repeat it
+  reminded(key) {
+    this.bubble.hidden = true;
+    this.button.classList.remove('due');
+    this.book.setNudge({ key, dismissed: true });
+  }
+
   dismiss() {
     this.bubble.hidden = true;
     this.button.classList.remove('due');

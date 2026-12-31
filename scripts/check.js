@@ -65,7 +65,7 @@ const extensionStub = (settings) => {
   } } };
 };
 
-async function scenario(name, { date = '2026-12-28T10:00:00', settings, query = '', oldPage = false, unseen = false, html, run }) {
+async function scenario(name, { date = '2026-12-28T10:00:00', settings, query = '', oldPage = false, unseen = false, popup = false, html, run }) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
   const errors = [];
@@ -74,6 +74,9 @@ async function scenario(name, { date = '2026-12-28T10:00:00', settings, query = 
   await page.clock.install({ time: new Date(date) });
   if (settings) {
     const seen = settings.onboardingCompleted && !unseen ? { whatsNewSeen: '1.2' } : {};
+    const now = new Date(date);
+    const day = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 0)) / 86400000);
+    if (!popup) seen.popupShownOn = `${now.getFullYear()}-${day}`;
     await page.addInitScript(extensionStub, { ...seen, ...settings });
   }
   if (oldPage) {
@@ -210,7 +213,7 @@ await scenario('confetti chosen per date', {
     myDates: [{ id: 'a', name: 'Trip', date: '2027-07-08', yearly: true, confetti: false }] },
   run: async (page) => {
     await openDates(page);
-    const box = (name) => page.locator(`[aria-label="Confetti for ${name}"]`);
+    const box = (name) => page.locator(`[aria-label="Celebration for ${name}"]`);
     expect(await box('Holi').isChecked(), 'Holi should start ticked');
     expect(!await box('Good Friday').isChecked(), 'Good Friday should start unticked');
     expect(!await box('Trip').isChecked(), 'saved choice for own date was ignored');
@@ -234,6 +237,39 @@ await scenario('first run tour', {
     }
     expect((await page.textContent('.onboarding-step h2')) === 'Mark Your Days', 'dates slide missing');
     expect(await page.locator('.progress-dot').count() === 6, 'wrong number of dots');
+  }
+});
+const todayPopup = (page) => page.locator('.today-popup').count();
+await scenario('today popup: event and jar reminder, once a day', {
+  date: '2027-03-23T21:00:00',
+  popup: true,
+  settings: { onboardingCompleted: true, festivalsOn: true, newYearSeen: 2027 },
+  run: async (page) => {
+    expect(await todayPopup(page) === 1, 'not shown');
+    const text = await page.textContent('.today-popup');
+    expect(text.includes('Holi') && text.includes('Memory Jar'), text);
+    expect(await page.locator('#jar-bubble').isHidden(), 'reminder shown twice');
+    await page.click('.today-popup .next');
+    await page.reload();
+    await page.clock.runFor(2000);
+    expect(await todayPopup(page) === 0, 'shown again the same day');
+  }
+});
+await scenario('today popup: write a note opens the jar', {
+  date: '2027-03-02T21:00:00',
+  popup: true,
+  settings: { onboardingCompleted: true, newYearSeen: 2027 },
+  run: async (page) => {
+    await page.click('.today-write');
+    await page.locator('#jar-screen').waitFor({ state: 'visible', timeout: 3000 });
+  }
+});
+await scenario('today popup: nothing on the day', {
+  date: '2027-03-02T10:00:00',
+  popup: true,
+  settings: { onboardingCompleted: true, newYearSeen: 2027 },
+  run: async (page) => {
+    expect(await todayPopup(page) === 0, 'popped up with nothing to say');
   }
 });
 const whatsNew = async (page) => page.locator('.whats-new').count();

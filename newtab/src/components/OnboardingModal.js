@@ -157,7 +157,7 @@ export class OnboardingModal {
           </div>
           <div class="feature-text">
             <strong>Your dates and festivals</strong>
-            <span>Add them in Settings, under Dates, with confetti on the day if you like</span>
+            <span>Add them in Settings, under Dates, with a celebration on the day if you like</span>
           </div>
         </div>
         <div class="feature-item">

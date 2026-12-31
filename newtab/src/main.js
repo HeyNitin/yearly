@@ -11,6 +11,7 @@ import { Header } from './components/Header.js';
 import { SettingsModal } from './components/SettingsModal.js';
 import { OnboardingModal } from './components/OnboardingModal.js';
 import { WhatsNew, RELEASE } from './components/WhatsNew.js';
+import { TodayPopup } from './components/TodayPopup.js';
 import { Tooltip } from './components/Tooltip.js';
 import { NewYear } from './components/NewYear.js';
 import { ShareCard } from './components/ShareCard.js';
@@ -81,7 +82,8 @@ class App {
       const jar = new JarBook();
       const screen = new JarScreen(jar);
       new JarSettings(jar);
-      jar.load().then(() => { this.jar = screen; });
+      this.jarLoading = true;
+      jar.load().then(() => { this.jar = screen; this.jarLoading = false; });
     });
 
     // 4. Start Loop
@@ -102,7 +104,17 @@ class App {
       }));
     }
 
-    // 7. Show onboarding for first-time users. The web demo skips it and
+    // 7. Today's events and reminder, on the first open of the day
+    if (isExtension && settings.onboardingCompleted) {
+      this.todayPopup = optional(() => new TodayPopup(this.store, {
+        shownOn: settings.popupShownOn,
+        // Waits its turn behind the jar loading and the other full screens
+        isBusy: () => this.jarLoading || Boolean(this.newYear?.screen) ||
+          Boolean(this.whatsNew && !this.whatsNew.done)
+      }));
+    }
+
+    // 8. Show onboarding for first-time users. The web demo skips it and
     // offers the extension instead.
     if (!isExtension) {
       document.getElementById('install-link').hidden = false;
@@ -121,6 +133,8 @@ class App {
     this.celebration?.check(dateInfo);
     this.jar?.check();
     this.whatsNew?.check();
+    const today = this.celebration;
+    if (today?.info) this.todayPopup?.check(today.lastDay, today.info.names, this.jar);
 
     // In Hyper mode this runs every frame; shapes only need one redraw a second
     const second = Math.floor(Date.now() / 1000);
