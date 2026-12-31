@@ -76,16 +76,16 @@ export class DatesPanel {
   confettiChoice(event) {
     const choice = document.createElement('label');
     choice.className = 'date-confetti';
-    choice.title = this.dates.confettiOn ? 'Confetti on the day' : 'All confetti is turned off';
+    choice.title = this.dates.confettiOn ? 'Celebration on the day' : 'All celebrations are turned off';
     const box = document.createElement('input');
     box.type = 'checkbox';
     box.checked = this.dates.confettiFor(event);
     box.disabled = !this.dates.confettiOn;
-    box.setAttribute('aria-label', `Confetti for ${event.name}`);
+    box.setAttribute('aria-label', `Celebration for ${event.name}`);
     box.addEventListener('change', () => {
       if (box.checked) throwConfetti();
       this.dates.setEventConfetti(event, box.checked);
-      this.focus(`Confetti for ${event.name}`);
+      this.focus(`Celebration for ${event.name}`);
     });
     choice.append(box, '🎉');
     return choice;

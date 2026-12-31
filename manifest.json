@@ -2,11 +2,16 @@
   "manifest_version": 3,
   "name": "Yearly: Year Progress New Tab & Memory Jar",
   "short_name": "Yearly",
-  "version": "1.2.2",
+  "version": "1.3.0",
   "description": "Watch 2027 fill up on every new tab. Seal notes in a Memory Jar for next New Year. Free, private, no account.",
   "permissions": [
-    "storage"
+    "storage",
+    "identity"
   ],
+  "oauth2": {
+    "client_id": "501526163341-7d76jjkfn635ncckf4pnmuj39hijo14b.apps.googleusercontent.com",
+    "scopes": ["https://www.googleapis.com/auth/drive.appdata"]
+  },
   "chrome_url_overrides": {
     "newtab": "newtab/index.html"
   },

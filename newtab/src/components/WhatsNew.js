@@ -6,7 +6,7 @@
 
 import { JAR_ICON } from './jarIcon.js';
 
-export const RELEASE = '1.2';
+export const RELEASE = '1.3';
 
 export class WhatsNew {
   constructor(store, { preview = false, isBusy = () => false } = {}) {
@@ -38,25 +38,25 @@ export class WhatsNew {
               <div class="feature-icon jar-feature">${JAR_ICON}</div>
               <div class="feature-text">
                 <strong>Memory Jar</strong>
-                <span>Click the jar and write down a good moment. Slips stay sealed and come back to you at the end of December.</span>
+                <span>Click the jar and write down a good moment. Slips stay sealed until the end of December.</span>
               </div>
             </div>
             <div class="feature-item">
               <div class="feature-icon">
-                <svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V9h14v11z"/></svg>
+                <svg viewBox="0 0 24 24"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
               </div>
               <div class="feature-text">
-                <strong>Your dates and festivals</strong>
-                <span>Mark birthdays and deadlines in Settings, under Dates</span>
+                <strong>Notifications</strong>
+                <span>The bell shows today's dates and jar reminders, and what you missed</span>
               </div>
             </div>
             <div class="feature-item">
               <div class="feature-icon">
-                <svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></svg>
+                <svg viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4a7.5 7.5 0 0 0-6.64 4.04A5.99 5.99 0 0 0 6 20h13a5 5 0 0 0 .35-9.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
               </div>
               <div class="feature-text">
-                <strong>Share your year</strong>
-                <span>Save today's view as an image</span>
+                <strong>Back up your jar</strong>
+                <span>Save it to your own Google Drive, from Settings under Memory Jar</span>
               </div>
             </div>
           </div>

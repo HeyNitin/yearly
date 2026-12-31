@@ -1,6 +1,6 @@
 /**
  * JarScreen.js
- * The jar button, its reminder bubble and the full screen for writing a slip.
+ * The jar button and the full screen for writing a slip.
  * Sealed slips are only ever counted here, never shown.
  */
 
@@ -43,7 +43,6 @@ export class JarScreen {
       return found;
     };
     this.button = element('jar-btn');
-    this.bubble = element('jar-bubble');
     this.screen = element('jar-screen');
     this.form = element('jar-form');
     this.text = element('jar-text');
@@ -60,9 +59,8 @@ export class JarScreen {
     this.last = null;
 
     this.button.addEventListener('click', () => this.open());
-    element('jar-ask').addEventListener('click', () => this.open());
-    element('jar-later').addEventListener('click', () => this.dismiss());
     element('jar-close').addEventListener('click', () => this.close());
+    element('jar-backup-link').addEventListener('click', () => this.openBackup());
     this.screen.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.close(); });
     this.text.addEventListener('input', () => this.book.setDraft(this.text.value));
     this.form.addEventListener('submit', (e) => { e.preventDefault(); this.add(); });
@@ -150,33 +148,28 @@ export class JarScreen {
     this.render();
   }
 
-  // Called every frame; looks at the reminder once a second
+  // Called every frame; looks at the reminder once a second. The dot stays
+  // for as long as the reminder is due.
   check() {
     const second = Math.floor(Date.now() / 1000);
     if (second === this.lastCheck || document.visibilityState !== 'visible') return;
     this.lastCheck = second;
-
-    const key = dueReminder(new Date(), this.book.reminders, this.book.notes);
-    const seen = this.book.nudge?.key === key;
-    const show = Boolean(key) && !(seen && this.book.nudge.dismissed);
-    this.button.classList.toggle('due', show);
-
-    // The bubble appears once; after that only the dot stays
-    if (!show) this.bubble.hidden = true;
-    else if (!seen && this.screen.hidden && !document.querySelector('.onboarding-modal')) {
-      this.bubble.hidden = false;
-      this.book.setNudge({ key, dismissed: false });
-    }
+    this.button.classList.toggle('due', Boolean(this.due()));
   }
 
-  dismiss() {
-    this.bubble.hidden = true;
-    this.button.classList.remove('due');
-    if (this.book.nudge) this.book.setNudge({ ...this.book.nudge, dismissed: true });
+  // The key of the reminder due now, or null
+  due() {
+    return dueReminder(new Date(), this.book.reminders, this.book.notes);
+  }
+
+  // Settings, on the Memory Jar tab, where Export is
+  openBackup() {
+    this.close();
+    document.getElementById('settings-btn').click();
+    document.querySelector('.sidebar-tab[data-tab="jar"]').click();
   }
 
   open() {
-    this.bubble.hidden = true;
     this.screen.hidden = false;
     this.book.load().then(() => this.write());
   }
@@ -219,7 +212,6 @@ export class JarScreen {
       return;
     }
     this.button.classList.remove('due');
-    this.bubble.hidden = true;
 
     if (animate && !this.screen.hidden) this.fly(this.last);
     else this.flying = false;

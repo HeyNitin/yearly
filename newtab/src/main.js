@@ -11,6 +11,7 @@ import { Header } from './components/Header.js';
 import { SettingsModal } from './components/SettingsModal.js';
 import { OnboardingModal } from './components/OnboardingModal.js';
 import { WhatsNew, RELEASE } from './components/WhatsNew.js';
+import { Notifications } from './components/Notifications.js';
 import { Tooltip } from './components/Tooltip.js';
 import { NewYear } from './components/NewYear.js';
 import { ShareCard } from './components/ShareCard.js';
@@ -20,6 +21,8 @@ import { DatesPanel } from './dates/DatesPanel.js';
 import { Celebration } from './dates/Celebration.js';
 import { JarBook } from './jar/JarBook.js';
 import { JarScreen } from './jar/JarScreen.js';
+import { JarSync } from './jar/JarSync.js';
+import { driveAvailable } from './jar/drive.js';
 import { JarSettings } from './jar/JarSettings.js';
 import { isExtension } from './core/storage.js';
 import { getDateInfo } from './utils/dateUtils.js';
@@ -80,8 +83,15 @@ class App {
     optional(() => {
       const jar = new JarBook();
       const screen = new JarScreen(jar);
-      new JarSettings(jar);
-      jar.load().then(() => { this.jar = screen; });
+      // Backup is an extra: without it the jar works as before
+      const sync = driveAvailable() ? optional(() => new JarSync(jar)) : null;
+      new JarSettings(jar, sync);
+      this.jarLoading = true;
+      jar.load().then(() => {
+        this.jar = screen;
+        this.jarLoading = false;
+        sync?.start();
+      });
     });
 
     // 4. Start Loop
@@ -102,7 +112,21 @@ class App {
       }));
     }
 
-    // 7. Show onboarding for first-time users. The web demo skips it and
+    // 7. The bell, which opens itself on the first open of a day with something
+    // on it. ?on=YYYY-MM-DD previews a day, every time.
+    const dayPreview = new URLSearchParams(location.search).has('on');
+    this.notifications = optional(() => new Notifications(this.store, this.dates, {
+      shownOn: settings.popupShownOn,
+      preview: dayPreview,
+      autoOpen: dayPreview || (isExtension && settings.onboardingCompleted),
+      // Waits its turn behind the jar loading and the full screens
+      isBusy: () => this.jarLoading || Boolean(this.newYear?.screen) ||
+        Boolean(this.whatsNew && !this.whatsNew.done) ||
+        // Not over the tour, or while a slip is being written
+        Boolean(document.querySelector('.onboarding-modal, #jar-screen:not([hidden])'))
+    }));
+
+    // 8. Show onboarding for first-time users. The web demo skips it and
     // offers the extension instead.
     if (!isExtension) {
       document.getElementById('install-link').hidden = false;
@@ -121,6 +145,7 @@ class App {
     this.celebration?.check(dateInfo);
     this.jar?.check();
     this.whatsNew?.check();
+    if (this.celebration?.info) this.notifications?.check(this.celebration.lastDay, this.jar);
 
     // In Hyper mode this runs every frame; shapes only need one redraw a second
     const second = Math.floor(Date.now() / 1000);

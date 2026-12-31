@@ -85,7 +85,7 @@ export class OnboardingModal {
       <h2>Meet the Memory Jar</h2>
       <p>When something good happens, write it on a slip and drop it in. Slips stay sealed and come back to you at the end of December.</p>
       <div class="jar-intro">${JAR_ICON}</div>
-      <p>Click the jar on your new tab to add one.</p>
+      <p>Click the jar on your new tab to add one. You can back it up to your Google Drive from Settings. The bell beside it shows today's dates and reminders.</p>
     `;
   }
 
@@ -157,7 +157,7 @@ export class OnboardingModal {
           </div>
           <div class="feature-text">
             <strong>Your dates and festivals</strong>
-            <span>Add them in Settings, under Dates, with confetti on the day if you like</span>
+            <span>Add them in Settings, under Dates, with a celebration on the day if you like</span>
           </div>
         </div>
         <div class="feature-item">

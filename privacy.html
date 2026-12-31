@@ -16,7 +16,7 @@
     <p><em>Last updated: December 2026</em></p>
 
     <h2>Data Collection</h2>
-    <p>Yearly does <strong>not</strong> collect or transmit any personal data. What you type stays on your device.</p>
+    <p>Yearly does <strong>not</strong> collect any personal data. What you type stays on your device, unless you turn on Google Drive backup, which saves your Memory Jar to your own Drive.</p>
 
     <h2>Local Storage</h2>
     <p>The extension stores your preferences locally on your device using Chrome's storage API:</p>
@@ -27,10 +27,21 @@
         <li>Your word for the year, and the dates you add or remove</li>
         <li>Memory Jar: your notes and reminder settings. They are not encrypted, so anyone using your browser profile with developer tools could read them. Removing the extension deletes them. Exported backups are scrambled, not encrypted.</li>
     </ul>
-    <p>This data never leaves your browser and is not accessible to us or any third party.</p>
+    <p>This data is not accessible to us. It stays in your browser, except for the Google Drive backup below if you turn it on.</p>
+
+    <h2>Google Drive backup (optional)</h2>
+    <p>Backup is off until you click "Back up to Google Drive" and sign in with Google. Yearly then asks for one permission: to see and manage its own data in your Google Drive (<code>drive.appdata</code>). It cannot see your other files.</p>
+    <ul>
+        <li>What is saved: your Memory Jar notes and the IDs of notes you deleted, scrambled but not encrypted, in a hidden app folder in your Drive.</li>
+        <li>When: after you add or remove a note, and about once a day.</li>
+        <li>Who can see it: the file goes directly from your browser to Google. We run no server and never receive it.</li>
+        <li>In browsers without Chrome's sign-in, such as Edge: your Google email address and a sign-in token that lasts about an hour are kept in the browser, only to renew the sign-in. They are removed when you stop backing up.</li>
+        <li>Stopping: "Stop backing up" in Settings removes Yearly's access. To delete the saved file, open Google Drive &rarr; Settings &rarr; Manage apps &rarr; Yearly &rarr; Delete hidden app data.</li>
+    </ul>
+    <p>Yearly's use of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
 
     <h2>Third Parties</h2>
-    <p>We do not share any data with third parties because we do not collect any data.</p>
+    <p>We do not share, sell or transfer any data, because we never receive it.</p>
 
     <h2>Contact</h2>
     <p>Questions? Open an issue on our <a href="https://github.com/HeyNitin/yearly">GitHub repository</a>.</p>

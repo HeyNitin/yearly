@@ -58,22 +58,44 @@ const browser = await chromium.launch(process.env.CHROME_PATH
 
 // Saved values survive a reload, like the real extension storage
 const extensionStub = (settings) => {
+  // Stands in for Google sign-in when a scenario asks for Drive
+  const drive = settings.drive ? {
+    runtime: { getManifest: () => ({ oauth2: { client_id: 'test.apps.googleusercontent.com' } }) },
+    identity: {
+      getAuthToken: (options, done) => done('token'),
+      removeCachedAuthToken: (options, done) => done()
+    }
+  } : {};
+  // Edge has no Chrome sign-in: it opens Google's window, which this stands in for
+  if (settings.drive === 'window') {
+    window.signIns = [];
+    drive.identity = {
+      getRedirectURL: () => 'https://test.chromiumapp.org/',
+      launchWebAuthFlow: ({ url, interactive }, done) => {
+        window.signIns.push({ url, interactive });
+        done(`https://test.chromiumapp.org/#access_token=t${window.signIns.length}&expires_in=3600`);
+      }
+    };
+  }
   const saved = JSON.parse(sessionStorage.getItem('stub') || 'null') || { ...settings };
-  window.chrome = { storage: { local: {
+  window.chrome = { ...drive, storage: { local: {
     get: (keys, done) => done({ ...saved }),
     set: (values, done) => { Object.assign(saved, values); sessionStorage.setItem('stub', JSON.stringify(saved)); done?.(); }
   } } };
 };
 
-async function scenario(name, { date = '2026-12-28T10:00:00', settings, query = '', oldPage = false, unseen = false, html, run }) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+async function scenario(name, { date = '2026-12-28T10:00:00', settings, query = '', oldPage = false, unseen = false, popup = false, timezoneId, html, run }) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
   await page.clock.install({ time: new Date(date) });
   if (settings) {
-    const seen = settings.onboardingCompleted && !unseen ? { whatsNewSeen: '1.2' } : {};
+    const seen = settings.onboardingCompleted && !unseen ? { whatsNewSeen: '1.3' } : {};
+    const now = new Date(date);
+    const day = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 0)) / 86400000);
+    if (!popup) seen.popupShownOn = `${now.getFullYear()}-${day}`;
     await page.addInitScript(extensionStub, { ...seen, ...settings });
   }
   if (oldPage) {
@@ -210,7 +232,7 @@ await scenario('confetti chosen per date', {
     myDates: [{ id: 'a', name: 'Trip', date: '2027-07-08', yearly: true, confetti: false }] },
   run: async (page) => {
     await openDates(page);
-    const box = (name) => page.locator(`[aria-label="Confetti for ${name}"]`);
+    const box = (name) => page.locator(`[aria-label="Celebration for ${name}"]`);
     expect(await box('Holi').isChecked(), 'Holi should start ticked');
     expect(!await box('Good Friday').isChecked(), 'Good Friday should start unticked');
     expect(!await box('Trip').isChecked(), 'saved choice for own date was ignored');
@@ -234,6 +256,148 @@ await scenario('first run tour', {
     }
     expect((await page.textContent('.onboarding-step h2')) === 'Mark Your Days', 'dates slide missing');
     expect(await page.locator('.progress-dot').count() === 6, 'wrong number of dots');
+  }
+});
+const panelOpen = (page) => page.locator('#notify-panel').isVisible();
+await scenario('notifications: opens once a day, stays under the bell', {
+  date: '2027-03-23T21:00:00',
+  popup: true,
+  settings: { onboardingCompleted: true, festivalsOn: true, newYearSeen: 2027 },
+  run: async (page) => {
+    expect(await panelOpen(page), 'did not open');
+    const text = await page.textContent('#notify-panel');
+    expect(text.includes('Holi') && text.includes('Memory Jar'), text);
+    await page.mouse.click(400, 500);
+    expect(!await panelOpen(page), 'outside click did not close it');
+    await page.reload();
+    await page.clock.runFor(2000);
+    expect(!await panelOpen(page), 'opened by itself again');
+    await page.click('#notify-btn');
+    expect((await page.textContent('#notify-panel')).includes('Holi'), 'gone when reopened');
+  }
+});
+await scenario('notifications: earlier events and writing a note', {
+  date: '2027-03-25T21:00:00',
+  popup: true,
+  settings: { onboardingCompleted: true, festivalsOn: true, newYearSeen: 2027 },
+  run: async (page) => {
+    expect((await page.textContent('#notify-list .past')).includes('Holi'), 'Holi missing from Earlier');
+    await page.click('.notify-write');
+    await page.locator('#jar-screen').waitFor({ state: 'visible', timeout: 3000 });
+  }
+});
+await scenario('notifications: past jar reminders are listed', {
+  date: '2027-03-05T10:00:00',
+  popup: true,
+  settings: { onboardingCompleted: true, newYearSeen: 2027, jarAsked: ['2027-03-03'] },
+  run: async (page) => {
+    await page.click('#notify-btn');
+    const text = await page.textContent('#notify-list .past');
+    expect(text.includes('Memory Jar reminder') && text.includes('Mar 3'), text);
+  }
+});
+// A pretend Drive holding one slip written on another computer
+const otherSlip = [{ id: 'other', day: '2027-03-01', text: 'from the laptop' }];
+const scramble = (notes, removed = []) => JSON.stringify({ app: 'yearly', memoryJar: 1, removed,
+  slips: Buffer.from(Buffer.from(JSON.stringify(notes)).map((byte) => byte ^ 0x5a)).toString('base64') });
+const uploads = [];
+await scenario('drive backup: connect restores, a new slip is uploaded', {
+  date: '2027-03-02T10:00:00',
+  settings: { onboardingCompleted: true, newYearSeen: 2027, drive: true },
+  run: async (page) => {
+    await page.route('https://www.googleapis.com/**', (route) => {
+      const request = route.request();
+      if (request.method() !== 'GET') {
+        uploads.push(request.postData());
+        return route.fulfill({ json: { id: 'f' } });
+      }
+      return route.request().url().includes('alt=media')
+        ? route.fulfill({ body: scramble(otherSlip) })
+        : route.fulfill({ json: { files: [{ id: 'f' }] } });
+    });
+    await openDates(page);
+    await page.click('[data-tab="jar"]');
+    expect((await page.textContent('#jar-where')).includes('Back them up to Google Drive'), 'Settings does not offer Drive');
+    await page.click('#drive-connect');
+    await page.waitForFunction(() => document.getElementById('drive-status').textContent.startsWith('Backed up'));
+    expect((await page.textContent('#jar-where')).includes('backed up to your Google Drive'), 'Settings still says this browser only');
+    expect((await page.textContent('.jar-backup-note')).includes('backed up to your Google Drive'), 'jar page still says this browser only');
+    expect((await page.textContent('#jar-total')).startsWith('1 sealed'), 'slip from Drive not restored');
+    const sent = uploads.length;
+    await page.click('#close-modal-btn');
+    await page.click('#jar-btn');
+    await page.fill('#jar-text', 'written here');
+    await page.click('#jar-add');
+    for (let i = 0; i < 20 && uploads.length === sent; i++) await page.clock.runFor(500);
+    expect(uploads.length > sent, 'new slip was not uploaded');
+    const file = JSON.parse(uploads.at(-1));
+    const notes = JSON.parse(Buffer.from(Buffer.from(file.slips, 'base64').map((byte) => byte ^ 0x5a)).toString());
+    expect(notes.length === 2, `uploaded ${notes.length} slips`);
+  }
+});
+await scenario('drive backup: without Chrome sign-in it uses the Google window and renews unseen', {
+  date: '2027-03-02T10:00:00',
+  settings: { onboardingCompleted: true, newYearSeen: 2027, drive: 'window' },
+  run: async (page) => {
+    await page.route('https://www.googleapis.com/**', (route) => {
+      if (route.request().url().includes('/about')) return route.fulfill({ json: { user: { emailAddress: 'someone@example.com' } } });
+      if (route.request().method() !== 'GET') return route.fulfill({ json: { id: 'f' } });
+      return route.fulfill({ json: { files: [] } });
+    });
+    await openDates(page);
+    await page.click('[data-tab="jar"]');
+    await page.click('#drive-connect');
+    await page.waitForFunction(() => document.getElementById('drive-status').textContent.startsWith('Backed up'));
+    let signIns = await page.evaluate(() => window.signIns);
+    expect(signIns.length === 1 && signIns[0].interactive, `${signIns.length} sign-ins on connect`);
+    expect(signIns[0].url.includes('drive.appdata'), signIns[0].url);
+    // Two hours on the token has run out, and a new slip needs another
+    await page.clock.fastForward('02:00:00');
+    await page.click('#close-modal-btn');
+    await page.click('#jar-btn');
+    await page.fill('#jar-text', 'written later');
+    await page.click('#jar-add');
+    for (let i = 0; i < 20 && signIns.length < 2; i++) {
+      await page.clock.runFor(500);
+      signIns = await page.evaluate(() => window.signIns);
+    }
+    const renewal = signIns.at(-1);
+    expect(signIns.length === 2 && !renewal.interactive, 'token was not renewed unseen');
+    expect(renewal.url.includes('prompt=none') && renewal.url.includes('login_hint=someone'), renewal.url);
+  }
+});
+await scenario('drive backup: hidden without a sign-in id', {
+  settings: { onboardingCompleted: true },
+  run: async (page) => {
+    await openDates(page);
+    await page.click('[data-tab="jar"]');
+    expect(await page.locator('#drive-backup').isHidden(), 'Drive offered where it cannot work');
+  }
+});
+await scenario('jar page says where slips live', {
+  date: '2027-03-02T10:00:00',
+  settings: { onboardingCompleted: true, newYearSeen: 2027 },
+  run: async (page) => {
+    await page.click('#jar-btn');
+    expect((await page.textContent('.jar-backup-note')).includes('Export a backup'), 'backup line missing');
+    await page.click('#jar-backup-link');
+    expect(await page.locator('#jar-export').isVisible(), 'Export not reachable from the jar page');
+    expect(await page.locator('#jar-screen').isHidden(), 'jar page stayed over Settings');
+  }
+});
+await scenario('notifications: stays closed with nothing new', {
+  date: '2027-03-02T10:00:00',
+  popup: true,
+  settings: { onboardingCompleted: true, newYearSeen: 2027 },
+  run: async (page) => {
+    expect(!await panelOpen(page), 'opened with nothing to say');
+  }
+});
+await scenario('notifications: preview on the demo', {
+  query: '?on=2027-01-26',
+  timezoneId: 'Asia/Kolkata',
+  run: async (page) => {
+    expect(await panelOpen(page), 'preview did not open');
   }
 });
 const whatsNew = async (page) => page.locator('.whats-new').count();
@@ -337,7 +501,7 @@ for (const [name, date, extra, bubble] of [
   ['late night', '2027-03-02T01:00:00', {}, false],
   ['already written', '2027-03-02T20:30:00', { jarNotes: slip('2027-03-02') }, false],
   ['switched off', '2027-03-02T20:30:00', { jarReminders: { on: false } }, false],
-  ['dismissed', '2027-03-02T20:30:00', { jarNudge: { key: '2027-03-02:evening', dismissed: true } }, false],
+  ['already announced', '2027-03-02T20:30:00', { jarNudge: { key: '2027-03-02:evening' } }, false],
   ['weekly, missed Sunday', '2027-03-09T10:00:00', { jarReminders: { every: 'weekly', weekday: 0 } }, true],
   ['weekly, Wednesday', '2027-03-10T10:00:00', { jarReminders: { every: 'weekly', weekday: 0 } }, false],
   ['monthly, last day', '2027-03-31T10:00:00', { jarReminders: { every: 'monthly' } }, true],
@@ -348,7 +512,7 @@ for (const [name, date, extra, bubble] of [
     date,
     settings: { ...jarBase, ...extra },
     run: async (page) => {
-      expect(await page.isVisible('#jar-bubble') === bubble, bubble ? 'no reminder' : 'reminder shown');
+      expect(await page.isVisible('.notify-write') === bubble, bubble ? 'no reminder' : 'reminder shown');
     }
   });
 }

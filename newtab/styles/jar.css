@@ -20,10 +20,10 @@
 #jar-btn:hover { transform: translateY(-2px); }
 
 #jar-btn[hidden],
-#jar-bubble[hidden],
 #jar-screen[hidden],
 #jar-screen [hidden],
-.jar-settings [hidden] {
+.jar-settings [hidden],
+#drive-backup [hidden] {
   display: none;
 }
 
@@ -40,25 +40,7 @@
 
 /* Keep clear of the web demo's "Add to Chrome" */
 body:has(#install-link:not([hidden])) #jar-btn { right: 190px; }
-body:has(#install-link:not([hidden])) #jar-bubble { right: 190px; }
 
-#jar-bubble {
-  position: fixed;
-  top: 80px;
-  right: 24px;
-  z-index: 900;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  max-width: calc(100vw - 48px);
-  padding: 6px;
-  border: 1px solid rgba(128, 128, 128, 0.35);
-  border-radius: 12px;
-  background: var(--bg-color);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
-}
-
-#jar-bubble button,
 #jar-screen button {
   border: none;
   background: none;
@@ -66,9 +48,6 @@ body:has(#install-link:not([hidden])) #jar-bubble { right: 190px; }
   font: inherit;
   cursor: pointer;
 }
-
-#jar-ask { padding: 6px 10px; font-size: 14px; text-align: left; }
-#jar-later { padding: 6px 10px; font-size: 18px; opacity: 0.6; }
 
 #jar-screen {
   position: fixed;
@@ -232,16 +211,24 @@ body:has(#install-link:not([hidden])) #jar-bubble { right: 190px; }
 
 @media (max-width: 600px) {
   #jar-btn { top: 10px; right: 12px; width: 48px; height: 48px; }
-  #jar-bubble { top: 66px; right: 12px; }
   #jar-screen #jar-close { top: 14px; right: 14px; }
 }
 
 /* Stay out of the way while Settings is open */
-body:has(#settings-modal:not(.hidden)) #jar-btn,
-body:has(#settings-modal:not(.hidden)) #jar-bubble {
+body:has(#settings-modal:not(.hidden)) #jar-btn {
   display: none;
 }
 
-@media (max-width: 600px) {
-  body:has(#install-link:not([hidden])) #jar-bubble { right: 12px; }
+.jar-backup-note {
+  flex-shrink: 0;
+  max-width: 100%;
+  margin: 28px 0 0;
+  font-size: 12px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+#jar-screen .jar-backup-note button {
+  padding: 0;
+  text-decoration: underline;
 }
