@@ -19,3 +19,13 @@ as well as a hard reload, since old and new files can be mixed.
 ## Release zip
 
 Only `manifest.json`, `icons/`, `images/` and `newtab/`.
+
+## Telling users what's new
+
+For every significant release (something a user would want to know about):
+
+- Update `newtab/src/components/WhatsNew.js`: change `RELEASE` and the list.
+  Existing users then see the popup once. Leave `RELEASE` alone for small fixes,
+  or everyone sees the popup again.
+- Cover the same feature in the first-run tour (`OnboardingModal.js`), since new
+  users do not see the popup.

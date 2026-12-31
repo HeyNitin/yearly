@@ -1,14 +1,16 @@
 /**
  * OnboardingModal.js
- * 5-step onboarding wizard for first-time users
+ * 6-step onboarding wizard for first-time users
  */
+
+import { JAR_ICON } from './jarIcon.js';
 
 export class OnboardingModal {
   constructor(store, onComplete) {
     this.store = store;
     this.onComplete = onComplete;
     this.currentStep = 0;
-    this.totalSteps = 5;
+    this.totalSteps = 6;
     this.modal = null;
     this.isTransitioning = false;
   }
@@ -57,10 +59,11 @@ export class OnboardingModal {
   getStepContent(step) {
     switch (step) {
       case 0: return this.getWelcomeStep();
-      case 1: return this.getVisualizationStep();
-      case 2: return this.getLayoutsStep();
-      case 3: return this.getDatesStep();
-      case 4: return this.getCustomizeStep();
+      case 1: return this.getJarStep();
+      case 2: return this.getVisualizationStep();
+      case 3: return this.getLayoutsStep();
+      case 4: return this.getDatesStep();
+      case 5: return this.getCustomizeStep();
       default: return '';
     }
   }
@@ -74,6 +77,15 @@ export class OnboardingModal {
           <div class="fill"></div>
         </div>
       </div>
+    `;
+  }
+
+  getJarStep() {
+    return `
+      <h2>Meet the Memory Jar</h2>
+      <p>When something good happens, write it on a slip and drop it in. Slips stay sealed and come back to you at the end of December.</p>
+      <div class="jar-intro">${JAR_ICON}</div>
+      <p>Click the jar on your new tab to add one.</p>
     `;
   }
 
@@ -162,8 +174,8 @@ export class OnboardingModal {
             <svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></svg>
           </div>
           <div class="feature-text">
-            <strong>Memory Jar and sharing</strong>
-            <span>Seal a good moment on a slip, or save your year as an image</span>
+            <strong>Share your year</strong>
+            <span>Save today's view as an image</span>
           </div>
         </div>
       </div>

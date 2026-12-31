@@ -56,21 +56,26 @@ const browser = await chromium.launch(process.env.CHROME_PATH
   ? { executablePath: process.env.CHROME_PATH }
   : { channel: 'chrome' });
 
+// Saved values survive a reload, like the real extension storage
 const extensionStub = (settings) => {
+  const saved = JSON.parse(sessionStorage.getItem('stub') || 'null') || { ...settings };
   window.chrome = { storage: { local: {
-    get: (keys, done) => done({ ...settings }),
-    set: (values, done) => { Object.assign(settings, values); done?.(); }
+    get: (keys, done) => done({ ...saved }),
+    set: (values, done) => { Object.assign(saved, values); sessionStorage.setItem('stub', JSON.stringify(saved)); done?.(); }
   } } };
 };
 
-async function scenario(name, { date = '2026-12-28T10:00:00', settings, query = '', oldPage = false, html, run }) {
+async function scenario(name, { date = '2026-12-28T10:00:00', settings, query = '', oldPage = false, unseen = false, html, run }) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
   await page.clock.install({ time: new Date(date) });
-  if (settings) await page.addInitScript(extensionStub, settings);
+  if (settings) {
+    const seen = settings.onboardingCompleted && !unseen ? { whatsNewSeen: '1.2' } : {};
+    await page.addInitScript(extensionStub, { ...seen, ...settings });
+  }
   if (oldPage) {
     // A cached page from before a feature, paired with today's scripts
     await page.route(/newtab\/(\?.*)?$/, (route) => route.fulfill({
@@ -220,14 +225,53 @@ await scenario('confetti chosen per date', {
 await scenario('first run tour', {
   settings: {},
   run: async (page) => {
+    await page.click('.onboarding-btn.next');
+    await page.waitForTimeout(400);
+    expect((await page.textContent('.onboarding-step h2')) === 'Meet the Memory Jar', 'jar slide missing');
     for (let i = 0; i < 3; i++) {
       await page.click('.onboarding-btn.next');
       await page.waitForTimeout(400);
     }
     expect((await page.textContent('.onboarding-step h2')) === 'Mark Your Days', 'dates slide missing');
-    expect(await page.locator('.progress-dot').count() === 5, 'wrong number of dots');
+    expect(await page.locator('.progress-dot').count() === 6, 'wrong number of dots');
   }
 });
+const whatsNew = async (page) => page.locator('.whats-new').count();
+await scenario("what's new: existing user sees it once", {
+  unseen: true,
+  settings: { onboardingCompleted: true },
+  run: async (page) => {
+    expect(await whatsNew(page) === 1, 'not shown to an existing user');
+    await page.click('.whats-new .onboarding-btn');
+    await page.clock.runFor(2000);
+    expect(await whatsNew(page) === 0, 'did not close');
+    await page.reload();
+    await page.clock.runFor(2000);
+    expect(await whatsNew(page) === 0, 'shown twice');
+  }
+});
+await scenario("what's new: not for a new user", {
+  settings: {},
+  run: async (page) => {
+    expect(await whatsNew(page) === 0, 'shown with the tour');
+    await page.click('.onboarding-skip');
+    await page.reload();
+    await page.clock.runFor(2000);
+    expect(await whatsNew(page) === 0, 'shown after the tour');
+  }
+});
+await scenario("what's new: waits for the new year screen", {
+  date: '2027-01-01T10:00:00',
+  unseen: true,
+  settings: { onboardingCompleted: true },
+  run: async (page) => {
+    expect(await whatsNew(page) === 0, 'stacked on the new year screen');
+    await page.click('.new-year-skip');
+    await page.clock.runFor(2000);
+    expect(await whatsNew(page) === 1, 'not shown afterwards');
+  }
+});
+
 // "Add to Chrome" is for the web demo only, never the installed extension
 for (const [name, settings] of [['extension', { onboardingCompleted: true }], ['web demo', undefined]]) {
   await scenario(`${name}, Add to Chrome button`, {
