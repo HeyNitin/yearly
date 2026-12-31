@@ -15,7 +15,7 @@
     - **Hyper**: 6 decimal places, updating every frame (60fps).
     - **Normal**: 4 decimal places, updating every second (battery saver).
 - **Responsive Design**: Adapts perfectly to any screen size.
-- **Marked Dates**: Festivals and holidays plus your own birthdays and deadlines. Choose confetti for each one; removing asks first.
+- **Marked Dates**: Festivals and holidays plus your own birthdays and deadlines. Choose which ones get a celebration; removing asks first.
 - **Memory Jar**: Seal one good thing on a slip, with daily, weekly or monthly reminders, backup to a file or your own Google Drive, and delete all.
 - **Notifications**: A bell with today's dates and jar reminders, and the last 30 days.
 - **Share Card**: Download today's view of the year as an image.
