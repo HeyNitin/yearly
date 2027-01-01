@@ -1,20 +1,27 @@
 /**
  * Notifications.js
  * The bell beside the jar. Its panel lists today's events, the Memory Jar
- * reminder if one is due, and the last 30 days of both. It opens by itself the
- * first time a tab is opened on a day with events, and once for each reminder.
+ * reminder if one is due, your tasks, and the last 30 days of events. It opens
+ * by itself the first time a tab is opened on a day with events, once for each
+ * reminder, and once for each task when its time comes.
  */
 
 import { JAR_ICON } from './jarIcon.js';
 import { format } from '../jar/reminders.js';
+import { clock } from '../dates/DayPopup.js';
 
 const DAYS_KEPT = 30;
+const ASKED_KEPT = 200;
+
+// Changes if the task is moved, so it is announced again
+const askKey = ({ id, date, time }) => `${id}@${date} ${time || ''}`;
 
 export class Notifications {
-  constructor(store, dates, { shownOn = null, preview = false, autoOpen = true, isBusy = () => false } = {}) {
+  constructor(store, dates, { shownOn = null, asked = null, preview = false, autoOpen = true, isBusy = () => false } = {}) {
     this.store = store;
     this.dates = dates;
     this.shownOn = shownOn;
+    this.asked = asked || []; // tasks already announced
     this.preview = preview;
     this.autoOpen = autoOpen;
     this.isBusy = isBusy;
@@ -46,15 +53,37 @@ export class Notifications {
     this.lastCheck = second;
 
     const key = jar?.due();
-    let fresh = Boolean(key) && jar.book.nudge?.key !== key;
+    const tasks = this.due().filter((task) => !this.asked.includes(askKey(task)));
+    let fresh = tasks.length > 0 || (Boolean(key) && jar.book.nudge?.key !== key);
     if (!this.decided) {
       this.decided = true;
-      const events = this.today().length > 0 && (this.preview || this.shownOn !== day);
+      // Tasks open it at their own time, above
+      const events = this.today().some(({ task }) => !task) && (this.preview || this.shownOn !== day);
       fresh = fresh || events || (this.preview && Boolean(key));
     }
     if (!fresh) return;
-    if (this.autoOpen) this.open();
+    // A task was asked for by name, so it opens in the web demo too
+    if (this.autoOpen || tasks.length) this.open();
     else this.button.classList.add('unread');
+  }
+
+  // Unfinished tasks whose time has come, oldest first
+  due() {
+    const now = new Date();
+    const today = format(now);
+    const time = now.toTimeString().slice(0, 5);
+    return this.dates.mine
+      .filter((item) => item.task && !item.done &&
+        (item.date < today || (item.date === today && (item.time || '') <= time)))
+      .sort((a, b) => `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`));
+  }
+
+  // Marks tasks as announced, so each opens the panel only once
+  seen(tasks) {
+    const keys = tasks.map(askKey).filter((key) => !this.asked.includes(key));
+    if (!keys.length || this.preview) return;
+    this.asked = [...this.asked, ...keys].slice(-ASKED_KEPT);
+    this.store.setTaskAsked(this.asked);
   }
 
   today() {
@@ -72,7 +101,7 @@ export class Notifications {
       const number = Math.round((date - new Date(year, 0, 1, 12)) / 86400000) + 1;
       years[year] ??= this.dates.eventsFor(year);
       years[year].filter((event) => event.day === number)
-        .forEach((event) => found.push({ name: event.name, date }));
+        .forEach((event) => found.push({ ...event, date }));
     }
     return found;
   }
@@ -98,13 +127,23 @@ export class Notifications {
     const today = this.today();
     const reminder = this.jar?.due() ?? null;
 
+    const day = format(new Date());
+    const late = this.due().filter(({ date }) => date < day);
+    this.seen(this.due());
+
     this.heading('Today');
-    today.forEach(({ name }) => this.row(name));
+    today.forEach((event) => (event.task ? this.taskRow(event, event.time ? clock(event.time) : '') : this.row(event.name)));
     if (reminder) {
       this.reminderRow();
       this.jar.book.announced(reminder);
     }
     if (!today.length && !reminder) this.row('Nothing today', '', 'quiet');
+
+    if (late.length) {
+      this.heading('Still to do');
+      late.reverse().forEach((task) => this.taskRow(task,
+        new Date(`${task.date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })));
+    }
 
     const earlier = this.earlier();
     if (!earlier.length) return;
@@ -120,7 +159,7 @@ export class Notifications {
       .filter((day) => day < today)
       .map((day) => ({ name: 'Memory Jar reminder', date: new Date(`${day}T12:00:00`) }));
     const first = new Date(Date.now() - DAYS_KEPT * 86400000);
-    return [...this.eventsBack(1, DAYS_KEPT), ...reminders.filter(({ date }) => date >= first)]
+    return [...this.eventsBack(1, DAYS_KEPT).filter(({ task }) => !task), ...reminders.filter(({ date }) => date >= first)]
       .sort((a, b) => b.date - a.date);
   }
 
@@ -141,6 +180,16 @@ export class Notifications {
     item.append(label, detail);
     this.list.append(item);
     return item;
+  }
+
+  taskRow(task, when) {
+    const item = this.row(task.name, when, task.done ? 'task done' : 'task');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = Boolean(task.done);
+    box.setAttribute('aria-label', `Done: ${task.name}`);
+    box.addEventListener('change', () => this.dates.setDone(task.id, box.checked));
+    item.prepend(box);
   }
 
   reminderRow() {

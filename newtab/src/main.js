@@ -18,6 +18,7 @@ import { ShareCard } from './components/ShareCard.js';
 import { DateBook } from './dates/DateBook.js';
 import { DateMarks } from './dates/DateMarks.js';
 import { DatesPanel } from './dates/DatesPanel.js';
+import { DayPopup } from './dates/DayPopup.js';
 import { Celebration } from './dates/Celebration.js';
 import { JarBook } from './jar/JarBook.js';
 import { JarScreen } from './jar/JarScreen.js';
@@ -26,6 +27,7 @@ import { driveAvailable } from './jar/drive.js';
 import { JarSettings } from './jar/JarSettings.js';
 import { isExtension } from './core/storage.js';
 import { getDateInfo } from './utils/dateUtils.js';
+import { format } from './jar/reminders.js';
 
 // Extras such as the tooltip must never stop the year from showing. A failure
 // is logged and that one feature is left out.
@@ -71,10 +73,21 @@ class App {
                         settings.layout === 'clock' ? settings.clockUnit : null;
     this.layoutManager.init(settings.layout, getDateInfo(), currentUnit);
 
-    // Marked dates: dots on the layouts and the Dates tab in Settings
+    // Marked dates and tasks: dots on the layouts, the card for a day, and the
+    // Dates tab in Settings
     optional(() => this.dates.init(settings));
     optional(() => new DateMarks('grid-container', this.dates));
     optional(() => new DatesPanel(this.dates));
+    // A task already due is not announced back to the person who just added it
+    optional(() => new DayPopup('grid-container', this.dates, {
+      onAdd: (item) => {
+        const now = new Date();
+        const today = format(now);
+        const due = item.task && (item.date < today ||
+          (item.date === today && (item.time || '') <= now.toTimeString().slice(0, 5)));
+        if (due) this.notifications?.seen([item]);
+      }
+    }));
     optional(() => this.celebration.init(settings));
 
     optional(() => new ShareCard(this.newYear));
@@ -84,7 +97,7 @@ class App {
       const jar = new JarBook();
       const screen = new JarScreen(jar);
       // Backup is an extra: without it the jar works as before
-      const sync = driveAvailable() ? optional(() => new JarSync(jar)) : null;
+      const sync = driveAvailable() ? optional(() => new JarSync(jar, this.dates)) : null;
       new JarSettings(jar, sync);
       this.jarLoading = true;
       jar.load().then(() => {
@@ -117,13 +130,14 @@ class App {
     const dayPreview = new URLSearchParams(location.search).has('on');
     this.notifications = optional(() => new Notifications(this.store, this.dates, {
       shownOn: settings.popupShownOn,
+      asked: settings.taskAsked,
       preview: dayPreview,
       autoOpen: dayPreview || (isExtension && settings.onboardingCompleted),
       // Waits its turn behind the jar loading and the full screens
       isBusy: () => this.jarLoading || Boolean(this.newYear?.screen) ||
         Boolean(this.whatsNew && !this.whatsNew.done) ||
         // Not over the tour, or while a slip is being written
-        Boolean(document.querySelector('.onboarding-modal, #jar-screen:not([hidden])'))
+        Boolean(document.querySelector('.onboarding-modal, #jar-screen:not([hidden]), #day-popup:not([hidden])'))
     }));
 
     // 8. Show onboarding for first-time users. The web demo skips it and

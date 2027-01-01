@@ -92,7 +92,7 @@ async function scenario(name, { date = '2026-12-28T10:00:00', settings, query = 
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
   await page.clock.install({ time: new Date(date) });
   if (settings) {
-    const seen = settings.onboardingCompleted && !unseen ? { whatsNewSeen: '1.3' } : {};
+    const seen = settings.onboardingCompleted && !unseen ? { whatsNewSeen: '1.4' } : {};
     const now = new Date(date);
     const day = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 0)) / 86400000);
     if (!popup) seen.popupShownOn = `${now.getFullYear()}-${day}`;
@@ -155,6 +155,16 @@ const openDates = async (page) => {
   await page.click('#settings-btn');
   await page.click('[data-tab="dates"]');
 };
+// The + button, then the card for one day
+const addFromCard = async (page, { name, date, kind = 'task', time }) => {
+  await page.click('#add-btn');
+  if (date) await page.fill('#day-date', date);
+  await page.click(`.day-kinds input[value="${kind}"] + span`);
+  await page.fill('#day-name', name);
+  if (time) await page.fill('#day-time', time);
+  await page.click('.day-row button');
+  await page.click('.day-close');
+};
 const expect = (condition, message) => {
   if (!condition) throw new Error(message);
 };
@@ -167,10 +177,8 @@ for (const layout of ['circular-calendar', 'grid']) {
     run: async (page) => {
       const festivals = await page.locator(marks).count();
       expect(festivals > 20, `only ${festivals} festival marks`);
+      await addFromCard(page, { name: 'Trip', date: '2027-07-08', kind: 'special' });
       await openDates(page);
-      await page.fill('#date-name', 'Trip');
-      await page.fill('#date-value', '2027-07-08');
-      await page.click('#date-form button[type="submit"]');
       expect(await page.locator(marks).count() === festivals + 1, 'own date was not marked');
       // Removing asks first, and Cancel keeps the date
       await page.click('[aria-label="Remove Holi"]');
@@ -296,24 +304,95 @@ await scenario('notifications: past jar reminders are listed', {
     expect(text.includes('Memory Jar reminder') && text.includes('Mar 3'), text);
   }
 });
+// A day on each layout opens its card
+for (const [layout, target, title] of [
+  ['grid', '#days-68', '2027-03-09'],
+  ['clock', '[data-period="week"][data-index="12"]', '2027-03-19']
+]) {
+  await scenario(`day card from the ${layout} layout`, {
+    date: '2027-03-01T10:00:00',
+    settings: { onboardingCompleted: true, layout, newYearSeen: 2027 },
+    run: async (page) => {
+      await page.click(target, { force: true });
+      expect(await page.inputValue('#day-date') === title, await page.inputValue('#day-date'));
+      await page.click('[aria-label="Next day"]');
+      expect(await page.inputValue('#day-date') > title, 'the next day arrow did nothing');
+      await page.keyboard.press('Escape');
+      expect(await page.isHidden('#day-popup'), 'Escape did not close the card');
+    }
+  });
+}
+await scenario('day card from the circular calendar and the date', {
+  date: '2027-03-01T10:00:00',
+  settings: { onboardingCompleted: true, layout: 'circular-calendar', newYearSeen: 2027 },
+  run: async (page) => {
+    // The ring runs clockwise from the top, so 3 o'clock is early April
+    const box = await page.locator('.circular-calendar-svg').boundingBox();
+    const radius = (Math.min(box.width, box.height) * 285) / 800;
+    await page.mouse.click(box.x + box.width / 2 + radius, box.y + box.height / 2);
+    const clicked = await page.inputValue('#day-date');
+    expect(clicked.startsWith('2027-04'), clicked);
+    await page.click('.day-close');
+    await page.click('#current-date');
+    expect(await page.inputValue('#day-date') === '2027-03-01', 'the date did not open today');
+  }
+});
+await scenario('tasks: a timed one opens the bell at its time, and can be ticked', {
+  date: '2027-03-01T10:00:00',
+  popup: true,
+  settings: { onboardingCompleted: true, newYearSeen: 2027, jarReminders: { on: false, every: 'daily', slots: [], weekday: 0 } },
+  run: async (page) => {
+    await addFromCard(page, { name: 'Call home', time: '10:30' });
+    await page.clock.runFor(2000);
+    expect(await page.isHidden('#notify-panel'), 'it opened too early');
+    await page.clock.fastForward('31:00');
+    await page.clock.runFor(2000);
+    expect(await page.isVisible('#notify-panel'), 'it did not open at its time');
+    expect((await page.textContent('#notify-list')).includes('Call home'), 'the task is not listed');
+    await page.click('[aria-label="Done: Call home"]');
+    expect(await page.locator('#notify-list .done').count() === 1, 'ticking did not mark it done');
+  }
+});
+await scenario('tasks: a missed one shows on the next open, once', {
+  date: '2027-03-05T09:00:00',
+  popup: true,
+  settings: { onboardingCompleted: true, newYearSeen: 2027,
+    myDates: [{ id: 't', name: 'Pay rent', date: '2027-03-02', task: true, time: '18:00', done: false }] },
+  run: async (page) => {
+    expect(await page.isVisible('#notify-panel'), 'the missed task did not open the bell');
+    expect((await page.textContent('#notify-list')).includes('Still to do'), 'no Still to do heading');
+    await page.reload();
+    await page.clock.runFor(2000);
+    expect(await page.isHidden('#notify-panel'), 'it was announced twice');
+    expect(await page.locator('#confetti').count() === 0, 'a task must not celebrate');
+  }
+});
+
 // A pretend Drive holding one slip written on another computer
 const otherSlip = [{ id: 'other', day: '2027-03-01', text: 'from the laptop' }];
 const scramble = (notes, removed = []) => JSON.stringify({ app: 'yearly', memoryJar: 1, removed,
   slips: Buffer.from(Buffer.from(JSON.stringify(notes)).map((byte) => byte ^ 0x5a)).toString('base64') });
 const uploads = [];
+const dateUploads = [];
+const otherDates = JSON.stringify({ app: 'yearly', dates: 1, removed: ['gone'], items: [
+  { id: 'far', name: 'Laptop task', date: '2027-03-09', task: true, time: '', done: false, updated: 5 },
+  { id: 'gone', name: 'Removed elsewhere', date: '2027-03-09', task: true, time: '', updated: 1 }
+] });
 await scenario('drive backup: connect restores, a new slip is uploaded', {
   date: '2027-03-02T10:00:00',
   settings: { onboardingCompleted: true, newYearSeen: 2027, drive: true },
   run: async (page) => {
     await page.route('https://www.googleapis.com/**', (route) => {
       const request = route.request();
+      const address = decodeURIComponent(request.url());
       if (request.method() !== 'GET') {
-        uploads.push(request.postData());
+        (address.includes('/files/d?') ? dateUploads : uploads).push(request.postData());
         return route.fulfill({ json: { id: 'f' } });
       }
-      return route.request().url().includes('alt=media')
-        ? route.fulfill({ body: scramble(otherSlip) })
-        : route.fulfill({ json: { files: [{ id: 'f' }] } });
+      if (address.includes('alt=media')) {
+        return route.fulfill({ body: address.includes('/files/d?') ? otherDates : scramble(otherSlip) });
+      }
+      return route.fulfill({ json: { files: [{ id: address.includes('dates.json') ? 'd' : 'f' }] } });
     });
     await openDates(page);
     await page.click('[data-tab="jar"]');
@@ -333,6 +412,14 @@ await scenario('drive backup: connect restores, a new slip is uploaded', {
     const file = JSON.parse(uploads.at(-1));
     const notes = JSON.parse(Buffer.from(Buffer.from(file.slips, 'base64').map((byte) => byte ^ 0x5a)).toString());
     expect(notes.length === 2, `uploaded ${notes.length} slips`);
+    const dates = JSON.parse(dateUploads.at(-1));
+    expect(dates.items.map(({ name }) => name).join() === 'Laptop task', `dates: ${dateUploads.at(-1)}`);
+    // A task added here goes up too
+    const before = dateUploads.length;
+    await page.click('#jar-close');
+    await addFromCard(page, { name: 'Written here' });
+    for (let i = 0; i < 20 && dateUploads.length === before; i++) await page.clock.runFor(500);
+    expect(dateUploads.at(-1).includes('Written here'), 'new task was not uploaded');
   }
 });
 await scenario('drive backup: without Chrome sign-in it uses the Google window and renews unseen', {

@@ -22,7 +22,8 @@ export class DateMarks {
     const { year, totalDays } = getDateInfo();
     const byDay = new Map();
     // Your own date wins the colour when it shares a day with a festival
-    this.dates.eventsFor(year).forEach(({ day, kind }) => {
+    // A finished task no longer needs its dot
+    this.dates.eventsFor(year).filter(({ done }) => !done).forEach(({ day, kind }) => {
       if (byDay.get(day) !== 'mine') byDay.set(day, kind);
     });
 

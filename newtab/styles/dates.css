@@ -35,61 +35,6 @@
 }
 
 /* Dates tab in Settings */
-#date-form {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 16px;
-  padding: 14px;
-  border: 1px solid rgba(128, 128, 128, 0.25);
-  border-radius: 12px;
-}
-
-#date-form input[type='text'],
-#date-form input[type='date'],
-#date-form button {
-  box-sizing: border-box;
-  height: 40px;
-  padding: 0 12px;
-  border: 1px solid rgba(128, 128, 128, 0.35);
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 14px;
-}
-
-#date-form input:focus-visible {
-  outline: 2px solid var(--mark-mine);
-  outline-offset: 1px;
-}
-
-.date-row {
-  display: flex;
-  gap: 10px;
-}
-
-.date-row input {
-  flex: 1;
-  min-width: 0;
-}
-
-#date-form button {
-  flex-shrink: 0;
-  padding: 0 20px;
-  border-color: var(--circle-filled);
-  background: var(--circle-filled);
-  color: var(--bg-color);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.date-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-}
-
 .dates-toggle {
   display: flex;
   align-items: center;

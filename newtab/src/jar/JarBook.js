@@ -110,6 +110,11 @@ export class JarBook {
   }
 
   // Scrambled so it can't be read at a glance. This is not encryption.
+  // Which slips are in and which were removed
+  mark() {
+    return [...this.notes.map(({ id }) => id), '|', ...this.removed].join();
+  }
+
   export() {
     const bytes = new TextEncoder().encode(JSON.stringify(this.notes)).map((byte) => byte ^ 0x5a);
     let binary = '';

@@ -1,6 +1,6 @@
 /**
  * drive.js
- * Reads and writes one backup file in Yearly's own hidden folder in the
+ * Reads and writes the backup files in Yearly's own hidden folder in the
  * user's Google Drive. It can't see any of their other files.
  */
 
@@ -10,7 +10,6 @@ const FILES = 'https://www.googleapis.com/drive/v3/files';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
 const ABOUT = 'https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)';
 const SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
-const NAME = 'memory-jar.json';
 
 // The sign-in ID for browsers without Chrome's own sign-in. It is public by design.
 const WEB_CLIENT = '501526163341-mcceb3oktul5a8og2ul3epqv6ose7r28.apps.googleusercontent.com';
@@ -103,10 +102,10 @@ export const signOut = async () => {
   if (!native()) storage.set({ driveSignIn: {} });
 };
 
-// { id, text } of the backup, or null if there is none yet
-export const readBackup = async () => {
+// { id, text } of a backup file, or null if there is none yet
+export const readBackup = async (name) => {
   const query = new URLSearchParams({
-    spaces: 'appDataFolder', q: `name='${NAME}'`, fields: 'files(id)', orderBy: 'modifiedTime desc'
+    spaces: 'appDataFolder', q: `name='${name}'`, fields: 'files(id)', orderBy: 'modifiedTime desc'
   });
   const { files } = await (await request(`${FILES}?${query}`)).json();
   if (!files.length) return null;
@@ -114,14 +113,14 @@ export const readBackup = async () => {
   return { id, text: await (await request(`${FILES}/${id}?alt=media`)).text() };
 };
 
-export const writeBackup = async (id, text) => {
+export const writeBackup = async (name, id, text) => {
   if (id) {
     await request(`${UPLOAD}/${id}?uploadType=media`, {
       method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: text
     });
     return;
   }
-  const metadata = { name: NAME, parents: ['appDataFolder'] };
+  const metadata = { name, parents: ['appDataFolder'] };
   const boundary = `yearly${Date.now()}`;
   const part = (content) => `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${content}\r\n`;
   await request(`${UPLOAD}?uploadType=multipart`, {

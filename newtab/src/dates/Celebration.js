@@ -45,7 +45,7 @@ export class Celebration {
   }
 
   today(year, dayOfYear) {
-    const events = this.dates.eventsFor(year).filter(({ day }) => day === dayOfYear);
+    const events = this.dates.eventsFor(year).filter(({ day, task }) => day === dayOfYear && !task);
     const names = events.map(({ name }) => name);
     let confetti = events.some((event) => this.dates.confettiFor(event));
 

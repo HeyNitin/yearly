@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="styles/dates.css">
   <link rel="stylesheet" href="styles/jar.css">
   <link rel="stylesheet" href="styles/notifications.css">
+  <link rel="stylesheet" href="styles/planner.css">
 </head>
 <body>
   <div id="app" class="fade-in">
@@ -233,18 +234,7 @@
               <!-- Dates Panel -->
               <div class="modal-panel" data-panel="dates">
                 <label class="dates-toggle master"><input id="confetti-on" type="checkbox"> Celebrations on festivals and special days</label>
-                <h3>Your dates</h3>
-                <form id="date-form">
-                  <input id="date-name" type="text" maxlength="40" placeholder="Birthday, deadline, festival…" aria-label="Name" required>
-                  <div class="date-row">
-                    <input id="date-value" type="date" aria-label="Date" required>
-                    <button type="submit">Add date</button>
-                  </div>
-                  <div class="date-options">
-                    <label class="dates-toggle"><input id="date-yearly" type="checkbox" checked> Every year</label>
-                    <label class="dates-toggle"><input id="date-confetti" type="checkbox" checked> Celebration on the day</label>
-                  </div>
-                </form>
+                <h3>Your special days</h3>
                 <ul id="my-dates" class="date-list"></ul>
                 <h3 id="festivals-heading">Festivals and holidays</h3>
                 <label class="dates-toggle"><input id="festivals-on" type="checkbox"> Show festivals and holidays</label>
@@ -295,6 +285,7 @@
                 <p id="jar-result" role="status"></p>
                 <div id="drive-backup" hidden>
                   <h3>Google Drive</h3>
+                  <p class="drive-note">Backs up your slips, tasks and special days.</p>
                   <p id="drive-status" role="status"></p>
                   <div class="jar-row">
                     <button id="drive-connect" type="button">Back up to Google Drive</button>
