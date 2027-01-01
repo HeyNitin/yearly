@@ -435,6 +435,15 @@ await scenario('repeating days: weekly, and monthly on the 31st', {
       return (await page.textContent('.day-list')).includes(name);
     };
     await page.click('#add-btn');
+    const hint = () => page.isVisible('.day-month-hint');
+    await page.selectOption('#day-repeat', 'monthly');
+    for (const [date, wanted] of [['2027-01-28', false], ['2027-01-29', true], ['2027-01-31', true]]) {
+      await page.fill('#day-date', date);
+      expect(await hint() === wanted, `month hint wrong on ${date}`);
+    }
+    expect((await page.textContent('.day-month-hint')).includes('31st'), 'hint names the wrong day');
+    await page.selectOption('#day-repeat', 'weekly');
+    expect(!await hint(), 'the hint stayed for weekly');
     expect(await has('2027-02-28', 'Rent'), 'short month missed');
     expect(await has('2027-03-31', 'Rent') && !await has('2027-03-28', 'Rent'), 'monthly drifted');
     expect(await has('2027-03-08', 'Standup') && !await has('2027-03-09', 'Standup'), 'weekly is wrong');

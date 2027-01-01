@@ -79,6 +79,7 @@ export class DayPopup {
               <option value="yearly">Every year</option>
             </select>
           </label>
+          <small class="day-month-hint" hidden></small>
         </div>
         <div class="day-options" data-for="task">
           <label>Remind me at <input id="day-time" type="time"></label>
@@ -116,10 +117,12 @@ export class DayPopup {
       this.show(format(date));
     }));
     this.form.addEventListener('change', (e) => {
+      this.monthHint();
       if (e.target.name !== 'day-kind') return;
       // A special day usually comes round every year, a task usually doesn't
       if (!this.editing) this.repeat.value = e.target.value === 'task' ? 'once' : 'yearly';
       this.options();
+      this.monthHint();
     });
     this.form.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -255,6 +258,15 @@ export class DayPopup {
     if (item) this.onAdd(item);
   }
 
+  // Not every month has a 29th, 30th or 31st, so say what happens then
+  monthHint() {
+    const date = this.editing ? this.move.value : this.date;
+    const day = Number(date.slice(8));
+    const hint = this.card.querySelector('.day-month-hint');
+    hint.hidden = this.repeat.value !== 'monthly' || !(day >= 29);
+    hint.textContent = `Months without a ${day}${day === 31 ? 'st' : 'th'} use their last day.`;
+  }
+
   eventsOn(date) {
     const year = Number(date.slice(0, 4));
     return this.dates.eventsFor(year).filter((event) => event.date === date);
@@ -273,6 +285,7 @@ export class DayPopup {
     this.list.replaceChildren(...events.map((event) => this.row(event)));
     if (!events.length) this.list.append(element('li', { className: 'empty', textContent: 'Nothing on this day yet.' }));
     this.renderComing();
+    this.monthHint();
   }
 
   row(event) {
