@@ -85,7 +85,7 @@ export class OnboardingModal {
       <h2>Meet the Memory Jar</h2>
       <p>When something good happens, write it on a slip and drop it in. Slips stay sealed and come back to you at the end of December.</p>
       <div class="jar-intro">${JAR_ICON}</div>
-      <p>Click the jar on your new tab to add one. You can back it up to your Google Drive from Settings. The bell beside it shows today's dates and reminders.</p>
+      <p>Click the jar on your new tab to add one.</p>
     `;
   }
 
@@ -148,34 +148,34 @@ export class OnboardingModal {
 
   getDatesStep() {
     return `
-      <h2>Mark Your Days</h2>
-      <p>See what's coming, not just what's gone:</p>
+      <h2>Plan Your Days</h2>
+      <p>Click any day, or the + button:</p>
       <div class="customize-features">
         <div class="feature-item">
           <div class="feature-icon">
-            <svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V9h14v11z"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
           </div>
           <div class="feature-text">
-            <strong>Your dates and festivals</strong>
-            <span>Add them in Settings, under Dates, with a celebration on the day if you like</span>
+            <strong>Tasks and special days</strong>
+            <span>Just once or repeating. Festivals are in Settings, under Dates</span>
           </div>
         </div>
         <div class="feature-item">
           <div class="feature-icon">
-            <svg viewBox="0 0 24 24"><path d="M12 5C7 5 2.7 8.1 1 12c1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
           </div>
           <div class="feature-text">
-            <strong>Hover any day</strong>
-            <span>In Grid and Circular Calendar, see how far away it is</span>
+            <strong>Reminders</strong>
+            <span>Give a task a time and the bell shows it then, or on your next new tab</span>
           </div>
         </div>
         <div class="feature-item">
           <div class="feature-icon">
-            <svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4a7.5 7.5 0 0 0-6.64 4.04A5.99 5.99 0 0 0 6 20h13a5 5 0 0 0 .35-9.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
           </div>
           <div class="feature-text">
-            <strong>Share your year</strong>
-            <span>Save today's view as an image</span>
+            <strong>Backup and restore</strong>
+            <span>Save a file, or turn on Google Drive in Settings</span>
           </div>
         </div>
       </div>

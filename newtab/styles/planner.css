@@ -1,0 +1,345 @@
+/* The + button and the card for one day */
+#add-btn {
+  position: fixed;
+  top: 20px;
+  right: 144px;
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 50%;
+  background: var(--bg-color);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+#day-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 955;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+#day-backdrop[hidden] {
+  display: none;
+}
+
+#day-popup {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 960;
+  box-sizing: border-box;
+  width: 420px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  padding: 20px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 16px;
+  background: var(--bg-color);
+  color: var(--text-primary);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  font-size: 14px;
+  text-align: left;
+}
+
+#day-popup [hidden] {
+  display: none !important;
+}
+
+#day-popup[hidden] {
+  display: none;
+}
+
+#day-popup button,
+#day-popup input {
+  font: inherit;
+  color: inherit;
+}
+
+#day-popup button {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+#day-popup input[type='text'],
+#day-popup input[type='date'],
+#day-popup input[type='time'],
+#day-popup select {
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 8px;
+  background: transparent;
+}
+
+:root[data-theme='neon'] #day-popup,
+:root[data-theme='sunset'] #day-popup,
+:root[data-theme='nature'] #day-popup,
+:root[data-theme='dark'] #day-popup {
+  color-scheme: dark;
+}
+
+#day-popup input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--mark-mine);
+}
+
+.day-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.day-head input {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600 !important;
+}
+
+#day-popup .day-step,
+#day-popup .day-close {
+  width: 28px;
+  height: 32px;
+  font-size: 20px;
+  color: var(--text-secondary);
+}
+
+.day-when {
+  margin: 6px 2px 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.day-list {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.day-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.18);
+}
+
+.day-list li:last-child {
+  border-bottom: none;
+}
+
+.day-list li.editing {
+  background: rgba(128, 128, 128, 0.14);
+}
+
+#day-popup .day-edit {
+  min-width: 24px;
+  color: var(--text-secondary);
+}
+
+.day-editing {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.day-editing label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#day-popup .day-cancel {
+  color: var(--text-secondary);
+}
+
+.day-list .empty {
+  color: var(--text-secondary);
+}
+
+.day-list small {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.day-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.done .day-name {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.day-mark {
+  width: 8px;
+  height: 8px;
+  margin: 0 4px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--mark-mine);
+}
+
+.day-mark.festival {
+  background: var(--mark-festival);
+}
+
+#day-popup .day-party[aria-pressed='false'] {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+
+#day-popup .day-remove {
+  min-width: 24px;
+  color: var(--text-secondary);
+}
+
+.day-kinds {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(128, 128, 128, 0.14);
+}
+
+.day-kinds label {
+  flex: 1;
+  text-align: center;
+  cursor: pointer;
+}
+
+.day-kinds input {
+  position: absolute;
+  opacity: 0;
+}
+
+.day-kinds span {
+  display: block;
+  padding: 5px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.day-kinds input:checked + span {
+  background: var(--bg-color);
+  font-weight: 600;
+}
+
+.day-kinds input:focus-visible + span {
+  outline: 2px solid var(--mark-mine);
+}
+
+.day-row {
+  display: flex;
+  gap: 8px;
+}
+
+.day-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+#day-popup .day-row button {
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--circle-filled);
+  color: var(--bg-color);
+  font-weight: 600;
+}
+
+.day-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.day-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.day-options small {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.day-coming h3 {
+  margin: 14px 2px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+#day-popup .day-coming button {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 5px 2px;
+  text-align: left;
+}
+
+.day-coming small {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* What can be clicked to open a day */
+#grid-container [data-period],
+#grid-container .circular-calendar-svg .day-spoke,
+#date-display {
+  cursor: pointer;
+}
+
+body.day-open .tooltip {
+  display: none;
+}
+
+/* Keep clear of the web demo's "Add to Chrome" */
+body:has(#install-link:not([hidden])) #add-btn { right: 310px; }
+
+@media (max-width: 600px) {
+  #add-btn,
+  body:has(#install-link:not([hidden])) #add-btn { top: 12px; right: 120px; }
+  #day-popup {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    transform: none;
+    width: 100%;
+    max-width: 100%;
+    max-height: 85vh;
+    border-radius: 16px 16px 0 0;
+  }
+}
+
+/* On a phone the demo's "Add to Chrome" moves left, out of the buttons' way */
+@media (max-width: 600px) {
+  #install-link { right: auto; left: 12px; }
+  body:has(#install-link:not([hidden])) #jar-btn { right: 12px; }
+}
+
+body:has(#settings-modal:not(.hidden)) #add-btn,
+body:has(#settings-modal:not(.hidden)) #day-popup,
+body:has(#settings-modal:not(.hidden)) #day-backdrop {
+  display: none;
+}

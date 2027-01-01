@@ -20,7 +20,7 @@ export class Store {
 
   async load() {
     return new Promise((resolve) => {
-      storage.get(['theme', 'precision', 'layout', 'monochromeMode', 'gridUnit', 'clockUnit', 'onboardingCompleted', 'newYearSeen', 'yearWord', 'yearWordHidden', 'myDates', 'removedFestivals', 'festivalsOn', 'celebratedOn', 'confettiOn', 'festivalConfetti', 'whatsNewSeen', 'popupShownOn'], (result) => {
+      storage.get(['theme', 'precision', 'layout', 'monochromeMode', 'gridUnit', 'clockUnit', 'onboardingCompleted', 'newYearSeen', 'yearWord', 'yearWordHidden', 'myDates', 'removedFestivals', 'festivalsOn', 'celebratedOn', 'confettiOn', 'festivalConfetti', 'whatsNewSeen', 'popupShownOn', 'removedDates', 'taskAsked'], (result) => {
         const settings = {
           theme: result.theme || this.defaults.theme,
           precision: result.precision || this.defaults.precision,
@@ -40,7 +40,9 @@ export class Store {
           confettiOn: result.confettiOn, // on until turned off
           festivalConfetti: result.festivalConfetti || {},
           whatsNewSeen: result.whatsNewSeen || null,
-          popupShownOn: result.popupShownOn || null
+          popupShownOn: result.popupShownOn || null,
+          removedDates: result.removedDates || [],
+          taskAsked: result.taskAsked || null
         };
         // Sync localStorage cache for instant theme loading on next visit
         localStorage.setItem('theme', settings.theme);
@@ -88,8 +90,8 @@ export class Store {
     storage.set({ yearWordHidden });
   }
 
-  setMyDates(myDates) {
-    storage.set({ myDates });
+  setTaskAsked(taskAsked) {
+    storage.set({ taskAsked });
   }
 
   setRemovedFestivals(removedFestivals) {

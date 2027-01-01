@@ -92,7 +92,7 @@ async function scenario(name, { date = '2026-12-28T10:00:00', settings, query = 
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
   await page.clock.install({ time: new Date(date) });
   if (settings) {
-    const seen = settings.onboardingCompleted && !unseen ? { whatsNewSeen: '1.3' } : {};
+    const seen = settings.onboardingCompleted && !unseen ? { whatsNewSeen: '1.4' } : {};
     const now = new Date(date);
     const day = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 0)) / 86400000);
     if (!popup) seen.popupShownOn = `${now.getFullYear()}-${day}`;
@@ -155,6 +155,16 @@ const openDates = async (page) => {
   await page.click('#settings-btn');
   await page.click('[data-tab="dates"]');
 };
+// The + button, then the card for one day
+const addFromCard = async (page, { name, date, kind = 'task', time }) => {
+  await page.click('#add-btn');
+  if (date) await page.fill('#day-date', date);
+  await page.click(`.day-kinds input[value="${kind}"] + span`);
+  await page.fill('#day-name', name);
+  if (time) await page.fill('#day-time', time);
+  await page.click('.day-row button');
+  await page.click('.day-close');
+};
 const expect = (condition, message) => {
   if (!condition) throw new Error(message);
 };
@@ -167,10 +177,8 @@ for (const layout of ['circular-calendar', 'grid']) {
     run: async (page) => {
       const festivals = await page.locator(marks).count();
       expect(festivals > 20, `only ${festivals} festival marks`);
+      await addFromCard(page, { name: 'Trip', date: '2027-07-08', kind: 'special' });
       await openDates(page);
-      await page.fill('#date-name', 'Trip');
-      await page.fill('#date-value', '2027-07-08');
-      await page.click('#date-form button[type="submit"]');
       expect(await page.locator(marks).count() === festivals + 1, 'own date was not marked');
       // Removing asks first, and Cancel keeps the date
       await page.click('[aria-label="Remove Holi"]');
@@ -254,7 +262,9 @@ await scenario('first run tour', {
       await page.click('.onboarding-btn.next');
       await page.waitForTimeout(400);
     }
-    expect((await page.textContent('.onboarding-step h2')) === 'Mark Your Days', 'dates slide missing');
+    expect((await page.textContent('.onboarding-step h2')) === 'Plan Your Days', 'planning slide missing');
+    const slide = await page.textContent('.onboarding-step');
+    expect(slide.includes('Reminders') && slide.includes('Backup and restore'), 'reminders or backup missing from the tour');
     expect(await page.locator('.progress-dot').count() === 6, 'wrong number of dots');
   }
 });
@@ -296,28 +306,203 @@ await scenario('notifications: past jar reminders are listed', {
     expect(text.includes('Memory Jar reminder') && text.includes('Mar 3'), text);
   }
 });
+// A day on each layout opens its card
+for (const [layout, target, title] of [
+  ['grid', '#days-68', '2027-03-09'],
+  ['clock', '[data-period="week"][data-index="12"]', '2027-03-19']
+]) {
+  await scenario(`day card from the ${layout} layout`, {
+    date: '2027-03-01T10:00:00',
+    settings: { onboardingCompleted: true, layout, newYearSeen: 2027 },
+    run: async (page) => {
+      await page.click(target, { force: true });
+      expect(await page.inputValue('#day-date') === title, await page.inputValue('#day-date'));
+      await page.click('[aria-label="Next day"]');
+      expect(await page.inputValue('#day-date') > title, 'the next day arrow did nothing');
+      await page.keyboard.press('Escape');
+      expect(await page.isHidden('#day-popup'), 'Escape did not close the card');
+    }
+  });
+}
+await scenario('day card from the circular calendar and the date', {
+  date: '2027-03-01T10:00:00',
+  settings: { onboardingCompleted: true, layout: 'circular-calendar', newYearSeen: 2027 },
+  run: async (page) => {
+    // The ring runs clockwise from the top, so 3 o'clock is early April
+    const box = await page.locator('.circular-calendar-svg').boundingBox();
+    const radius = (Math.min(box.width, box.height) * 285) / 800;
+    await page.mouse.click(box.x + box.width / 2 + radius, box.y + box.height / 2);
+    const clicked = await page.inputValue('#day-date');
+    expect(clicked.startsWith('2027-04'), clicked);
+    await page.click('.day-close');
+    await page.click('#current-date');
+    expect(await page.inputValue('#day-date') === '2027-03-01', 'the date did not open today');
+  }
+});
+await scenario('tasks: a timed one opens the bell at its time, and can be ticked', {
+  date: '2027-03-01T10:00:00',
+  popup: true,
+  settings: { onboardingCompleted: true, newYearSeen: 2027, jarReminders: { on: false, every: 'daily', slots: [], weekday: 0 } },
+  run: async (page) => {
+    await addFromCard(page, { name: 'Call home', time: '10:30' });
+    await page.clock.runFor(2000);
+    expect(await page.isHidden('#notify-panel'), 'it opened too early');
+    await page.clock.fastForward('31:00');
+    await page.clock.runFor(2000);
+    expect(await page.isVisible('#notify-panel'), 'it did not open at its time');
+    expect((await page.textContent('#notify-list')).includes('Call home'), 'the task is not listed');
+    await page.click('[aria-label="Done: Call home"]');
+    expect(await page.locator('#notify-list .done').count() === 1, 'ticking did not mark it done');
+  }
+});
+await scenario('tasks: a missed one shows on the next open, once', {
+  date: '2027-03-05T09:00:00',
+  popup: true,
+  settings: { onboardingCompleted: true, newYearSeen: 2027,
+    myDates: [{ id: 't', name: 'Pay rent', date: '2027-03-02', task: true, time: '18:00', done: false }] },
+  run: async (page) => {
+    expect(await page.isVisible('#notify-panel'), 'the missed task did not open the bell');
+    expect((await page.textContent('#notify-list')).includes('Still to do'), 'no Still to do heading');
+    await page.reload();
+    await page.clock.runFor(2000);
+    expect(await page.isHidden('#notify-panel'), 'it was announced twice');
+    expect(await page.locator('#confetti').count() === 0, 'a task must not celebrate');
+  }
+});
+
+await scenario('tasks and days can be edited', {
+  date: '2027-03-01T10:00:00',
+  settings: { onboardingCompleted: true, newYearSeen: 2027,
+    myDates: [{ id: 't', name: 'Pay rnet', date: '2027-03-01', task: true, time: '18:00', done: false }] },
+  run: async (page) => {
+    const saved = () => page.evaluate(() => new Promise((done) =>
+      window.chrome.storage.local.get(['myDates'], ({ myDates }) => done(myDates))));
+    await page.click('#add-btn');
+    await page.click('[aria-label="Edit Pay rnet"]');
+    expect(await page.inputValue('#day-time') === '18:00', 'the time was not filled in');
+    await page.fill('#day-name', 'Pay rent');
+    await page.fill('#day-move', '2027-03-04');
+    await page.click('.day-row button');
+    expect(await page.inputValue('#day-date') === '2027-03-04', 'the card did not follow the task');
+    let [item, extra] = await saved();
+    expect(!extra && item.name === 'Pay rent' && item.date === '2027-03-04' && item.time === '18:00', JSON.stringify(item));
+    // Turned into a special day, it keeps no time
+    await page.click('[aria-label="Edit Pay rent"]');
+    await page.click('.day-kinds input[value="special"] + span');
+    await page.selectOption('#day-repeat', 'yearly');
+    await page.click('.day-row button');
+    [item] = await saved();
+    expect(!item.task && !('time' in item) && item.yearly, JSON.stringify(item));
+    // Cancel changes nothing
+    await page.click('[aria-label="Edit Pay rent"]');
+    await page.fill('#day-name', 'Something else');
+    await page.click('.day-cancel');
+    expect((await saved())[0].name === 'Pay rent' && await page.inputValue('#day-name') === '', 'Cancel saved it');
+  }
+});
+
+await scenario('repeating tasks: ticked one day at a time, and reminded again', {
+  date: '2027-03-01T10:00:00',
+  popup: true,
+  settings: { onboardingCompleted: true, newYearSeen: 2027, jarReminders: { on: false, every: 'daily', slots: [], weekday: 0 } },
+  run: async (page) => {
+    await page.click('#add-btn');
+    await page.fill('#day-name', 'Stretch');
+    await page.selectOption('#day-repeat', 'daily');
+    await page.click('.day-row button');
+    await page.click('[aria-label="Done: Stretch"]');
+    await page.click('[aria-label="Next day"]');
+    expect(!await page.isChecked('[aria-label="Done: Stretch"]'), 'tomorrow was ticked too');
+    await page.click('[aria-label="Previous day"]');
+    expect(await page.isChecked('[aria-label="Done: Stretch"]'), 'today lost its tick');
+    await page.click('[aria-label="Previous day"]');
+    expect(await page.locator('[aria-label="Done: Stretch"]').count() === 0, 'it shows before it starts');
+    await page.click('#day-backdrop', { position: { x: 5, y: 5 } });
+    expect(await page.isHidden('#day-popup'), 'clicking outside did not close it');
+    await page.clock.fastForward('24:00:00');
+    await page.clock.runFor(2000);
+    expect(await page.isVisible('#notify-panel'), 'no reminder the next day');
+    expect(!await page.isChecked('#notify-list [aria-label="Done: Stretch"]'), 'the next day was already ticked');
+  }
+});
+await scenario('repeating days: weekly, and monthly on the 31st', {
+  date: '2027-03-01T10:00:00',
+  settings: { onboardingCompleted: true, newYearSeen: 2027, myDates: [
+    { id: 'm', name: 'Rent', date: '2027-01-31', repeat: 'monthly', confetti: false },
+    { id: 'w', name: 'Standup', date: '2027-03-01', repeat: 'weekly', task: true, time: '23:00' }
+  ] },
+  run: async (page) => {
+    const has = async (date, name) => {
+      await page.fill('#day-date', date);
+      return (await page.textContent('.day-list')).includes(name);
+    };
+    await page.click('#add-btn');
+    const hint = () => page.isVisible('.day-month-hint');
+    await page.selectOption('#day-repeat', 'monthly');
+    for (const [date, wanted] of [['2027-01-28', false], ['2027-01-29', true], ['2027-01-31', true]]) {
+      await page.fill('#day-date', date);
+      expect(await hint() === wanted, `month hint wrong on ${date}`);
+    }
+    expect((await page.textContent('.day-month-hint')).includes('31st'), 'hint names the wrong day');
+    await page.selectOption('#day-repeat', 'weekly');
+    expect(!await hint(), 'the hint stayed for weekly');
+    expect(await has('2027-02-28', 'Rent'), 'short month missed');
+    expect(await has('2027-03-31', 'Rent') && !await has('2027-03-28', 'Rent'), 'monthly drifted');
+    expect(await has('2027-03-08', 'Standup') && !await has('2027-03-09', 'Standup'), 'weekly is wrong');
+  }
+});
+
+await scenario('backup file: tasks and days come back, even after removal', {
+  date: '2027-03-01T10:00:00',
+  settings: { onboardingCompleted: true, newYearSeen: 2027,
+    myDates: [{ id: 't', name: 'Pay rent', date: '2027-03-01', task: true, time: '', done: false }] },
+  run: async (page) => {
+    await page.click('#settings-btn');
+    await page.click('[data-tab="backup"]');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click('#backup-export')]);
+    const file = readFileSync(await download.path());
+    await page.click('#close-modal-btn');
+    await page.click('#add-btn');
+    await page.click('[aria-label="Remove Pay rent"]');
+    await page.click('[aria-label="Yes, remove Pay rent"]');
+    await page.click('.day-close');
+    await page.click('#settings-btn');
+    for (const wanted of ['0 slips and 1 task or day added.', '0 slips and 0 tasks and days added.']) {
+      await page.setInputFiles('#backup-import-file', { name: 'b.json', mimeType: 'application/json', buffer: file });
+      await page.waitForFunction((text) => document.getElementById('backup-result').textContent === text, wanted);
+    }
+  }
+});
+
 // A pretend Drive holding one slip written on another computer
 const otherSlip = [{ id: 'other', day: '2027-03-01', text: 'from the laptop' }];
 const scramble = (notes, removed = []) => JSON.stringify({ app: 'yearly', memoryJar: 1, removed,
   slips: Buffer.from(Buffer.from(JSON.stringify(notes)).map((byte) => byte ^ 0x5a)).toString('base64') });
 const uploads = [];
+const dateUploads = [];
+const otherDates = JSON.stringify({ app: 'yearly', dates: 1, removed: ['gone'], items: [
+  { id: 'far', name: 'Laptop task', date: '2027-03-09', task: true, time: '', done: false, updated: 5 },
+  { id: 'gone', name: 'Removed elsewhere', date: '2027-03-09', task: true, time: '', updated: 1 }
+] });
 await scenario('drive backup: connect restores, a new slip is uploaded', {
   date: '2027-03-02T10:00:00',
   settings: { onboardingCompleted: true, newYearSeen: 2027, drive: true },
   run: async (page) => {
     await page.route('https://www.googleapis.com/**', (route) => {
       const request = route.request();
+      const address = decodeURIComponent(request.url());
       if (request.method() !== 'GET') {
-        uploads.push(request.postData());
+        (address.includes('/files/d?') ? dateUploads : uploads).push(request.postData());
         return route.fulfill({ json: { id: 'f' } });
       }
-      return route.request().url().includes('alt=media')
-        ? route.fulfill({ body: scramble(otherSlip) })
-        : route.fulfill({ json: { files: [{ id: 'f' }] } });
+      if (address.includes('alt=media')) {
+        return route.fulfill({ body: address.includes('/files/d?') ? otherDates : scramble(otherSlip) });
+      }
+      return route.fulfill({ json: { files: [{ id: address.includes('dates.json') ? 'd' : 'f' }] } });
     });
     await openDates(page);
-    await page.click('[data-tab="jar"]');
-    expect((await page.textContent('#jar-where')).includes('Back them up to Google Drive'), 'Settings does not offer Drive');
+    await page.click('[data-tab="backup"]');
+    expect(await page.isVisible('#drive-connect'), 'Settings does not offer Drive');
     await page.click('#drive-connect');
     await page.waitForFunction(() => document.getElementById('drive-status').textContent.startsWith('Backed up'));
     expect((await page.textContent('#jar-where')).includes('backed up to your Google Drive'), 'Settings still says this browser only');
@@ -333,6 +518,14 @@ await scenario('drive backup: connect restores, a new slip is uploaded', {
     const file = JSON.parse(uploads.at(-1));
     const notes = JSON.parse(Buffer.from(Buffer.from(file.slips, 'base64').map((byte) => byte ^ 0x5a)).toString());
     expect(notes.length === 2, `uploaded ${notes.length} slips`);
+    const dates = JSON.parse(dateUploads.at(-1));
+    expect(dates.items.map(({ name }) => name).join() === 'Laptop task', `dates: ${dateUploads.at(-1)}`);
+    // A task added here goes up too
+    const before = dateUploads.length;
+    await page.click('#jar-close');
+    await addFromCard(page, { name: 'Written here' });
+    for (let i = 0; i < 20 && dateUploads.length === before; i++) await page.clock.runFor(500);
+    expect(dateUploads.at(-1).includes('Written here'), 'new task was not uploaded');
   }
 });
 await scenario('drive backup: without Chrome sign-in it uses the Google window and renews unseen', {
@@ -345,7 +538,7 @@ await scenario('drive backup: without Chrome sign-in it uses the Google window a
       return route.fulfill({ json: { files: [] } });
     });
     await openDates(page);
-    await page.click('[data-tab="jar"]');
+    await page.click('[data-tab="backup"]');
     await page.click('#drive-connect');
     await page.waitForFunction(() => document.getElementById('drive-status').textContent.startsWith('Backed up'));
     let signIns = await page.evaluate(() => window.signIns);
@@ -370,7 +563,7 @@ await scenario('drive backup: hidden without a sign-in id', {
   settings: { onboardingCompleted: true },
   run: async (page) => {
     await openDates(page);
-    await page.click('[data-tab="jar"]');
+    await page.click('[data-tab="backup"]');
     expect(await page.locator('#drive-backup').isHidden(), 'Drive offered where it cannot work');
   }
 });
@@ -381,7 +574,7 @@ await scenario('jar page says where slips live', {
     await page.click('#jar-btn');
     expect((await page.textContent('.jar-backup-note')).includes('Export a backup'), 'backup line missing');
     await page.click('#jar-backup-link');
-    expect(await page.locator('#jar-export').isVisible(), 'Export not reachable from the jar page');
+    expect(await page.locator('#backup-export').isVisible(), 'Export not reachable from the jar page');
     expect(await page.locator('#jar-screen').isHidden(), 'jar page stayed over Settings');
   }
 });
@@ -465,17 +658,18 @@ await scenario('memory jar: write, seal, undo', {
     await page.click('#jar-close');
     expect(!(await page.textContent('body')).includes('Saw a peacock'), 'a sealed slip is on the page');
     await page.click('#settings-btn');
-    await page.click('[data-tab="jar"]');
-    const [download] = await Promise.all([page.waitForEvent('download'), page.click('#jar-export')]);
+    await page.click('[data-tab="backup"]');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click('#backup-export')]);
     const backup = readFileSync(await download.path(), 'utf8');
     expect(!backup.includes('peacock'), 'backup is readable at a glance');
+    await page.click('[data-tab="jar"]');
     await page.click('#jar-clear');
     await page.click('#jar-clear-yes');
     expect((await page.textContent('#jar-total')).startsWith('0 '), 'delete all did not');
-    await page.setInputFiles('#jar-import-file', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(backup) });
-    await page.waitForFunction(() => document.getElementById('jar-result').textContent === '1 slip added.');
-    await page.setInputFiles('#jar-import-file', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('nope') });
-    await page.waitForFunction(() => document.getElementById('jar-result').textContent.includes('could not be read'));
+    await page.setInputFiles('#backup-import-file', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(backup) });
+    await page.waitForFunction(() => document.getElementById('backup-result').textContent === '1 slip and 0 tasks and days added.');
+    await page.setInputFiles('#backup-import-file', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('nope') });
+    await page.waitForFunction(() => document.getElementById('backup-result').textContent.includes('could not be read'));
   }
 });
 await scenario('memory jar: written in late 2026, kept for 2027', {

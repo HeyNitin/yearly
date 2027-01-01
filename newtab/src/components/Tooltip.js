@@ -8,6 +8,24 @@
 import { describePeriod } from '../utils/periodUtils.js';
 import { getDateInfo } from '../utils/dateUtils.js';
 
+// The circular calendar's day under the pointer
+export const spokeAt = (event, svg) => {
+  const matrix = svg.getScreenCTM();
+  if (!matrix) return null;
+
+  const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+  const x = point.x - 400;
+  const y = point.y - 400;
+  const radius = Math.hypot(x, y);
+
+  // Spokes run from radius 230 to 340, day numbers sit just outside
+  if (radius < 212 || radius > 375) return null;
+  const { totalDays } = getDateInfo();
+  const turn = (Math.atan2(y, x) / (2 * Math.PI) + 0.25 + 1) % 1; // 0 at the top
+  const day = (Math.round(turn * totalDays) % totalDays) + 1;
+  return svg.querySelector(`.day-spoke[data-day="${day}"]`);
+};
+
 export class Tooltip {
   constructor(containerId, dates) {
     this.dates = dates;
@@ -47,23 +65,7 @@ export class Tooltip {
   }
 
   findSpoke(event, svg) {
-    const matrix = svg.getScreenCTM();
-    if (!matrix) return null;
-
-    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
-    const x = point.x - 400;
-    const y = point.y - 400;
-    const radius = Math.hypot(x, y);
-    let spoke = null;
-
-    // Spokes run from radius 230 to 340, day numbers sit just outside
-    if (radius >= 212 && radius <= 375) {
-      const { totalDays } = getDateInfo();
-      const turn = (Math.atan2(y, x) / (2 * Math.PI) + 0.25 + 1) % 1; // 0 at the top
-      const day = (Math.round(turn * totalDays) % totalDays) + 1;
-      spoke = svg.querySelector(`.day-spoke[data-day="${day}"]`);
-    }
-
+    const spoke = spokeAt(event, svg);
     this.highlight(spoke);
     return spoke;
   }

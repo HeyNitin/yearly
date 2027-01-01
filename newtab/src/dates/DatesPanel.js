@@ -1,6 +1,7 @@
 /**
  * DatesPanel.js
- * The Dates tab in Settings: add your own, remove any, bring festivals back.
+ * The Dates tab in Settings: remove any, bring festivals back. New ones are
+ * added from the day itself (DayPopup.js).
  */
 
 import { throwConfetti } from './confetti.js';
@@ -10,11 +11,6 @@ export class DatesPanel {
   constructor(dates) {
     this.dates = dates;
     this.confirming = null; // the date waiting for "Remove?" to be answered
-    this.form = document.getElementById('date-form');
-    this.name = document.getElementById('date-name');
-    this.date = document.getElementById('date-value');
-    this.yearly = document.getElementById('date-yearly');
-    this.confetti = document.getElementById('date-confetti');
     this.festivalsToggle = document.getElementById('festivals-on');
     this.confettiToggle = document.getElementById('confetti-on');
     this.mineList = document.getElementById('my-dates');
@@ -22,13 +18,6 @@ export class DatesPanel {
     this.restore = document.getElementById('festivals-restore');
     this.heading = document.getElementById('festivals-heading');
 
-    this.form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const name = this.name.value.trim();
-      if (!name || !this.date.value) return;
-      this.dates.add({ name, date: this.date.value, yearly: this.yearly.checked, confetti: this.confetti?.checked ?? true });
-      this.form.reset();
-    });
     this.festivalsToggle.addEventListener('change',
       () => this.dates.setFestivalsOn(this.festivalsToggle.checked));
     // Optional: a cached older page may not have this switch
@@ -47,17 +36,17 @@ export class DatesPanel {
 
     this.festivalsToggle.checked = this.dates.festivalsOn;
     if (this.confettiToggle) this.confettiToggle.checked = this.dates.confettiOn;
-    // The per-date choice means nothing while all confetti is off
-    if (this.confetti) this.confetti.disabled = !this.dates.confettiOn;
     this.heading.textContent = `Festivals and holidays ${year}`;
     this.restore.hidden = !this.dates.festivalsOn || this.dates.removed.length === 0;
     this.restore.textContent = `Restore removed (${this.dates.removed.length})`;
 
-    // Your list shows every date you added, whatever its year
+    // Your list shows every special day you added, whatever its year. Tasks
+    // stay with their day.
     const mine = this.dates.mine
+      .filter(({ task }) => !task)
       .map((event) => ({ ...event, kind: 'mine' }))
       .sort((a, b) => a.date.slice(5).localeCompare(b.date.slice(5)));
-    this.fill(this.mineList, mine, 'Nothing added yet.');
+    this.fill(this.mineList, mine, 'Nothing yet. Click a day, or the + button, to add one.');
     this.fill(this.festivalList, events.filter(({ kind }) => kind === 'festival'),
       this.dates.festivalsOn ? 'All removed.' : 'Turned off.');
   }
@@ -109,7 +98,8 @@ export class DatesPanel {
   fill(list, events, emptyText) {
     list.replaceChildren(...events.map((event) => {
       const [year, month, day] = event.date.split('-').map(Number);
-      const when = new Date(year, month - 1, day).toLocaleDateString('en-US', {
+      const often = { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly' }[event.repeat];
+      const when = often || new Date(year, month - 1, day).toLocaleDateString('en-US', {
         month: 'short',
         day: 'numeric',
         ...(event.kind === 'mine' && !event.yearly ? { year: 'numeric' } : {})

@@ -11,6 +11,20 @@ served as a web demo by GitHub Pages.
 - Extras are started through `optional()` in `main.js`, so one that fails
   cannot blank the page.
 
+## Before every release
+
+Recheck everything against the code, not from memory, and report each line to
+Nitin as updated or not needed. Do this again if features change after the check.
+
+- New user: install fresh and click through every first-run tour step and any
+  popup. No step may mention a screen or button that is gone.
+- Existing user: upgrade with saved data from the last released version. Check
+  the What's new popup, and that notes, tasks, dates and settings survive.
+- Copy: home page, privacy page, README, manifest description, store
+  description, permission reasons and data-use answers.
+- Pictures and video: store screenshots, promo tiles, launch video and Short.
+- Edge listing: the same copy and screenshots.
+
 ## After publishing the demo
 
 GitHub Pages lets browsers keep old files for 10 minutes. Test a normal reload

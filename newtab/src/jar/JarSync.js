@@ -1,8 +1,8 @@
 /**
  * JarSync.js
- * Optional backup to Google Drive. Off until connected. Then it syncs after a
- * slip is added or removed, and once a day, which also brings in slips
- * written on another computer.
+ * Optional backup to Google Drive. Off until connected. Then it syncs the jar
+ * and your dates after a change to either, and once a day, which also brings
+ * in what was written on another computer.
  */
 
 import { storage } from '../core/storage.js';
@@ -11,8 +11,9 @@ import { signIn, signOut, readBackup, writeBackup } from './drive.js';
 const DAY_MS = 20 * 3600000;
 
 export class JarSync {
-  constructor(book) {
-    this.book = book;
+  constructor(jar, dates = null) {
+    // One file each. Every book has mark, merge, export and onChange.
+    this.books = [['memory-jar.json', jar], ['dates.json', dates]].filter(([, book]) => book);
     this.state = { on: false, at: 0, mark: '', failed: false };
     this.running = false;
     this.listeners = [];
@@ -25,14 +26,14 @@ export class JarSync {
   async start() {
     this.state = await new Promise((resolve) =>
       storage.get(['jarSync'], ({ jarSync }) => resolve({ ...this.state, ...jarSync })));
-    this.book.onChange(() => this.syncIfNeeded());
+    this.books.forEach(([, book]) => book.onChange(() => this.syncIfNeeded()));
     this.changed();
     this.syncIfNeeded();
   }
 
-  // Which slips are in and which were removed
+  // Changes whenever a slip or a date does
   mark() {
-    return [...this.book.notes.map(({ id }) => id), '|', ...this.book.removed].join();
+    return this.books.map(([, book]) => book.mark()).join(';');
   }
 
   syncIfNeeded() {
@@ -60,10 +61,16 @@ export class JarSync {
     if (this.running || !this.state.on) return;
     this.running = true;
     try {
-      const backup = await readBackup();
-      if (backup) await this.book.merge(backup.text);
+      const backups = [];
+      for (const [name, book] of this.books) {
+        const backup = await readBackup(name);
+        if (backup) await book.merge(backup.text);
+        backups.push(backup);
+      }
       const mark = this.mark();
-      await writeBackup(backup?.id, this.book.export());
+      for (const [index, [name, book]] of this.books.entries()) {
+        await writeBackup(name, backups[index]?.id, book.export());
+      }
       this.save({ at: Date.now(), mark, failed: false });
     } catch (error) {
       console.warn('Yearly: backup to Drive failed', error);
@@ -71,7 +78,7 @@ export class JarSync {
     } finally {
       this.running = false;
     }
-    // A slip added while this was running goes in the next one
+    // Anything added while this was running goes in the next one
     if (!this.state.failed && this.state.mark !== this.mark()) await this.sync();
   }
 

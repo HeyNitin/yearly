@@ -166,7 +166,8 @@ export class JarScreen {
   openBackup() {
     this.close();
     document.getElementById('settings-btn').click();
-    document.querySelector('.sidebar-tab[data-tab="jar"]').click();
+    (document.querySelector('.sidebar-tab[data-tab="backup"]') ||
+      document.querySelector('.sidebar-tab[data-tab="jar"]')).click();
   }
 
   open() {
