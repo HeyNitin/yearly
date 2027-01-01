@@ -38,7 +38,7 @@ export class WhatsNew {
               </div>
               <div class="feature-text">
                 <strong>Tasks and special days</strong>
-                <span>Click any day, or the + button, to add one</span>
+                <span>Click any day, or the + button, to add one, just once or repeating</span>
               </div>
             </div>
             <div class="feature-item">

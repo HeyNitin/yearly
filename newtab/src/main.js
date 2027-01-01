@@ -15,7 +15,7 @@ import { Notifications } from './components/Notifications.js';
 import { Tooltip } from './components/Tooltip.js';
 import { NewYear } from './components/NewYear.js';
 import { ShareCard } from './components/ShareCard.js';
-import { DateBook } from './dates/DateBook.js';
+import { DateBook, latestDue } from './dates/DateBook.js';
 import { DateMarks } from './dates/DateMarks.js';
 import { DatesPanel } from './dates/DatesPanel.js';
 import { DayPopup } from './dates/DayPopup.js';
@@ -27,7 +27,6 @@ import { driveAvailable } from './jar/drive.js';
 import { JarSettings } from './jar/JarSettings.js';
 import { isExtension } from './core/storage.js';
 import { getDateInfo } from './utils/dateUtils.js';
-import { format } from './jar/reminders.js';
 
 // Extras such as the tooltip must never stop the year from showing. A failure
 // is logged and that one feature is left out.
@@ -81,11 +80,8 @@ class App {
     // A task already due is not announced back to the person who just added it
     optional(() => new DayPopup('grid-container', this.dates, {
       onAdd: (item) => {
-        const now = new Date();
-        const today = format(now);
-        const due = item.task && (item.date < today ||
-          (item.date === today && (item.time || '') <= now.toTimeString().slice(0, 5)));
-        if (due) this.notifications?.seen([item]);
+        const due = latestDue(item);
+        if (due) this.notifications?.seen([due]);
       }
     }));
     optional(() => this.celebration.init(settings));

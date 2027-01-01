@@ -387,6 +387,7 @@ await scenario('tasks and days can be edited', {
     // Turned into a special day, it keeps no time
     await page.click('[aria-label="Edit Pay rent"]');
     await page.click('.day-kinds input[value="special"] + span');
+    await page.selectOption('#day-repeat', 'yearly');
     await page.click('.day-row button');
     [item] = await saved();
     expect(!item.task && !('time' in item) && item.yearly, JSON.stringify(item));
@@ -395,6 +396,48 @@ await scenario('tasks and days can be edited', {
     await page.fill('#day-name', 'Something else');
     await page.click('.day-cancel');
     expect((await saved())[0].name === 'Pay rent' && await page.inputValue('#day-name') === '', 'Cancel saved it');
+  }
+});
+
+await scenario('repeating tasks: ticked one day at a time, and reminded again', {
+  date: '2027-03-01T10:00:00',
+  popup: true,
+  settings: { onboardingCompleted: true, newYearSeen: 2027, jarReminders: { on: false, every: 'daily', slots: [], weekday: 0 } },
+  run: async (page) => {
+    await page.click('#add-btn');
+    await page.fill('#day-name', 'Stretch');
+    await page.selectOption('#day-repeat', 'daily');
+    await page.click('.day-row button');
+    await page.click('[aria-label="Done: Stretch"]');
+    await page.click('[aria-label="Next day"]');
+    expect(!await page.isChecked('[aria-label="Done: Stretch"]'), 'tomorrow was ticked too');
+    await page.click('[aria-label="Previous day"]');
+    expect(await page.isChecked('[aria-label="Done: Stretch"]'), 'today lost its tick');
+    await page.click('[aria-label="Previous day"]');
+    expect(await page.locator('[aria-label="Done: Stretch"]').count() === 0, 'it shows before it starts');
+    await page.click('#day-backdrop', { position: { x: 5, y: 5 } });
+    expect(await page.isHidden('#day-popup'), 'clicking outside did not close it');
+    await page.clock.fastForward('24:00:00');
+    await page.clock.runFor(2000);
+    expect(await page.isVisible('#notify-panel'), 'no reminder the next day');
+    expect(!await page.isChecked('#notify-list [aria-label="Done: Stretch"]'), 'the next day was already ticked');
+  }
+});
+await scenario('repeating days: weekly, and monthly on the 31st', {
+  date: '2027-03-01T10:00:00',
+  settings: { onboardingCompleted: true, newYearSeen: 2027, myDates: [
+    { id: 'm', name: 'Rent', date: '2027-01-31', repeat: 'monthly', confetti: false },
+    { id: 'w', name: 'Standup', date: '2027-03-01', repeat: 'weekly', task: true, time: '23:00' }
+  ] },
+  run: async (page) => {
+    const has = async (date, name) => {
+      await page.fill('#day-date', date);
+      return (await page.textContent('.day-list')).includes(name);
+    };
+    await page.click('#add-btn');
+    expect(await has('2027-02-28', 'Rent'), 'short month missed');
+    expect(await has('2027-03-31', 'Rent') && !await has('2027-03-28', 'Rent'), 'monthly drifted');
+    expect(await has('2027-03-08', 'Standup') && !await has('2027-03-09', 'Standup'), 'weekly is wrong');
   }
 });
 

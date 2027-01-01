@@ -67,15 +67,8 @@ export class Notifications {
     else this.button.classList.add('unread');
   }
 
-  // Unfinished tasks whose time has come, oldest first
   due() {
-    const now = new Date();
-    const today = format(now);
-    const time = now.toTimeString().slice(0, 5);
-    return this.dates.mine
-      .filter((item) => item.task && !item.done &&
-        (item.date < today || (item.date === today && (item.time || '') <= time)))
-      .sort((a, b) => `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`));
+    return this.dates.dueTasks();
   }
 
   // Marks tasks as announced, so each opens the panel only once
@@ -188,7 +181,7 @@ export class Notifications {
     box.type = 'checkbox';
     box.checked = Boolean(task.done);
     box.setAttribute('aria-label', `Done: ${task.name}`);
-    box.addEventListener('change', () => this.dates.setDone(task.id, box.checked));
+    box.addEventListener('change', () => this.dates.setDone(task.id, box.checked, task.date));
     item.prepend(box);
   }
 

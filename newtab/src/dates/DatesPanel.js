@@ -98,7 +98,8 @@ export class DatesPanel {
   fill(list, events, emptyText) {
     list.replaceChildren(...events.map((event) => {
       const [year, month, day] = event.date.split('-').map(Number);
-      const when = new Date(year, month - 1, day).toLocaleDateString('en-US', {
+      const often = { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly' }[event.repeat];
+      const when = often || new Date(year, month - 1, day).toLocaleDateString('en-US', {
         month: 'short',
         day: 'numeric',
         ...(event.kind === 'mine' && !event.yearly ? { year: 'numeric' } : {})

@@ -7,12 +7,16 @@
 import { getFestivals, QUIET } from './festivals.js';
 import { getRegion } from '../utils/dateUtils.js';
 import { storage } from '../core/storage.js';
+import { format } from '../jar/reminders.js';
+
+export const REPEATS = ['once', 'daily', 'weekly', 'monthly', 'yearly'];
+const DONE_KEPT = 400;
 
 export class DateBook {
   constructor(store) {
     this.store = store;
-    // { id, name, date: 'YYYY-MM-DD', updated } and either
-    // yearly, confetti (a special day) or task, time: 'HH:MM' or '', done
+    // { id, name, date: 'YYYY-MM-DD', repeat, updated } and either
+    // confetti (a special day) or task, time: 'HH:MM' or '', done, doneOn
     this.mine = [];
     this.gone = []; // ids of your removed entries, so a backup can't bring them back
     this.removed = []; // festival ids
@@ -78,9 +82,9 @@ export class DateBook {
       ? getFestivals(year).filter(({ id }) => !this.removed.includes(id))
       : [];
 
-    const mine = this.mine
-      .filter(({ date, yearly }) => yearly || date.startsWith(`${year}-`))
-      .map((event) => ({ ...event, date: `${year}${event.date.slice(4)}`, kind: 'mine' }));
+    // One entry for each day a repeating one falls on
+    const mine = this.mine.flatMap((item) => datesIn(item, year).map((date) =>
+      ({ ...item, date, start: item.date, repeat: repeatOf(item), done: isDone(item, date), kind: 'mine' })));
 
     return [...mine, ...festivals]
       .map((event) => ({ ...event, day: dayNumber(event.date) }))
@@ -99,7 +103,7 @@ export class DateBook {
   edit(id, fields) {
     const old = this.mine.find((item) => item.id === id);
     if (!old) return null;
-    const item = build(id, { ...fields, done: old.done });
+    const item = build(id, { ...fields, done: old.done, doneOn: old.doneOn });
     this.change((items) => items.map((other) => (other.id === id ? item : other)));
     return item;
   }
@@ -113,8 +117,19 @@ export class DateBook {
     }
   }
 
-  setDone(id, done) {
-    return this.update(id, { done });
+  // A repeating task is ticked one day at a time
+  setDone(id, done, date) {
+    const item = this.mine.find((other) => other.id === id);
+    if (!item) return null;
+    if (repeatOf(item) === 'once') return this.update(id, { done });
+    const others = (item.doneOn || []).filter((day) => day !== date);
+    return this.update(id, { doneOn: (done ? [...others, date] : others).slice(-DONE_KEPT) });
+  }
+
+  // Unfinished tasks whose time has come, oldest first
+  dueTasks(now = new Date()) {
+    return this.mine.map((item) => latestDue(item, now)).filter((task) => task && !task.done)
+      .sort((a, b) => `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`));
   }
 
   confettiFor(event) {
@@ -182,11 +197,60 @@ export class DateBook {
   }
 }
 
-// A task and a special day keep different things
-const build = (id, { name, date, task = false, time = '', done = false, yearly = false, confetti = false }) =>
-  (task
-    ? { id, name, date, task, time, done: Boolean(done), updated: Date.now() }
-    : { id, name, date, yearly, confetti, updated: Date.now() });
+// A task and a special day keep different things. `yearly` is still saved for
+// copies of Yearly that don't know about `repeat`.
+const build = (id, { name, date, task = false, time = '', done = false, doneOn = [], repeat = 'once', confetti = false }) => {
+  const shared = { id, name, date, repeat, yearly: repeat === 'yearly', updated: Date.now() };
+  return task
+    ? { ...shared, task, time, done: Boolean(done), doneOn }
+    : { ...shared, confetti };
+};
+
+export const repeatOf = ({ repeat, yearly }) =>
+  (REPEATS.includes(repeat) ? repeat : yearly ? 'yearly' : 'once');
+
+const isDone = (item, date) =>
+  (repeatOf(item) === 'once' ? Boolean(item.done) : Boolean(item.doneOn?.includes(date)));
+
+const pad = (n) => String(n).padStart(2, '0');
+
+// The days in a year that an entry falls on. A yearly one shows in every year;
+// the others start on their own date. Monthly on the 31st uses a month's last day.
+export const datesIn = (item, year) => {
+  const repeat = repeatOf(item);
+  if (repeat === 'yearly') return [`${year}${item.date.slice(4)}`];
+  if (repeat === 'once') return item.date.startsWith(`${year}-`) ? [item.date] : [];
+
+  const [startYear, startMonth, startDay] = item.date.split('-').map(Number);
+  const start = new Date(startYear, startMonth - 1, startDay, 12);
+  const found = [];
+  if (repeat === 'monthly') {
+    for (let month = 0; month < 12; month++) {
+      const day = Math.min(startDay, new Date(year, month + 1, 0).getDate());
+      found.push(new Date(year, month, day, 12));
+    }
+  } else {
+    for (let day = new Date(year, 0, 1, 12); day.getFullYear() === year; day.setDate(day.getDate() + 1)) {
+      if (repeat === 'daily' || day.getDay() === start.getDay()) found.push(new Date(day));
+    }
+  }
+  return found.filter((day) => day >= start)
+    .map((day) => `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`);
+};
+
+// The latest day a task fell on, if its time has come. Earlier misses of a
+// repeating task are not piled up.
+export const latestDue = (item, now = new Date()) => {
+  if (!item.task) return null;
+  const today = format(now);
+  const year = now.getFullYear();
+  const date = repeatOf(item) === 'once'
+    ? (item.date <= today ? item.date : null)
+    : [...datesIn(item, year - 1), ...datesIn(item, year)]
+      .filter((day) => day >= item.date && day <= today).sort().at(-1);
+  if (!date || (date === today && (item.time || '') > now.toTimeString().slice(0, 5))) return null;
+  return { ...item, date, done: isDone(item, date) };
+};
 
 // null for dates that don't exist that year (29 February)
 const dayNumber = (date) => {
