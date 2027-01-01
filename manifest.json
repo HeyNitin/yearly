@@ -3,7 +3,7 @@
   "name": "Yearly: Year Progress New Tab & Memory Jar",
   "short_name": "Yearly",
   "version": "1.4.0",
-  "description": "Watch 2027 fill up on every new tab. Seal notes in a Memory Jar for next New Year. Free, private, no account.",
+  "description": "Watch 2027 fill up on every new tab. Add tasks and reminders to any day, and fill a Memory Jar. Free, private, no account.",
   "permissions": [
     "storage",
     "identity"
