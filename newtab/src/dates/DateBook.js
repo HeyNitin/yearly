@@ -178,15 +178,33 @@ export class DateBook {
     return JSON.stringify({ app: 'yearly', dates: 1, items: this.mine, removed: this.gone });
   }
 
+  // Restores from an exported file, and says how many entries came back. One
+  // removed since gets a new id, or the next sync would remove it again.
+  async import(text) {
+    const { incoming } = read(text);
+    let added = 0;
+    await this.change((items, gone) => {
+      const have = new Set(items.map(({ id }) => id));
+      const fresh = [];
+      incoming.forEach((item) => {
+        let { id } = item;
+        while (gone.has(id)) id = `${id}-r`;
+        if (have.has(id)) return;
+        have.add(id);
+        fresh.push({ ...item, id });
+      });
+      added = fresh.length;
+      return [...items, ...fresh];
+    });
+    return added;
+  }
+
   // Joins the Drive backup with this list. The later edit of an entry wins, and
   // one removed on either side stays removed.
   async merge(text) {
-    const file = JSON.parse(text);
-    if (file.app !== 'yearly' || file.dates !== 1 || !Array.isArray(file.items)) throw new Error('Not a dates file');
-    const incoming = file.items.filter((item) => typeof item?.id === 'string' &&
-      typeof item.name === 'string' && /^\d{4}-\d\d-\d\d$/.test(item.date));
+    const { incoming, removed } = read(text);
     await this.change((items, gone) => {
-      (Array.isArray(file.removed) ? file.removed : []).forEach((id) => gone.add(id));
+      removed.forEach((id) => gone.add(id));
       const all = new Map(items.map((item) => [item.id, item]));
       incoming.forEach((item) => {
         const mine = all.get(item.id);
@@ -196,6 +214,17 @@ export class DateBook {
     });
   }
 }
+
+// The entries and removed ids in an exported or Drive file
+const read = (text) => {
+  const file = JSON.parse(text);
+  if (file.app !== 'yearly' || file.dates !== 1 || !Array.isArray(file.items)) throw new Error('Not a dates file');
+  return {
+    incoming: file.items.filter((item) => typeof item?.id === 'string' &&
+      typeof item.name === 'string' && /^\d{4}-\d\d-\d\d$/.test(item.date)),
+    removed: Array.isArray(file.removed) ? file.removed : []
+  };
+};
 
 // A task and a special day keep different things. `yearly` is still saved for
 // copies of Yearly that don't know about `repeat`.

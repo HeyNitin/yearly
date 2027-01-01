@@ -18,6 +18,7 @@ import { ShareCard } from './components/ShareCard.js';
 import { DateBook, latestDue } from './dates/DateBook.js';
 import { DateMarks } from './dates/DateMarks.js';
 import { DatesPanel } from './dates/DatesPanel.js';
+import { BackupSettings } from './dates/BackupSettings.js';
 import { DayPopup } from './dates/DayPopup.js';
 import { Celebration } from './dates/Celebration.js';
 import { JarBook } from './jar/JarBook.js';
@@ -94,7 +95,8 @@ class App {
       const screen = new JarScreen(jar);
       // Backup is an extra: without it the jar works as before
       const sync = driveAvailable() ? optional(() => new JarSync(jar, this.dates)) : null;
-      new JarSettings(jar, sync);
+      new JarSettings(jar);
+      optional(() => new BackupSettings(jar, this.dates, sync));
       this.jarLoading = true;
       jar.load().then(() => {
         this.jar = screen;

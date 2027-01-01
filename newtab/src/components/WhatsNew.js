@@ -56,7 +56,7 @@ export class WhatsNew {
               </div>
               <div class="feature-text">
                 <strong>Backed up with your jar</strong>
-                <span>If Google Drive backup is on, your tasks and days go there too</span>
+                <span>Find Backup & restore in Settings. With Google Drive on, tasks and days sync too</span>
               </div>
             </div>
           </div>

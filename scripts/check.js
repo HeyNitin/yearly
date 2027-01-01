@@ -450,6 +450,28 @@ await scenario('repeating days: weekly, and monthly on the 31st', {
   }
 });
 
+await scenario('backup file: tasks and days come back, even after removal', {
+  date: '2027-03-01T10:00:00',
+  settings: { onboardingCompleted: true, newYearSeen: 2027,
+    myDates: [{ id: 't', name: 'Pay rent', date: '2027-03-01', task: true, time: '', done: false }] },
+  run: async (page) => {
+    await page.click('#settings-btn');
+    await page.click('[data-tab="backup"]');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click('#backup-export')]);
+    const file = readFileSync(await download.path());
+    await page.click('#close-modal-btn');
+    await page.click('#add-btn');
+    await page.click('[aria-label="Remove Pay rent"]');
+    await page.click('[aria-label="Yes, remove Pay rent"]');
+    await page.click('.day-close');
+    await page.click('#settings-btn');
+    for (const wanted of ['0 slips and 1 task or day added.', '0 slips and 0 tasks and days added.']) {
+      await page.setInputFiles('#backup-import-file', { name: 'b.json', mimeType: 'application/json', buffer: file });
+      await page.waitForFunction((text) => document.getElementById('backup-result').textContent === text, wanted);
+    }
+  }
+});
+
 // A pretend Drive holding one slip written on another computer
 const otherSlip = [{ id: 'other', day: '2027-03-01', text: 'from the laptop' }];
 const scramble = (notes, removed = []) => JSON.stringify({ app: 'yearly', memoryJar: 1, removed,
@@ -477,8 +499,8 @@ await scenario('drive backup: connect restores, a new slip is uploaded', {
       return route.fulfill({ json: { files: [{ id: address.includes('dates.json') ? 'd' : 'f' }] } });
     });
     await openDates(page);
-    await page.click('[data-tab="jar"]');
-    expect((await page.textContent('#jar-where')).includes('Back them up to Google Drive'), 'Settings does not offer Drive');
+    await page.click('[data-tab="backup"]');
+    expect(await page.isVisible('#drive-connect'), 'Settings does not offer Drive');
     await page.click('#drive-connect');
     await page.waitForFunction(() => document.getElementById('drive-status').textContent.startsWith('Backed up'));
     expect((await page.textContent('#jar-where')).includes('backed up to your Google Drive'), 'Settings still says this browser only');
@@ -514,7 +536,7 @@ await scenario('drive backup: without Chrome sign-in it uses the Google window a
       return route.fulfill({ json: { files: [] } });
     });
     await openDates(page);
-    await page.click('[data-tab="jar"]');
+    await page.click('[data-tab="backup"]');
     await page.click('#drive-connect');
     await page.waitForFunction(() => document.getElementById('drive-status').textContent.startsWith('Backed up'));
     let signIns = await page.evaluate(() => window.signIns);
@@ -539,7 +561,7 @@ await scenario('drive backup: hidden without a sign-in id', {
   settings: { onboardingCompleted: true },
   run: async (page) => {
     await openDates(page);
-    await page.click('[data-tab="jar"]');
+    await page.click('[data-tab="backup"]');
     expect(await page.locator('#drive-backup').isHidden(), 'Drive offered where it cannot work');
   }
 });
@@ -550,7 +572,7 @@ await scenario('jar page says where slips live', {
     await page.click('#jar-btn');
     expect((await page.textContent('.jar-backup-note')).includes('Export a backup'), 'backup line missing');
     await page.click('#jar-backup-link');
-    expect(await page.locator('#jar-export').isVisible(), 'Export not reachable from the jar page');
+    expect(await page.locator('#backup-export').isVisible(), 'Export not reachable from the jar page');
     expect(await page.locator('#jar-screen').isHidden(), 'jar page stayed over Settings');
   }
 });
@@ -634,17 +656,18 @@ await scenario('memory jar: write, seal, undo', {
     await page.click('#jar-close');
     expect(!(await page.textContent('body')).includes('Saw a peacock'), 'a sealed slip is on the page');
     await page.click('#settings-btn');
-    await page.click('[data-tab="jar"]');
-    const [download] = await Promise.all([page.waitForEvent('download'), page.click('#jar-export')]);
+    await page.click('[data-tab="backup"]');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click('#backup-export')]);
     const backup = readFileSync(await download.path(), 'utf8');
     expect(!backup.includes('peacock'), 'backup is readable at a glance');
+    await page.click('[data-tab="jar"]');
     await page.click('#jar-clear');
     await page.click('#jar-clear-yes');
     expect((await page.textContent('#jar-total')).startsWith('0 '), 'delete all did not');
-    await page.setInputFiles('#jar-import-file', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(backup) });
-    await page.waitForFunction(() => document.getElementById('jar-result').textContent === '1 slip added.');
-    await page.setInputFiles('#jar-import-file', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('nope') });
-    await page.waitForFunction(() => document.getElementById('jar-result').textContent.includes('could not be read'));
+    await page.setInputFiles('#backup-import-file', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(backup) });
+    await page.waitForFunction(() => document.getElementById('backup-result').textContent === '1 slip and 0 tasks and days added.');
+    await page.setInputFiles('#backup-import-file', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('nope') });
+    await page.waitForFunction(() => document.getElementById('backup-result').textContent.includes('could not be read'));
   }
 });
 await scenario('memory jar: written in late 2026, kept for 2027', {
