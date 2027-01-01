@@ -262,7 +262,9 @@ await scenario('first run tour', {
       await page.click('.onboarding-btn.next');
       await page.waitForTimeout(400);
     }
-    expect((await page.textContent('.onboarding-step h2')) === 'Mark Your Days', 'dates slide missing');
+    expect((await page.textContent('.onboarding-step h2')) === 'Plan Your Days', 'planning slide missing');
+    const slide = await page.textContent('.onboarding-step');
+    expect(slide.includes('Reminders') && slide.includes('Backup and restore'), 'reminders or backup missing from the tour');
     expect(await page.locator('.progress-dot').count() === 6, 'wrong number of dots');
   }
 });
