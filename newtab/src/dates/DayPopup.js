@@ -34,6 +34,7 @@ export class DayPopup {
     this.date = format(new Date());
     this.removing = null; // the entry waiting for a second click
     this.at = null; // where the click that opened it was
+    this.editing = null; // id of the entry in the form, if not a new one
 
     this.button = element('button', { id: 'add-btn', type: 'button', title: 'Add a task or special day' });
     this.button.setAttribute('aria-label', 'Add a task or special day');
@@ -60,6 +61,10 @@ export class DayPopup {
           <input id="day-name" type="text" maxlength="80" autocomplete="off" aria-label="Name" required>
           <button type="submit">Add</button>
         </div>
+        <div class="day-editing" hidden>
+          <label>On <input id="day-move" type="date" aria-label="Move to date"></label>
+          <button type="button" class="day-cancel">Cancel</button>
+        </div>
         <div class="day-options" data-for="task">
           <label>Remind me at <input id="day-time" type="time"></label>
           <small>Optional. Shows in the bell then, or the next time you open a tab.</small>
@@ -79,6 +84,9 @@ export class DayPopup {
     this.form = find('.day-form');
     this.name = find('#day-name');
     this.time = find('#day-time');
+    this.move = find('#day-move');
+    this.submit = find('.day-row button');
+    this.editRow = find('.day-editing');
     this.coming = find('.day-coming');
 
     this.button.addEventListener('click', () => (this.card.hidden ? this.open() : this.close()));
@@ -94,7 +102,11 @@ export class DayPopup {
     this.form.addEventListener('change', () => this.options());
     this.form.addEventListener('submit', (e) => {
       e.preventDefault();
-      this.add();
+      this.save();
+    });
+    find('.day-cancel').addEventListener('click', () => {
+      this.reset();
+      this.render();
     });
 
     // A day on the grid or ring, or a week or month dot
@@ -136,6 +148,7 @@ export class DayPopup {
   close() {
     this.card.hidden = true;
     document.body.classList.remove('day-open');
+    this.reset();
   }
 
   // Beside the day that was clicked, else under the + button
@@ -154,6 +167,7 @@ export class DayPopup {
     this.date = date;
     this.input.value = date;
     this.removing = null;
+    this.reset();
     this.render();
   }
 
@@ -165,19 +179,56 @@ export class DayPopup {
     this.name.placeholder = task ? 'Something to do…' : 'Birthday, anniversary, trip…';
   }
 
-  add() {
+  // Puts an entry in the form to be changed. The stored date of a yearly one
+  // may be long past, so it takes the date on the card.
+  edit(event) {
+    this.editing = event.id;
+    this.removing = null;
+    this.form.elements['day-kind'].value = event.task ? 'task' : 'special';
+    this.name.value = event.name;
+    this.move.value = this.date;
+    this.time.value = event.time || '';
+    this.card.querySelector('#day-yearly').checked = event.task || Boolean(event.yearly);
+    this.card.querySelector('#day-celebrate').checked = event.task || event.confetti !== false;
+    this.editRow.hidden = false;
+    this.submit.textContent = 'Save';
+    this.options();
+    this.render();
+    this.name.focus({ preventScroll: true });
+  }
+
+  // Back to an empty form for a new entry
+  reset() {
+    if (!this.editing) return;
+    this.editing = null;
+    this.name.value = '';
+    this.time.value = '';
+    this.card.querySelector('#day-yearly').checked = true;
+    this.card.querySelector('#day-celebrate').checked = true;
+    this.editRow.hidden = true;
+    this.submit.textContent = 'Add';
+  }
+
+  save() {
     const name = this.name.value.trim();
     if (!name) return;
     const task = this.form.elements['day-kind'].value === 'task';
-    const item = this.dates.add({
-      name, date: this.date, task,
+    const fields = {
+      name, task,
+      date: this.editing && /^(19|20|21)\d\d-/.test(this.move.value) ? this.move.value : this.date,
       time: task ? this.time.value : '',
       yearly: !task && this.card.querySelector('#day-yearly').checked,
       confetti: !task && this.card.querySelector('#day-celebrate').checked
-    });
+    };
+    const item = this.editing ? this.dates.edit(this.editing, fields) : this.dates.add(fields);
+    if (this.editing) {
+      this.reset();
+      // Follow it, if it moved to another day
+      this.show(fields.date);
+    }
     this.name.value = '';
     this.time.value = '';
-    this.onAdd(item);
+    if (item) this.onAdd(item);
   }
 
   eventsOn(date) {
@@ -190,6 +241,9 @@ export class DayPopup {
     const relative = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days === -1 ? 'Yesterday'
       : days > 0 ? `In ${days} days` : `${-days} days ago`;
     this.when.textContent = `${toDate(this.date).toLocaleDateString('en-US', { weekday: 'long' })} · ${relative}`;
+
+    // It may have been removed while in the form
+    if (this.editing && !this.dates.mine.some(({ id }) => id === this.editing)) this.reset();
 
     const events = this.eventsOn(this.date);
     this.list.replaceChildren(...events.map((event) => this.row(event)));
@@ -230,6 +284,11 @@ export class DayPopup {
       item.append(party);
     }
 
+    const edit = element('button', { type: 'button', className: 'day-edit', textContent: '✎', title: 'Edit' });
+    edit.setAttribute('aria-label', `Edit ${event.name}`);
+    edit.addEventListener('click', () => this.edit(event));
+    if (this.editing === event.id) item.classList.add('editing');
+
     const asking = this.removing === event.id;
     const remove = element('button', { type: 'button', className: 'day-remove', textContent: asking ? 'Remove?' : '×' });
     remove.setAttribute('aria-label', asking ? `Yes, remove ${event.name}` : `Remove ${event.name}`);
@@ -241,7 +300,7 @@ export class DayPopup {
       this.removing = event.id;
       this.render();
     });
-    item.append(remove);
+    item.append(edit, remove);
     return item;
   }
 

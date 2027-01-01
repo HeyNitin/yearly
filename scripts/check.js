@@ -368,6 +368,36 @@ await scenario('tasks: a missed one shows on the next open, once', {
   }
 });
 
+await scenario('tasks and days can be edited', {
+  date: '2027-03-01T10:00:00',
+  settings: { onboardingCompleted: true, newYearSeen: 2027,
+    myDates: [{ id: 't', name: 'Pay rnet', date: '2027-03-01', task: true, time: '18:00', done: false }] },
+  run: async (page) => {
+    const saved = () => page.evaluate(() => new Promise((done) =>
+      window.chrome.storage.local.get(['myDates'], ({ myDates }) => done(myDates))));
+    await page.click('#add-btn');
+    await page.click('[aria-label="Edit Pay rnet"]');
+    expect(await page.inputValue('#day-time') === '18:00', 'the time was not filled in');
+    await page.fill('#day-name', 'Pay rent');
+    await page.fill('#day-move', '2027-03-04');
+    await page.click('.day-row button');
+    expect(await page.inputValue('#day-date') === '2027-03-04', 'the card did not follow the task');
+    let [item, extra] = await saved();
+    expect(!extra && item.name === 'Pay rent' && item.date === '2027-03-04' && item.time === '18:00', JSON.stringify(item));
+    // Turned into a special day, it keeps no time
+    await page.click('[aria-label="Edit Pay rent"]');
+    await page.click('.day-kinds input[value="special"] + span');
+    await page.click('.day-row button');
+    [item] = await saved();
+    expect(!item.task && !('time' in item) && item.yearly, JSON.stringify(item));
+    // Cancel changes nothing
+    await page.click('[aria-label="Edit Pay rent"]');
+    await page.fill('#day-name', 'Something else');
+    await page.click('.day-cancel');
+    expect((await saved())[0].name === 'Pay rent' && await page.inputValue('#day-name') === '', 'Cancel saved it');
+  }
+});
+
 // A pretend Drive holding one slip written on another computer
 const otherSlip = [{ id: 'other', day: '2027-03-01', text: 'from the laptop' }];
 const scramble = (notes, removed = []) => JSON.stringify({ app: 'yearly', memoryJar: 1, removed,

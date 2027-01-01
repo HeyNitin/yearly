@@ -88,12 +88,19 @@ export class DateBook {
       .sort((a, b) => a.day - b.day || (a.time || '').localeCompare(b.time || ''));
   }
 
-  add({ name, date, task = false, time = '', yearly = false, confetti = false }) {
+  add(fields) {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    const item = task
-      ? { id, name, date, task, time, done: false, updated: Date.now() }
-      : { id, name, date, yearly, confetti, updated: Date.now() };
+    const item = build(id, fields);
     this.change((items) => [...items, item]);
+    return item;
+  }
+
+  // Replaces an entry, which may move it or turn it into the other kind
+  edit(id, fields) {
+    const old = this.mine.find((item) => item.id === id);
+    if (!old) return null;
+    const item = build(id, { ...fields, done: old.done });
+    this.change((items) => items.map((other) => (other.id === id ? item : other)));
     return item;
   }
 
@@ -174,6 +181,12 @@ export class DateBook {
     });
   }
 }
+
+// A task and a special day keep different things
+const build = (id, { name, date, task = false, time = '', done = false, yearly = false, confetti = false }) =>
+  (task
+    ? { id, name, date, task, time, done: Boolean(done), updated: Date.now() }
+    : { id, name, date, yearly, confetti, updated: Date.now() });
 
 // null for dates that don't exist that year (29 February)
 const dayNumber = (date) => {
