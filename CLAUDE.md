@@ -32,7 +32,8 @@ as well as a hard reload, since old and new files can be mixed.
 
 ## Release zip
 
-Only `manifest.json`, `icons/`, `images/` and `newtab/`.
+Only `manifest.json`, `icons/`, `images/` and `newtab/`. `web/` is for the website only, such as
+click counts, and must never go in the zip.
 
 ## Telling users what's new
 
