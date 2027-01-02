@@ -8,6 +8,10 @@
 .share-box button:disabled { opacity: 0.4; cursor: default; }
 .share-box .share-close { width: 38px; height: 38px; border-radius: 50%; font-size: 20px; }
 .share-preview { display: block; width: min(100%, 46vh); height: auto; margin: 14px auto; border: 1px solid rgba(128, 128, 128, 0.25); border-radius: 16px; }
+.share-tabs { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
+.share-tabs[hidden] { display: none; }
+.share-box .share-tabs button { height: 32px; padding: 0 14px; border-radius: 16px; }
+.share-box .share-tabs button[aria-pressed="true"] { border-color: var(--circle-filled); font-weight: 600; }
 .share-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .share-box .share-actions button { height: 38px; padding: 0 15px; border-radius: 19px; }
 .share-box #share-system { border-color: var(--circle-filled); background: var(--circle-filled); color: var(--bg-color); font-weight: 600; }

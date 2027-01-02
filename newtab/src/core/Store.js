@@ -20,7 +20,7 @@ export class Store {
 
   async load() {
     return new Promise((resolve) => {
-      storage.get(['theme', 'precision', 'layout', 'monochromeMode', 'gridUnit', 'clockUnit', 'onboardingCompleted', 'newYearSeen', 'yearWord', 'yearWordHidden', 'myDates', 'removedFestivals', 'festivalsOn', 'celebratedOn', 'confettiOn', 'festivalConfetti', 'whatsNewSeen', 'popupShownOn', 'removedDates', 'taskAsked', 'kindColors'], (result) => {
+      storage.get(['theme', 'precision', 'layout', 'monochromeMode', 'gridUnit', 'clockUnit', 'onboardingCompleted', 'newYearSeen', 'yearWord', 'yearWordHidden', 'myDates', 'removedFestivals', 'festivalsOn', 'celebratedOn', 'partiesOn', 'confettiOn', 'festivalConfetti', 'whatsNewSeen', 'popupShownOn', 'removedDates', 'taskAsked', 'kindColors'], (result) => {
         const settings = {
           theme: result.theme || this.defaults.theme,
           precision: result.precision || this.defaults.precision,
@@ -37,6 +37,7 @@ export class Store {
           removedFestivals: result.removedFestivals || [],
           festivalsOn: result.festivalsOn, // undefined until chosen
           celebratedOn: result.celebratedOn || null,
+          partiesOn: result.partiesOn || null,
           confettiOn: result.confettiOn, // on until turned off
           festivalConfetti: result.festivalConfetti || {},
           kindColors: result.kindColors || {},
@@ -117,6 +118,10 @@ export class Store {
 
   setCelebratedOn(celebratedOn) {
     storage.set({ celebratedOn });
+  }
+
+  setPartiesOn(partiesOn) {
+    storage.set({ partiesOn });
   }
 
   setWhatsNewSeen(whatsNewSeen) {

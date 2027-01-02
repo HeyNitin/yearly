@@ -1,7 +1,7 @@
 /**
  * effects.js
- * What plays on a festival. Lohri, Makar Sankranti and Pongal have their own
- * animation; every other celebration is confetti. Skipped for people who ask
+ * What plays on a marked day. Lohri, Makar Sankranti, Pongal, birthdays and
+ * anniversaries have their own animation; every other celebration is confetti. Skipped for people who ask
  * their system to reduce motion.
  */
 
@@ -246,6 +246,92 @@ function pongal() {
   };
 }
 
+// Bursts that open, fall a little and fade, across the upper part
+function fireworks() {
+  const bursts = Array.from({ length: 7 }, (_, i) => ({
+    x: 0.12 + ((i * 0.37) % 0.76), y: 0.14 + ((i * 0.23) % 0.3),
+    delay: i * 0.45, color: KITE_COLORS[(i * 3) % KITE_COLORS.length]
+  }));
+  return (ctx, t, width, height) => {
+    const unit = Math.min(width, height) / 800;
+    bursts.forEach((b) => {
+      const age = (t - b.delay + 3.2) % 3.2;
+      if (t < b.delay || age > 1.6) return;
+      const reach = (1 - (1 - age / 1.6) ** 3) * 120 * unit;
+      ctx.save();
+      ctx.globalAlpha *= 1 - age / 1.6;
+      ctx.fillStyle = b.color;
+      for (let i = 0; i < 28; i++) {
+        const angle = (i / 28) * Math.PI * 2;
+        const far = reach * (i % 2 ? 1 : 0.62);
+        ctx.beginPath();
+        ctx.arc(b.x * width + Math.cos(angle) * far, b.y * height + Math.sin(angle) * far + age * age * 24 * unit,
+          3.5 * unit, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+  };
+}
+
+// A two-tier cake with lit candles at the foot, under fireworks
+function cake() {
+  const sky = fireworks();
+  return (ctx, t, width, height) => {
+    sky(ctx, t, width, height);
+    const unit = Math.min(width, height) / 800;
+    ctx.save();
+    ctx.translate(width / 2, height - 30 * unit);
+    ctx.scale(unit, unit);
+
+    const block = (x, y, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 12);
+      ctx.fill();
+    };
+    block(-175, -8, 350, 16, '#c9c9d1');
+    [[-140, -105, 280, '#f7a8c4'], [-100, -190, 200, '#ffd98e']].forEach(([x, y, w, color]) => {
+      block(x, y, w, 100, color);
+      block(x, y, w, 24, '#fff6ea');
+      // Icing that drips
+      for (let at = x + 16; at < x + w - 10; at += 34) {
+        ctx.beginPath();
+        ctx.arc(at + 6, y + 24, 11 + ((at - x) % 3) * 2, 0, Math.PI);
+        ctx.fill();
+      }
+    });
+
+    [-60, -20, 20, 60].forEach((x, i) => {
+      block(x - 5, -238, 10, 50, KITE_COLORS[(i + 3) % KITE_COLORS.length]);
+      const flicker = 1 + Math.sin(t * 11 + i * 2) * 0.15;
+      flame(ctx, x, -244, 9, 30 * flicker, Math.sin(t * 7 + i) * 3, '#ff8a00');
+      flame(ctx, x, -244, 5, 17 * flicker, Math.sin(t * 7 + i) * 2, '#ffe47a');
+    });
+    ctx.restore();
+  };
+}
+
+// Hearts floating up, for an anniversary
+function hearts() {
+  const pieces = Array.from({ length: 34 }, (_, i) => ({
+    x: Math.random(), delay: Math.random() * 2.5, speed: 0.14 + Math.random() * 0.16,
+    size: 12 + Math.random() * 20, phase: Math.random() * 6, color: ['#ff2d92', '#ff5c7a', '#af52de', '#ff9ac1'][i % 4]
+  }));
+  return (ctx, t, width, height) => pieces.forEach((p) => {
+    if (t < p.delay) return;
+    const s = p.size * Math.min(width, height) / 800;
+    const x = p.x * width + Math.sin(t * 2 + p.phase) * s;
+    const y = height + s - (((t - p.delay) * p.speed) % 1.1) * height;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.moveTo(x, y + s * 0.9);
+    ctx.bezierCurveTo(x - s * 1.6, y - s * 0.2, x - s * 0.6, y - s * 1.3, x, y - s * 0.35);
+    ctx.bezierCurveTo(x + s * 0.6, y - s * 1.3, x + s * 1.6, y - s * 0.2, x, y + s * 0.9);
+    ctx.fill();
+  });
+}
+
 // Confetti that keeps falling, for the share picture
 function fallingPieces() {
   const pieces = Array.from({ length: 130 }, (_, i) => ({
@@ -262,16 +348,21 @@ function fallingPieces() {
   });
 }
 
-const onPage = (name, scene) => () => play(name, 8000, scene());
+const DURATION = 8000;
+const onPage = (name, scene) => () => play(name, DURATION, scene());
+const own = (name, icon, scene) => ({ icon, scene, run: onPage(name, scene), lasts: DURATION });
 const FESTIVALS = {
-  Lohri: { icon: '🔥', scene: bonfire, run: onPage('bonfire', bonfire) },
-  'Makar Sankranti': { icon: '🪁', scene: kites, run: onPage('kites', kites) },
-  Pongal: { icon: '🌾', scene: pongal, run: onPage('pongal', pongal), narrow: true }
+  Lohri: own('bonfire', '🔥', bonfire),
+  'Makar Sankranti': own('kites', '🪁', kites),
+  Pongal: { ...own('pongal', '🌾', pongal), narrow: true }
 };
-const CONFETTI = { icon: '🎉', scene: fallingPieces, run: throwConfetti };
+const OWN_DAYS = { birthday: own('cake', '🎂', cake), anniversary: own('hearts', '💞', hearts) };
+const CONFETTI = { icon: '🎉', scene: fallingPieces, run: throwConfetti, lasts: 4500 };
 
-// Your own days get confetti even if they share a festival's name
-const effectOf = (event) => (event.kind === 'festival' && FESTIVALS[event.id]) || CONFETTI;
+// Your own days go by their category, whatever you called them
+const effectOf = (event) => (event.kind === 'festival' ? FESTIVALS[event.id] : OWN_DAYS[event.type]) || CONFETTI;
 
 export const effectsFor = (events) => [...new Set(events.map(effectOf))];
 export const celebrate = (events) => effectsFor(events).forEach((effect) => effect.run());
+// How long it stays on screen, so the next one can wait
+export const lengthOf = (events) => Math.max(0, ...effectsFor(events).map(({ lasts }) => lasts));

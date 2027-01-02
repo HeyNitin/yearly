@@ -950,6 +950,47 @@ await scenario('share: Lohri names the day and offers the animation as a video',
   expect(wish('Good Friday') === 'Today is Good Friday', wish('Good Friday'));
   expect(greetingFor([{ kind: 'special', name: 'Diwali' }]) === 'Today is Diwali', 'your own day got a wish');
 }
+await scenario('birthday: its own animation after the festival, and its own picture', {
+  date: '2027-01-14T10:00:00',
+  settings: { onboardingCompleted: true, newYearSeen: 2027, festivalsOn: true,
+    myDates: [{ id: 'y', name: 'Yash', date: '2027-01-14', repeat: 'yearly', yearly: true, type: 'birthday', confetti: true }] },
+  run: async (page) => {
+    expect(await page.locator('#effect-bonfire').count() === 1, 'no bonfire first');
+    expect(await page.locator('#effect-cake').count() === 0, 'the cake did not wait');
+    await page.clock.runFor(9000);
+    expect(await page.locator('#effect-cake').count() === 1, 'no cake after the bonfire');
+    await page.clock.runFor(9000);
+    await page.reload();
+    await page.clock.runFor(2000);
+    expect(await page.locator('.effect').count() === 0, 'played twice');
+    await page.click('#share-btn');
+    expect(await page.locator('.share-tabs button').count() === 2, 'not two pictures');
+    await page.click('[data-card="birthday"]');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click('#share-download')]);
+    expect(download.suggestedFilename() === 'yearly-2027-01-14-birthday.png', download.suggestedFilename());
+  }
+});
+await scenario('anniversary: hearts', {
+  date: '2027-03-01T10:00:00',
+  settings: { onboardingCompleted: true, newYearSeen: 2027,
+    myDates: [{ id: 'a', name: 'Mum and Dad', date: '2027-03-01', repeat: 'yearly', yearly: true, type: 'anniversary', confetti: true }] },
+  run: async (page) => {
+    expect(await page.locator('#effect-hearts').count() === 1, 'no hearts');
+    await page.click('#share-btn');
+    expect(!await page.isVisible('.share-tabs'), 'tabs for one picture');
+  }
+});
+await scenario('each kind asks its own question', {
+  date: '2027-03-01T10:00:00',
+  settings: { onboardingCompleted: true, newYearSeen: 2027 },
+  run: async (page) => {
+    await page.click('#add-btn');
+    for (const [kind, asks] of [['task', 'What do you need to do?'], ['birthday', 'Whose birthday?'], ['anniversary', 'Whose anniversary?'], ['special', 'What’s the day?']]) {
+      await page.click(`input[name="day-kind"][value="${kind}"]`);
+      expect((await page.getAttribute('#day-name', 'placeholder')) === asks, `wrong placeholder for ${kind}`);
+    }
+  }
+});
 await scenario('calendar and colours', {
   date: '2027-03-01T10:00:00',
   settings: { onboardingCompleted: true, newYearSeen: 2027,

@@ -1,13 +1,16 @@
 /**
  * Celebration.js
  * On a marked day, says "Today is …" under the date and celebrates the
- * first time the page is opened that day. Click the line to see it again.
+ * first time the page is opened that day. Festivals and other days play
+ * together, then birthdays, then anniversaries. Click the line to see it all
+ * again.
  */
 
-import { celebrate, effectsFor } from './effects.js';
+import { celebrate, effectsFor, lengthOf } from './effects.js';
 import { greetingFor } from './festivals.js';
 
 const NEW_YEAR = "New Year's Day";
+const APART = ['birthday', 'anniversary'];
 
 export class Celebration {
   constructor(store, dates) {
@@ -18,14 +21,32 @@ export class Celebration {
     this.dry = new URLSearchParams(location.search).has('on');
     this.lastDay = null;
     this.playedOn = null;
+    // Birthdays and anniversaries already shown, as { day, ids }
+    this.parties = { day: '', ids: [] };
     this.info = null;
+    this.queue = [];
+    this.busyUntil = 0;
 
-    this.line.addEventListener('click', () => celebrate(this.info.events));
+    this.line.addEventListener('click', () => {
+      this.queue = this.info.cards.map(({ events }) => events).filter((events) => events.length);
+      this.busyUntil = 0;
+      this.next();
+    });
     dates.onChange(() => { this.lastDay = null; });
   }
 
-  init({ celebratedOn }) {
+  init({ celebratedOn, partiesOn }) {
     this.playedOn = celebratedOn;
+    if (partiesOn) this.parties = partiesOn;
+  }
+
+  // Plays what is next in line, once the one before has finished
+  next() {
+    if (!this.queue.length || Date.now() < this.busyUntil) return false;
+    const events = this.queue.shift();
+    this.busyUntil = Date.now() + lengthOf(events);
+    celebrate(events);
+    return true;
   }
 
   // Called every frame, so an open tab celebrates at midnight too
@@ -33,15 +54,30 @@ export class Celebration {
     const day = `${year}-${dayOfYear}`;
     if (day !== this.lastDay) {
       this.lastDay = day;
+      this.queue = [];
       this.info = this.today(year, dayOfYear);
       this.render();
     }
 
     // Wait until the tab is actually being looked at
-    if (this.info.confetti && this.playedOn !== day && document.visibilityState === 'visible') {
-      this.playedOn = day;
-      if (!this.dry) this.store.setCelebratedOn(day);
-      celebrate(this.info.events);
+    if (document.visibilityState !== 'visible' || Date.now() < this.busyUntil) return;
+    if (this.next() || !this.info.confetti) return;
+
+    const shown = this.parties.day === day ? this.parties.ids : [];
+    for (const { id, events } of this.info.cards) {
+      const apart = APART.includes(id);
+      const due = apart ? events.filter((event) => !shown.includes(event.id)) : this.playedOn === day ? [] : events;
+      if (!due.length) continue;
+      if (apart) {
+        this.parties = { day, ids: [...shown, ...due.map((event) => event.id)] };
+        if (!this.dry) this.store.setPartiesOn(this.parties);
+      } else {
+        this.playedOn = day;
+        if (!this.dry) this.store.setCelebratedOn(day);
+      }
+      this.queue = [due];
+      this.next();
+      return;
     }
   }
 
@@ -58,7 +94,18 @@ export class Celebration {
       named.unshift(newYear);
       if (this.dates.confettiFor(newYear)) celebrated.push(newYear);
     }
-    return { names, greeting: greetingFor(named), events: celebrated, confetti: celebrated.length > 0 && this.dates.confettiOn };
+    // Festivals and other days share one share picture. Birthdays and
+    // anniversaries each get their own, worded just as you wrote them.
+    const groupOf = ({ kind, type }) => (kind === 'mine' && APART.includes(type) ? type : 'day');
+    const cards = ['day', ...APART].map((id) => {
+      const these = named.filter((event) => groupOf(event) === id);
+      return {
+        id,
+        greeting: id === 'day' ? greetingFor(these) : these.map(({ name }) => name).join(' · '),
+        events: celebrated.filter((event) => groupOf(event) === id)
+      };
+    }).filter(({ greeting }) => greeting);
+    return { names, cards, events: celebrated, confetti: celebrated.length > 0 && this.dates.confettiOn };
   }
 
   render() {

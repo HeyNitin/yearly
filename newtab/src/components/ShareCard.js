@@ -3,7 +3,8 @@
  * The Share button: today's view of the year as a square picture, or as a short
  * video on a day with a celebration. It is drawn here in the browser. Nothing is
  * sent anywhere: the person saves, copies or shares it. Festivals and special
- * days are named on it, tasks never are.
+ * days are named on it, tasks never are. Birthdays and anniversaries get their
+ * own picture.
  */
 
 import { getDateInfo } from '../utils/dateUtils.js';
@@ -34,23 +35,42 @@ export class ShareCard {
     });
   }
 
-  // What is being celebrated today, if anything
-  today() {
+  // The pictures to offer today: one, unless there is also a birthday or an
+  // anniversary
+  cards() {
     const info = this.celebration?.info;
-    return { greeting: info?.greeting || '', effects: info?.confetti ? effectsFor(info.events) : [] };
+    const cards = (info?.cards || []).map(({ id, greeting, events }) =>
+      ({ id, greeting, effects: info.confetti ? effectsFor(events) : [] }));
+    return cards.length ? cards : [{ id: 'day', greeting: '', effects: [] }];
+  }
+
+  // Puts one of them on show
+  select(card) {
+    this.card = card;
+    this.scenes = card.effects.map(({ scene, narrow }) => ({ draw: scene(), narrow }));
+    this.canvas.replaceWith(this.canvas = this.draw(card.greeting));
+    this.canvas.className = 'share-preview';
+    this.panel.querySelector('#share-video').hidden = !this.scenes.length || !videoType();
+    this.panel.querySelectorAll('[data-card]').forEach((tab) =>
+      tab.setAttribute('aria-pressed', String(tab.dataset.card === card.id)));
+    this.say('');
   }
 
   async open() {
     if (this.panel) return;
     await document.fonts.ready;
-    const { greeting, effects } = this.today();
-    this.scenes = effects.map(({ scene, narrow }) => ({ draw: scene(), narrow }));
+    const cards = this.cards();
+    const label = ({ id }) => ({ day: 'Today', birthday: 'Birthday', anniversary: 'Anniversary' })[id];
 
     const panel = document.createElement('div');
     panel.id = 'share-panel';
     panel.innerHTML = `
       <div class="share-box" role="dialog" aria-modal="true" aria-label="Share">
         <div class="share-head"><h2>Share</h2><button type="button" class="share-close" aria-label="Close">×</button></div>
+        <div class="share-tabs" role="group" aria-label="Which picture"${cards.length > 1 ? '' : ' hidden'}>
+          ${cards.map((card) => `<button type="button" data-card="${card.id}">${label(card)}</button>`).join('')}
+        </div>
+        <canvas></canvas>
         <div class="share-actions">
           <button type="button" id="share-system">Share…</button>
           ${Object.entries(APPS).map(([id, { label }]) => `<button type="button" data-app="${id}">${label}</button>`).join('')}
@@ -60,14 +80,14 @@ export class ShareCard {
         </div>
         <p class="share-note" role="status"></p>
       </div>`;
-    this.canvas = this.draw(greeting);
-    this.canvas.className = 'share-preview';
-    panel.querySelector('.share-actions').before(this.canvas);
     document.body.append(panel);
     this.panel = panel;
 
     const find = (selector) => panel.querySelector(selector);
     this.note = find('.share-note');
+    this.canvas = panel.querySelector('canvas');
+    panel.querySelectorAll('[data-card]').forEach((tab) =>
+      tab.addEventListener('click', () => this.select(cards.find(({ id }) => id === tab.dataset.card))));
     find('.share-close').addEventListener('click', () => this.close());
     panel.addEventListener('click', (e) => e.target === panel && this.close());
     find('#share-download').addEventListener('click', () => this.download());
@@ -80,15 +100,18 @@ export class ShareCard {
     const probe = new File([''], 'yearly.png', { type: 'image/png' });
     find('#share-system').hidden = !navigator.canShare?.({ files: [probe] });
     find('#share-system').addEventListener('click', () => this.system());
-    find('#share-video').hidden = !this.scenes.length || !videoType();
     find('#share-video').addEventListener('click', () => this.record());
 
+    this.select(cards[0]);
+
     // The animation plays in the preview too
-    if (this.scenes.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const start = performance.now();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      let shown = null;
+      let start = 0;
       const frame = (time) => {
         if (this.panel !== panel) return;
-        this.paint(this.canvas, greeting, Math.max(0, time - start) / 1000 + 3);
+        if (shown !== this.card) [shown, start] = [this.card, performance.now()];
+        if (this.scenes.length) this.paint(this.canvas, this.card.greeting, Math.max(0, time - start) / 1000 + 3);
         requestAnimationFrame(frame);
       };
       requestAnimationFrame(frame);
@@ -106,7 +129,8 @@ export class ShareCard {
   }
 
   fileName(extension) {
-    return `yearly-${new Date().toLocaleDateString('en-CA')}.${extension}`;
+    const which = this.card.id === 'day' ? '' : `-${this.card.id}`;
+    return `yearly-${new Date().toLocaleDateString('en-CA')}${which}.${extension}`;
   }
 
   picture() {
@@ -160,13 +184,15 @@ export class ShareCard {
   async record() {
     const type = videoType();
     const button = this.panel.querySelector('#share-video');
-    const { greeting } = this.today();
+    const { greeting } = this.card;
     const canvas = this.draw(greeting);
     const recorder = new MediaRecorder(canvas.captureStream(30), { mimeType: type, videoBitsPerSecond: 6000000 });
     const parts = [];
     recorder.addEventListener('dataavailable', (e) => e.data.size && parts.push(e.data));
     const stopped = new Promise((done) => recorder.addEventListener('stop', done));
-    button.disabled = true;
+    // Changing picture half way would change the video
+    const locked = [button, ...this.panel.querySelectorAll('[data-card]')];
+    locked.forEach((node) => { node.disabled = true; });
     this.say(`Making a ${VIDEO_SECONDS} second video. Keep this tab open.`);
     this.paint(canvas, greeting, 0);
     recorder.start();
@@ -182,7 +208,7 @@ export class ShareCard {
     });
     recorder.stop();
     await stopped;
-    button.disabled = false;
+    locked.forEach((node) => { node.disabled = false; });
     this.save(new Blob(parts, { type }), this.fileName(type.startsWith('video/mp4') ? 'mp4' : 'webm'));
     this.say('Video saved to your downloads.');
   }

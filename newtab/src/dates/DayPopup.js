@@ -17,6 +17,12 @@ import { KINDS, colorOf, kindOf } from './kinds.js';
 const COMING_UP = 3;
 const REPEAT = [['once', 'Once'], ['daily', 'Every day'], ['custom', 'Pick days'], ['weekly', 'Weekly'], ['monthly', 'Monthly'], ['yearly', 'Yearly']];
 const TIMES = [['', 'No time'], ['07:00', '7 AM'], ['09:00', '9 AM'], ['13:00', '1 PM'], ['20:00', '8 PM']];
+const PLACEHOLDERS = {
+  task: 'What do you need to do?',
+  birthday: 'Whose birthday?',
+  anniversary: 'Whose anniversary?',
+  special: 'What’s the day?'
+};
 // Orange is left out: it is the festivals' colour
 const COLORS = [['#2f80ed', 'Blue'], ['#e5484d', 'Red'], ['#ffc93c', 'Yellow'], ['#34b56a', 'Green'], ['#2ec5c5', 'Teal'], ['#9b6bff', 'Purple'], ['#f260b0', 'Pink']];
 // Yearly and one-off entries are edited on the day shown, the rest keep their start
@@ -294,7 +300,7 @@ export class DayPopup {
     });
     this.card.querySelector('[data-row="days"]').hidden = this.value('day-repeat') !== 'custom';
     this.showColor();
-    this.name.placeholder = task ? 'What do you need to do?' : 'Whose birthday, what day…';
+    this.name.placeholder = PLACEHOLDERS[this.value('day-kind')];
     this.submit.textContent = this.editing ? 'Save' : task ? 'Add task' : 'Add day';
     this.monthHint();
     this.summary.textContent = this.describe();
