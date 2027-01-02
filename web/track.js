@@ -81,9 +81,9 @@ const send = (event, details = {}) => {
       $host: location.host,
       $pathname: location.pathname,
       $current_url: `${location.origin}${location.pathname}`,
-      // No profile of the person, and no place worked out from their address
-      $process_person_profile: false,
-      $geoip_disable: true
+      // No profile of the person. PostHog works out a rough place from the
+      // internet address.
+      $process_person_profile: false
     };
     const body = JSON.stringify({ api_key: KEY, batch: [{ event, distinct_id: visitorId(), timestamp: new Date().toISOString(), properties }] });
     // keepalive lets it arrive when the click leaves the page
