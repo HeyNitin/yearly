@@ -12,13 +12,10 @@ import { PhoneJar } from './PhoneJar.js';
 import { Settings } from './Settings.js';
 import { askPermission, replan } from './notify.js';
 
-const MAX_LENGTH = 2027;
-
 const saved = (key) => new Promise((resolve) => storage.get([key], (values) => resolve(values[key])));
 
 const start = async () => {
   const book = new JarBook();
-  book.maxLength = MAX_LENGTH;
   // Off until asked for: the phone needs permission first
   if (!await saved('jarReminders')) await book.save({ jarReminders: { on: false } });
 

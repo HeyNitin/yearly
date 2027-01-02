@@ -898,12 +898,12 @@ await scenario('memory jar: categories, own colour and long notes', {
     await page.click('#jar-btn');
     expect(await page.locator('.jar-chip:not(.more)').count() === 4, 'the four categories are missing');
     await page.click('.jar-chip[data-id="exciting"]');
-    await page.fill('#jar-text', 'x'.repeat(1000));
-    expect(await page.textContent('#jar-left') === '1000 / 1000', 'no length count');
+    await page.fill('#jar-text', 'x'.repeat(2027));
+    expect(await page.textContent('#jar-left') === '2027 / 2027', 'no length count');
     await page.click('#jar-add');
     await page.waitForSelector('#jar-status:not([hidden])');
     let { jarNotes } = await saved();
-    expect(jarNotes[1].text.length === 1000 && jarNotes[1].category === 'exciting', 'long slip or category lost');
+    expect(jarNotes[1].text.length === 2027 && jarNotes[1].category === 'exciting', 'long slip or category lost');
     await page.click('#jar-undo');
     expect(await page.getAttribute('.jar-chip[data-id="exciting"]', 'aria-pressed') === 'true', 'undo lost the category');
     await page.click('.jar-chip.more');

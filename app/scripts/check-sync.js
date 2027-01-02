@@ -83,8 +83,7 @@ for (const first of ['extension', 'app']) {
   await reopen(laptop);
   await has(laptop, all, 'extension');
 
-  // Longer than the extension lets you write, and still whole there. Undoing it
-  // on the phone removes it from the laptop, and it stays gone.
+  // A full-length slip arrives whole. Undoing it on the phone removes it from the laptop, and it stays gone.
   const long = 'z'.repeat(2027);
   await phoneWrites(phone, long);
   await reopen(laptop);
