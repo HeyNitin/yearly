@@ -25,8 +25,10 @@ export class DateMarks {
     // A finished task no longer needs its dot
     this.dates.eventsFor(year)
       .filter(({ done, repeat }) => !done && repeat !== 'daily' && repeat !== 'days' && repeat !== 'weekly')
-      .forEach(({ day, kind, color }) => {
-      if (byDay.get(day)?.kind !== 'mine') byDay.set(day, { kind, color: kind === 'mine' ? color || '' : '' });
+      .forEach((event) => {
+      const { day, kind } = event;
+      if (byDay.get(day)?.kind === 'mine') return;
+      byDay.set(day, { kind, color: kind === 'mine' ? this.dates.colorFor(event) : '' });
     });
 
     this.container.querySelectorAll('[data-period="day"]').forEach((circle) => {

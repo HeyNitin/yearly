@@ -10,14 +10,14 @@ import { getDateInfo } from '../utils/dateUtils.js';
 import { celebrate } from './effects.js';
 import { format } from '../jar/reminders.js';
 import { datesIn } from './DateBook.js';
-import { LONG, WEEK, WEEKDAYS, WEEKENDS, presetOf, repeatLabel } from './repeat.js';
+import { LONG, WEEK, repeatLabel } from './repeat.js';
+import { KINDS, colorOf, kindOf } from './kinds.js';
 
 const COMING_UP = 3;
-const KINDS = [['task', 'Task'], ['birthday', 'Birthday'], ['anniversary', 'Anniversary'], ['trip', 'Trip'], ['special', 'Other day']];
-const REPEAT = [['once', 'Once'], ['daily', 'Every day'], ['weekdays', 'Weekdays'], ['weekends', 'Weekends'], ['custom', 'Pick days'], ['weekly', 'Weekly'], ['monthly', 'Monthly'], ['yearly', 'Yearly']];
-const BY_DAYS = ['weekdays', 'weekends', 'custom'];
+const REPEAT = [['once', 'Once'], ['daily', 'Every day'], ['custom', 'Pick days'], ['weekly', 'Weekly'], ['monthly', 'Monthly'], ['yearly', 'Yearly']];
 const TIMES = [['', 'No time'], ['07:00', '7 AM'], ['09:00', '9 AM'], ['13:00', '1 PM'], ['20:00', '8 PM']];
-const COLORS = [['', 'Blue'], ['#e5484d', 'Red'], ['#ff8a3d', 'Orange'], ['#ffc93c', 'Yellow'], ['#34b56a', 'Green'], ['#2ec5c5', 'Teal'], ['#9b6bff', 'Purple'], ['#f260b0', 'Pink']];
+// Orange is left out: it is the festivals' colour
+const COLORS = [['#2f80ed', 'Blue'], ['#e5484d', 'Red'], ['#ffc93c', 'Yellow'], ['#34b56a', 'Green'], ['#2ec5c5', 'Teal'], ['#9b6bff', 'Purple'], ['#f260b0', 'Pink']];
 // Yearly and one-off entries are edited on the day shown, the rest keep their start
 const keepsStart = (repeat) => ['daily', 'days', 'weekly', 'monthly'].includes(repeat);
 const toDate = (text) => new Date(`${text}T12:00:00`);
@@ -75,12 +75,12 @@ export class DayPopup {
           <label><span class="day-move-label">On</span> <input id="day-move" type="date" aria-label="Move to date"></label>
           <button type="button" class="day-cancel">Cancel</button>
         </div>
-        ${field('It is a', chips('day-kind', KINDS, 'task'), 'data-row="kind" role="radiogroup" aria-label="What to add"')}
+        ${field('It is a', chips('day-kind', KINDS.map(({ id, label }) => [id, label]), 'task'), 'data-row="kind" role="radiogroup" aria-label="What to add"')}
         ${field('Repeats', chips('day-repeat', REPEAT, 'once'), 'data-row="repeat" role="radiogroup" aria-label="Repeat"')}
         ${field('On', WEEK.map((day) => `<label class="chip round"><input type="checkbox" name="day-on" value="${day}" aria-label="${LONG[day]}"><span>${LONG[day][0]}</span></label>`).join(''), 'data-row="days" hidden')}
         <small class="day-month-hint" hidden></small>
         ${field('Remind me', `${chips('day-at', TIMES, '')}<input id="day-time" type="time" aria-label="Remind me at">`, 'data-row="time" data-for="task"')}
-        ${field('Colour', `${COLORS.map(([value, label]) => `<label class="dot" title="${label}"><input type="radio" name="day-color" value="${value}" aria-label="${label}"${value ? '' : ' checked'}><span style="--dot: ${value || 'var(--mark-mine)'}"></span></label>`).join('')}<label class="dot any" title="Any colour"><input type="color" id="day-any-color" value="#4aa8ff" aria-label="Any colour"><span></span></label>`, 'data-row="colour"')}
+        ${field('Colour', `${COLORS.map(([value, label]) => `<label class="dot" title="${label}"><input type="radio" name="day-color" value="${value}" aria-label="${label}"><span style="--dot: ${value}"></span></label>`).join('')}<label class="dot any" title="Any colour"><input type="color" id="day-any-color" aria-label="Any colour"><span></span></label><small class="day-color-note"></small>`, 'data-row="colour"')}
         ${field('On the day', '<label class="day-check"><input id="day-celebrate" type="checkbox" checked> Celebration</label>', 'data-row="celebrate" data-for="special" hidden')}
         <div class="day-foot">
           <small class="day-summary" aria-live="polite"></small>
@@ -105,7 +105,6 @@ export class DayPopup {
     this.anyColor = find('#day-any-color');
     this.summary = find('.day-summary');
     this.coming = find('.day-coming');
-    this.color = '';
 
     this.button.addEventListener('click', () => (this.card.hidden ? this.open() : this.close()));
     find('.day-close').addEventListener('click', () => this.close());
@@ -215,33 +214,34 @@ export class DayPopup {
     });
   }
 
-  setColor(color) {
-    this.color = color;
+  // Shows the colour of the kind chosen. Picking one recolours that kind.
+  showColor() {
+    const kind = this.value('day-kind');
+    const color = colorOf(kind, this.dates.kindColors);
     this.check('day-color', color);
-    const own = Boolean(color) && this.value('day-color') === null;
-    if (own) this.anyColor.value = color;
+    const own = this.value('day-color') === null;
+    this.anyColor.value = color;
     this.anyColor.parentElement.classList.toggle('chosen', own);
+    const label = KINDS.find(({ id }) => id === kind).label.toLowerCase();
+    this.card.querySelector('.day-color-note').textContent =
+      `Used for every ${label === 'other day' ? 'other day' : label}`;
   }
 
   // Keeps the choices that depend on each other in step
   changed(target) {
     if (target.name === 'day-kind') {
       // A birthday comes round every year; a task or a trip usually doesn't
-      if (!this.editing) this.check('day-repeat', ['task', 'trip'].includes(target.value) ? 'once' : 'yearly');
+      if (!this.editing) this.check('day-repeat', target.value === 'task' ? 'once' : 'yearly');
     } else if (target.name === 'day-repeat') {
-      if (target.value === 'weekdays') this.setDays(WEEKDAYS);
-      if (target.value === 'weekends') this.setDays(WEEKENDS);
       if (target.value === 'custom' && !this.chosenDays().length) this.setDays([toDate(this.date).getDay()]);
-    } else if (target.name === 'day-on') {
-      this.check('day-repeat', presetOf(this.chosenDays()));
     } else if (target.name === 'day-at') {
       this.time.value = target.value;
     } else if (target === this.time) {
       this.check('day-at', this.time.value);
     } else if (target.name === 'day-color') {
-      this.setColor(target.value);
+      this.dates.setKindColor(this.value('day-kind'), target.value);
     } else if (target === this.anyColor) {
-      this.setColor(this.anyColor.value);
+      this.dates.setKindColor(this.value('day-kind'), this.anyColor.value);
     }
     this.options();
   }
@@ -250,14 +250,15 @@ export class DayPopup {
     const task = this.value('day-kind') === 'task';
     // A special day every day would not be special
     this.card.querySelectorAll('input[name="day-repeat"]').forEach((input) => {
-      input.parentElement.hidden = !task && ['daily', ...BY_DAYS].includes(input.value);
+      input.parentElement.hidden = !task && ['daily', 'custom'].includes(input.value);
     });
-    if (!task && ['daily', ...BY_DAYS].includes(this.value('day-repeat'))) this.check('day-repeat', 'weekly');
+    if (!task && ['daily', 'custom'].includes(this.value('day-repeat'))) this.check('day-repeat', 'weekly');
     this.card.querySelectorAll('.day-field[data-for]').forEach((row) => {
       row.hidden = (row.dataset.for === 'task') !== task;
     });
-    this.card.querySelector('[data-row="days"]').hidden = !BY_DAYS.includes(this.value('day-repeat'));
-    this.name.placeholder = task ? 'What do you need to do?' : 'Whose birthday, which trip…';
+    this.card.querySelector('[data-row="days"]').hidden = this.value('day-repeat') !== 'custom';
+    this.showColor();
+    this.name.placeholder = task ? 'What do you need to do?' : 'Whose birthday, what day…';
     this.submit.textContent = this.editing ? 'Save' : task ? 'Add task' : 'Add day';
     this.monthHint();
     this.summary.textContent = this.describe();
@@ -266,7 +267,7 @@ export class DayPopup {
   // The choices so far, in words
   describe() {
     const choice = this.value('day-repeat');
-    const often = BY_DAYS.includes(choice)
+    const often = choice === 'custom'
       ? repeatLabel({ repeat: 'days', days: this.chosenDays() })
       : REPEAT.find(([value]) => value === choice)?.[1];
     const at = this.value('day-kind') === 'task' && this.time.value ? ` at ${clock(this.time.value)}` : '';
@@ -278,15 +279,14 @@ export class DayPopup {
   edit(event) {
     this.editing = event.id;
     this.removing = null;
-    this.check('day-kind', event.task ? 'task' : event.type || 'special');
+    this.check('day-kind', kindOf(event));
     this.name.value = event.name;
     this.setDays(event.days || []);
-    this.check('day-repeat', event.repeat === 'days' ? presetOf(event.days || []) : event.repeat);
+    this.check('day-repeat', event.repeat === 'days' ? 'custom' : event.repeat);
     this.move.value = keepsStart(event.repeat) ? event.start : this.date;
     this.card.querySelector('.day-move-label').textContent = keepsStart(event.repeat) ? 'Starts' : 'On';
     this.time.value = event.time || '';
     this.check('day-at', this.time.value);
-    this.setColor(event.color || '');
     this.card.querySelector('#day-celebrate').checked = event.task || event.confetti !== false;
     this.editRow.hidden = false;
     this.options();
@@ -299,7 +299,7 @@ export class DayPopup {
     if (!this.editing) return;
     this.editing = null;
     this.clear();
-    this.check('day-repeat', ['task', 'trip'].includes(this.value('day-kind')) ? 'once' : 'yearly');
+    this.check('day-repeat', this.value('day-kind') === 'task' ? 'once' : 'yearly');
     this.card.querySelector('#day-celebrate').checked = true;
     this.editRow.hidden = true;
     this.options();
@@ -309,7 +309,6 @@ export class DayPopup {
     this.name.value = '';
     this.time.value = '';
     this.check('day-at', '');
-    this.setColor('');
   }
 
   save() {
@@ -319,10 +318,9 @@ export class DayPopup {
     const task = kind === 'task';
     const choice = this.value('day-repeat');
     const days = this.chosenDays();
-    const repeat = !BY_DAYS.includes(choice) ? choice : days.length ? 'days' : 'once';
+    const repeat = choice !== 'custom' ? choice : days.length ? 'days' : 'once';
     const fields = {
       name, task, repeat, days,
-      color: this.color,
       type: task || kind === 'special' ? '' : kind,
       date: this.editing && /^(19|20|21)\d\d-/.test(this.move.value) ? this.move.value : this.date,
       time: task ? this.time.value : '',
@@ -337,7 +335,7 @@ export class DayPopup {
     }
     this.clear();
     // The next one should not quietly repeat the way this one did
-    this.check('day-repeat', ['task', 'trip'].includes(kind) ? 'once' : 'yearly');
+    this.check('day-repeat', kind === 'task' ? 'once' : 'yearly');
     this.options();
     // It may start on a later day than the one shown, so say that it was saved
     this.summary.textContent = `Saved: ${name}${repeatLabel(fields) ? `, ${repeatLabel(fields).toLowerCase()}` : ''}`;
@@ -389,7 +387,7 @@ export class DayPopup {
     if (event.task) {
       const box = element('input', { type: 'checkbox', checked: Boolean(event.done) });
       box.setAttribute('aria-label', `Done: ${event.name}`);
-      if (event.color) box.style.accentColor = event.color;
+      box.style.accentColor = this.dates.colorFor(event);
       box.addEventListener('change', () => this.dates.setDone(event.id, box.checked, event.date));
       item.append(box, label);
       const detail = [event.time && clock(event.time), repeatLabel(event)].filter(Boolean).join(', ');
@@ -405,9 +403,9 @@ export class DayPopup {
         this.dates.setEventConfetti(event, on);
       });
       const mark = element('span', { className: 'day-mark' });
-      if (event.color) mark.style.background = event.color;
+      mark.style.background = this.dates.colorFor(event);
       item.append(mark, label);
-      const detail = [KINDS.find(([value]) => value === event.type)?.[1], repeatLabel(event)].filter(Boolean).join(', ');
+      const detail = [event.type && KINDS.find(({ id }) => id === event.type)?.label, repeatLabel(event)].filter(Boolean).join(', ');
       if (detail) item.append(element('small', { textContent: detail }));
       item.append(party);
     }

@@ -14,10 +14,6 @@ export const cleanDays = (days) => WEEK.filter((day) => (days || []).includes(da
 
 const same = (a, b) => a.length === b.length && b.every((day) => a.includes(day));
 
-// Which preset a choice of days is
-export const presetOf = (days) =>
-  (same(days, WEEKDAYS) ? 'weekdays' : same(days, WEEKENDS) ? 'weekends' : 'custom');
-
 export const daysLabel = (days) => {
   const chosen = cleanDays(days);
   if (chosen.length === 7) return 'Every day';

@@ -303,6 +303,8 @@
 .dot input:checked + span,
 .dot.any.chosen span { outline: 3px solid var(--text-primary); outline-offset: 2px; }
 
+.day-color-note { flex-basis: 100%; font-size: 11px; color: var(--text-secondary); }
+
 .day-check { display: flex; align-items: center; gap: 8px; min-height: 38px; font-size: 13px; }
 
 .day-month-hint { display: block; margin: 6px 0 0 96px; font-size: 11px; color: var(--text-secondary); }

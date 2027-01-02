@@ -937,36 +937,43 @@ await scenario('previous commit page, Dates tab', {
     expect(await page.isChecked('#festivals-on'), 'the festivals switch is not filled in');
   }
 });
-await scenario('chosen weekdays and a colour', {
+await scenario('picked days and a colour for each kind', {
   date: '2027-03-01T10:00:00',
   settings: { onboardingCompleted: true, newYearSeen: 2027 },
   run: async (page) => {
     const pick = (name, value) => page.click(`input[name="${name}"][value="${value}"]`);
-    const days = () => page.$$eval('input[name="day-on"]:checked', (boxes) => boxes.map((box) => box.value).join());
+    const saved = () => page.evaluate(() => new Promise((done) =>
+      window.chrome.storage.local.get(['myDates', 'kindColors'], done)));
+    const chosen = () => page.$eval('input[name="day-color"]:checked', (input) => input.value);
+    const mark = () => page.$eval('.day-list input[type="checkbox"]', (box) => box.style.accentColor);
     const listed = async (date) => {
       await page.fill('#day-date', date);
       return (await page.textContent('.day-list')).includes('Walk');
     };
     await page.click('#add-btn');
-    await pick('day-repeat', 'weekdays');
-    expect(await days() === '1,2,3,4,5', 'Weekdays did not pick Monday to Friday');
-    await pick('day-on', '5');
-    expect(await page.isChecked('input[name="day-repeat"][value="custom"]'), 'four days is still called Weekdays');
-    await pick('day-on', '5');
-    expect(await page.isChecked('input[name="day-repeat"][value="weekdays"]'), 'five days is not Weekdays again');
+    expect(await page.locator('input[name="day-kind"]').count() === 4, 'wrong kinds');
+    expect(await chosen() === '#2f80ed', 'a task does not start blue');
+    await pick('day-kind', 'birthday');
+    expect(await chosen() === '#f260b0', 'a birthday does not start pink');
+    await pick('day-kind', 'task');
+    await pick('day-repeat', 'custom');
+    for (const day of ['2', '3', '4', '5']) await pick('day-on', day);
     await pick('day-at', '07:00');
-    await pick('day-color', '#34b56a');
     await page.fill('#day-name', 'Walk');
     await page.click('.day-save');
-    const [item] = await page.evaluate(() => new Promise((done) =>
-      window.chrome.storage.local.get(['myDates'], ({ myDates }) => done(myDates))));
-    expect(item.repeat === 'days' && item.days.join() === '1,2,3,4,5' && item.color === '#34b56a' && item.time === '07:00',
-      `saved ${JSON.stringify(item)}`);
+    const [item] = (await saved()).myDates;
+    expect(item.repeat === 'days' && item.days.join() === '1,2,3,4,5' && !item.color, `saved ${JSON.stringify(item)}`);
     expect(await page.isChecked('input[name="day-repeat"][value="once"]'), 'the next entry would repeat too');
     expect(await listed('2027-03-05') && !await listed('2027-03-06') && await listed('2027-03-08'), 'wrong days');
-    await page.fill('#day-date', '2027-03-08');
-    await page.click('[aria-label="Edit Walk"]');
-    expect(await days() === '1,2,3,4,5' && await page.isChecked('input[name="day-color"][value="#34b56a"]'), 'editing lost a choice');
+    await pick('day-color', '#2ec5c5');
+    expect((await saved()).kindColors.task === '#2ec5c5', 'the colour was not kept');
+    expect(await mark() === 'rgb(46, 197, 197)', 'the task already there did not change colour');
+    await pick('day-kind', 'birthday');
+    expect(await chosen() === '#f260b0', 'birthdays changed with tasks');
+    await page.reload();
+    await page.clock.runFor(2000);
+    await page.click('#add-btn');
+    expect(await chosen() === '#2ec5c5', 'the colour was lost on the next tab');
   }
 });
 
@@ -986,7 +993,7 @@ await scenario('local tools: another day and the other popups', {
           await page.isChecked('input[name="day-repeat"][value="monthly"]'), 'the line was misread');
       } else if (key === 'f') {
         expect(!await page.isVisible('#day-name'), 'F showed the form before a kind was picked');
-        await page.click('input[name="day-kind"][value="trip"]');
+        await page.click('input[name="day-kind"][value="anniversary"]');
         expect(await page.isVisible('#day-name'), 'F hid the form after a pick');
       }
       await page.click('.day-close');

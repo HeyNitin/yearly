@@ -123,8 +123,8 @@ function designs() {
     if (at) time = `${pad((Number(at[1]) % 12) + (at[3].toLowerCase() === 'pm' ? 12 : 0))}:${at[2] || '00'}`;
     const names = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
     let days = null;
-    if (take(/\b(every )?weekdays?\b/i)) repeat = 'weekdays';
-    else if (take(/\b(every )?weekends?\b/i)) repeat = 'weekends';
+    if (take(/\b(every )?weekdays?\b/i)) [repeat, days] = ['custom', [1, 2, 3, 4, 5]];
+    else if (take(/\b(every )?weekends?\b/i)) [repeat, days] = ['custom', [6, 0]];
     else if (take(/\b(every ?day|daily)\b/i)) repeat = 'daily';
     else if (take(/\b(every week|weekly)\b/i)) repeat = 'weekly';
     else if (take(/\b(every month|monthly)\b/i)) repeat = 'monthly';
@@ -136,7 +136,6 @@ function designs() {
     }
     if (/\bbirthday\b/i.test(text)) kind = 'birthday';
     else if (/\banniversary\b/i.test(text)) kind = 'anniversary';
-    else if (/\btrip\b/i.test(text)) kind = 'trip';
 
     choose('day-kind', kind);
     if (repeat === 'custom') {
@@ -146,7 +145,7 @@ function designs() {
       const first = find('input[name="day-on"]:checked');
       first.dispatchEvent(new Event('change', { bubbles: true }));
     } else {
-      choose('day-repeat', repeat || (['task', 'trip'].includes(kind) ? 'once' : 'yearly'));
+      choose('day-repeat', repeat || (kind === 'task' ? 'once' : 'yearly'));
     }
     const clock = find('#day-time');
     clock.value = time;

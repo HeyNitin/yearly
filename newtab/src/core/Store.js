@@ -20,7 +20,7 @@ export class Store {
 
   async load() {
     return new Promise((resolve) => {
-      storage.get(['theme', 'precision', 'layout', 'monochromeMode', 'gridUnit', 'clockUnit', 'onboardingCompleted', 'newYearSeen', 'yearWord', 'yearWordHidden', 'myDates', 'removedFestivals', 'festivalsOn', 'celebratedOn', 'confettiOn', 'festivalConfetti', 'whatsNewSeen', 'popupShownOn', 'removedDates', 'taskAsked'], (result) => {
+      storage.get(['theme', 'precision', 'layout', 'monochromeMode', 'gridUnit', 'clockUnit', 'onboardingCompleted', 'newYearSeen', 'yearWord', 'yearWordHidden', 'myDates', 'removedFestivals', 'festivalsOn', 'celebratedOn', 'confettiOn', 'festivalConfetti', 'whatsNewSeen', 'popupShownOn', 'removedDates', 'taskAsked', 'kindColors'], (result) => {
         const settings = {
           theme: result.theme || this.defaults.theme,
           precision: result.precision || this.defaults.precision,
@@ -39,6 +39,7 @@ export class Store {
           celebratedOn: result.celebratedOn || null,
           confettiOn: result.confettiOn, // on until turned off
           festivalConfetti: result.festivalConfetti || {},
+          kindColors: result.kindColors || {},
           whatsNewSeen: result.whatsNewSeen || null,
           popupShownOn: result.popupShownOn || null,
           removedDates: result.removedDates || [],
@@ -104,6 +105,10 @@ export class Store {
 
   setConfettiOn(confettiOn) {
     storage.set({ confettiOn });
+  }
+
+  setKindColors(kindColors) {
+    storage.set({ kindColors });
   }
 
   setFestivalConfetti(festivalConfetti) {

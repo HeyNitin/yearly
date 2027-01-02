@@ -9,6 +9,7 @@ import { getRegion } from '../utils/dateUtils.js';
 import { storage } from '../core/storage.js';
 import { format } from '../jar/reminders.js';
 import { cleanDays } from './repeat.js';
+import { colorOf, kindOf } from './kinds.js';
 
 export const REPEATS = ['once', 'daily', 'days', 'weekly', 'monthly', 'yearly'];
 const DONE_KEPT = 400;
@@ -18,19 +19,21 @@ export class DateBook {
     this.store = store;
     // { id, name, date: 'YYYY-MM-DD', repeat, updated } and either
     // confetti (a special day) or task, time: 'HH:MM' or '', done, doneOn.
-    // Optional: color '#rrggbb', days [0-6] when repeat is 'days', and type
-    // (birthday, anniversary or trip)
+    // Optional: days [0-6] when repeat is 'days', and type (birthday or
+    // anniversary)
     this.mine = [];
     this.gone = []; // ids of your removed entries, so a backup can't bring them back
     this.removed = []; // festival ids
     this.festivalsOn = false;
     this.confettiOn = true;
     this.festivalConfetti = {}; // festival id -> choice, where changed
+    this.kindColors = {}; // kind -> '#rrggbb', where changed
     this.listeners = [];
     this.queue = Promise.resolve();
   }
 
-  init({ myDates, removedDates, removedFestivals, festivalsOn, confettiOn, festivalConfetti }) {
+  init({ myDates, removedDates, removedFestivals, festivalsOn, confettiOn, festivalConfetti, kindColors }) {
+    this.kindColors = kindColors ?? {};
     this.festivalConfetti = festivalConfetti ?? {};
     this.confettiOn = confettiOn ?? true;
     this.mine = myDates;
@@ -40,8 +43,9 @@ export class DateBook {
     this.festivalsOn = festivalsOn ?? getRegion() === 'south-asia';
     // Keeps a second open tab up to date
     globalThis.chrome?.storage?.onChanged?.addListener((changes) => {
-      if (!changes.myDates) return;
-      this.mine = changes.myDates.newValue || [];
+      if (!changes.myDates && !changes.kindColors) return;
+      if (changes.myDates) this.mine = changes.myDates.newValue || [];
+      if (changes.kindColors) this.kindColors = changes.kindColors.newValue || {};
       this.changed();
     });
     this.changed();
@@ -133,6 +137,17 @@ export class DateBook {
   dueTasks(now = new Date()) {
     return this.mine.map((item) => latestDue(item, now)).filter((task) => task && !task.done)
       .sort((a, b) => `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`));
+  }
+
+  // The colour of an entry of yours, by its kind
+  colorFor(event) {
+    return colorOf(kindOf(event), this.kindColors);
+  }
+
+  setKindColor(kind, color) {
+    this.kindColors = { ...this.kindColors, [kind]: color };
+    this.store.setKindColors(this.kindColors);
+    this.changed();
   }
 
   confettiFor(event) {
@@ -231,9 +246,8 @@ const read = (text) => {
 
 // A task and a special day keep different things. `yearly` is still saved for
 // copies of Yearly that don't know about `repeat`.
-const build = (id, { name, date, task = false, time = '', done = false, doneOn = [], repeat = 'once', confetti = false, color = '', days = [], type = '' }) => {
+const build = (id, { name, date, task = false, time = '', done = false, doneOn = [], repeat = 'once', confetti = false, days = [], type = '' }) => {
   const shared = { id, name, date, repeat, yearly: repeat === 'yearly', updated: Date.now() };
-  if (/^#[0-9a-f]{6}$/i.test(color)) shared.color = color;
   if (repeat === 'days') shared.days = cleanDays(days);
   if (!task && type) shared.type = type;
   return task
