@@ -1,6 +1,6 @@
 /**
  * OnboardingModal.js
- * 6-step onboarding wizard for first-time users
+ * 7-step onboarding wizard for first-time users
  */
 
 import { JAR_ICON } from './jarIcon.js';
@@ -10,7 +10,7 @@ export class OnboardingModal {
     this.store = store;
     this.onComplete = onComplete;
     this.currentStep = 0;
-    this.totalSteps = 6;
+    this.totalSteps = 7;
     this.modal = null;
     this.isTransitioning = false;
   }
@@ -61,9 +61,10 @@ export class OnboardingModal {
       case 0: return this.getWelcomeStep();
       case 1: return this.getJarStep();
       case 2: return this.getVisualizationStep();
-      case 3: return this.getLayoutsStep();
-      case 4: return this.getDatesStep();
-      case 5: return this.getCustomizeStep();
+      case 3: return this.getFocusStep();
+      case 4: return this.getLayoutsStep();
+      case 5: return this.getDatesStep();
+      case 6: return this.getCustomizeStep();
       default: return '';
     }
   }
@@ -118,7 +119,43 @@ export class OnboardingModal {
           </div>
           <div class="feature-text">
             <strong>Your day beside it</strong>
-            <span>Tasks, habit dots, a focus timer that rings and what’s coming up</span>
+            <span>Today’s tasks on the left, what’s coming up on the right</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  getFocusStep() {
+    return `
+      <h2>Focus and Habits</h2>
+      <p>In the Today panel, next to the rings:</p>
+      <div class="customize-features">
+        <div class="feature-item">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg>
+          </div>
+          <div class="feature-text">
+            <strong>The one thing</strong>
+            <span>Write the one thing you want done today</span>
+          </div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61 1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.96 8.96 0 0 0 12 4a9 9 0 1 0 9 9c0-2.12-.74-4.07-1.97-5.61z"/></svg>
+          </div>
+          <div class="feature-text">
+            <strong>Focus timer</strong>
+            <span>15, 25, 50 or your own minutes. It rings while Yearly is open</span>
+          </div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>
+          </div>
+          <div class="feature-text">
+            <strong>Habit dots</strong>
+            <span>Up to three habits. Tap today’s circle when you’ve done one</span>
           </div>
         </div>
       </div>

@@ -200,9 +200,9 @@ await scenario('the tour keeps one size', {
   settings: {},
   run: async (page) => {
     const sizes = new Set();
-    for (let step = 0; step < 6; step++) {
+    for (let step = 0; step < 7; step++) {
       sizes.add(await page.evaluate(() => document.querySelector('.onboarding-content').offsetHeight));
-      if (step < 5) {
+      if (step < 6) {
         await page.click('.onboarding-btn.next');
         await page.clock.runFor(600);
       }
@@ -334,14 +334,19 @@ await scenario('first run tour', {
     await page.click('.onboarding-btn.next');
     await page.waitForTimeout(400);
     expect((await page.textContent('.onboarding-step h2')) === 'Meet the Memory Jar', 'jar slide missing');
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 2; i++) {
+      await page.click('.onboarding-btn.next');
+      await page.waitForTimeout(400);
+    }
+    expect((await page.textContent('.onboarding-step h2')) === 'Focus and Habits', 'focus and habits slide missing');
+    for (let i = 0; i < 2; i++) {
       await page.click('.onboarding-btn.next');
       await page.waitForTimeout(400);
     }
     expect((await page.textContent('.onboarding-step h2')) === 'Plan Your Days', 'planning slide missing');
     const slide = await page.textContent('.onboarding-step');
     expect(slide.includes('Reminders') && slide.includes('Backup and restore'), 'reminders or backup missing from the tour');
-    expect(await page.locator('.progress-dot').count() === 6, 'wrong number of dots');
+    expect(await page.locator('.progress-dot').count() === 7, 'wrong number of dots');
   }
 });
 const panelOpen = (page) => page.locator('#notify-panel').isVisible();
@@ -736,7 +741,7 @@ const pointer = (page) => page.evaluate(() => document.querySelector('.guide-poi
 for (const [name, leave] of [
   ['skips the tour', (page) => page.click('.onboarding-skip')],
   ['finishes the tour', async (page) => {
-    for (let step = 0; step < 6; step++) {
+    for (let step = 0; step < 7; step++) {
       await page.click('.onboarding-btn.next');
       await page.clock.runFor(500);
     }

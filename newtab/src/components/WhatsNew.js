@@ -42,8 +42,17 @@ export class WhatsNew {
                 <svg viewBox="0 0 24 24"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61 1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.96 8.96 0 0 0 12 4a9 9 0 1 0 9 9c0-2.12-.74-4.07-1.97-5.61z"/></svg>
               </div>
               <div class="feature-text">
-                <strong>Focus and habits</strong>
-                <span>One thing for today, a timer that rings and habit dots</span>
+                <strong>Focus timer</strong>
+                <span>Rings when you’re done</span>
+              </div>
+            </div>
+            <div class="feature-item">
+              <div class="feature-icon">
+                <svg viewBox="0 0 24 24"><path d="M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>
+              </div>
+              <div class="feature-text">
+                <strong>Habit dots</strong>
+                <span>Tick off up to three habits</span>
               </div>
             </div>
             <div class="feature-item">
@@ -51,8 +60,8 @@ export class WhatsNew {
                 <svg viewBox="0 0 24 24"><path d="M12 6a2 2 0 0 0 2-2c0-.4-.1-.7-.3-1L12 0l-1.7 3c-.2.3-.3.6-.3 1a2 2 0 0 0 2 2zm6 3h-5V7h-2v2H6a3 3 0 0 0-3 3v10h18V12a3 3 0 0 0-3-3z"/></svg>
               </div>
               <div class="feature-text">
-                <strong>Birthdays and colourful slips</strong>
-                <span>Mark your own birthday, and colour your jar slips by moment</span>
+                <strong>Birthdays and slips</strong>
+                <span>Your birthday, and colour slips</span>
               </div>
             </div>
             <div class="feature-item">
@@ -60,8 +69,8 @@ export class WhatsNew {
                 <svg viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4a7.5 7.5 0 0 0-6.64 4.04A5.99 5.99 0 0 0 6 20h13a5 5 0 0 0 .35-9.96z"/></svg>
               </div>
               <div class="feature-text">
-                <strong>Your setup follows you</strong>
-                <span>Drive backup now keeps habits and settings too</span>
+                <strong>Fuller backup</strong>
+                <span>Drive keeps habits and settings</span>
               </div>
             </div>
           </div>

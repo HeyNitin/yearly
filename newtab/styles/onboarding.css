@@ -259,8 +259,25 @@
   gap: 10px;
 }
 
+.whats-new .onboarding-content {
+  width: 600px;
+}
+
+.whats-new .customize-features {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
 .whats-new .feature-item {
-  padding: 10px 14px;
+  gap: 12px;
+  padding: 10px 12px;
+}
+
+@media (max-width: 600px) {
+  .whats-new .customize-features {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Customize Step - Feature List */
