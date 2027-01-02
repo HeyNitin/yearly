@@ -712,6 +712,8 @@ await scenario('web demo counts clicks, never what is typed', {
       expect(names.includes(name), `not counted: ${name}`);
     }
     expect(sent[0].properties.utm_source === 'reddit', 'campaign tag lost');
+    const visits = new Set(sent.map(({ properties }) => properties.$session_id));
+    expect(visits.size === 1 && /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test([...visits][0]), 'visit id is not one UUIDv7');
     expect(!JSON.stringify(sent).includes('peacock'), 'typed words were sent');
   }
 });
