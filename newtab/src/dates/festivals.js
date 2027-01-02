@@ -12,6 +12,31 @@
 // Milad-un-Nabi is also observed by many as Barah Wafat.
 export const QUIET = ['Good Friday', 'Milad-un-Nabi', 'Gandhi Jayanti', 'Buddha Purnima'];
 
+// What the share picture says. A festival not listed gets "Happy <name>".
+// Days of reflection are only named.
+const OWN_WORDS = {
+  "New Year's Day": 'Happy New Year',
+  'Christmas': 'Merry Christmas',
+  'Eid al-Fitr': 'Eid Mubarak',
+  'Eid al-Adha': 'Eid al-Adha Mubarak',
+  'Gudi Padwa / Ugadi': 'Happy Gudi Padwa and Ugadi',
+  'Guru Nanak Jayanti': 'Happy Gurpurab'
+};
+
+// `events` are today's, festivals and your own days alike
+export function greetingFor(events) {
+  const wishes = [];
+  const names = [];
+  events.forEach(({ kind, name }) => {
+    if (kind !== 'festival' || QUIET.includes(name)) names.push(name);
+    else wishes.push(OWN_WORDS[name] || `Happy ${name}`);
+  });
+  // "Happy Makar Sankranti and Pongal" rather than "Happy" twice
+  const wish = wishes.map((words, i) => (i ? words.replace(/^Happy /, '') : words)).join(' and ');
+  if (!wish) return names.length ? `Today is ${names.join(' and ')}` : '';
+  return [wish, ...names].join(' · ');
+}
+
 const FIXED = [
   ['01-01', "New Year's Day"],
   ['01-26', 'Republic Day'],

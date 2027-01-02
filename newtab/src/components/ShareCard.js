@@ -37,13 +37,13 @@ export class ShareCard {
   // What is being celebrated today, if anything
   today() {
     const info = this.celebration?.info;
-    return { names: info?.names || [], effects: info?.confetti ? effectsFor(info.events) : [] };
+    return { greeting: info?.greeting || '', effects: info?.confetti ? effectsFor(info.events) : [] };
   }
 
   async open() {
     if (this.panel) return;
     await document.fonts.ready;
-    const { names, effects } = this.today();
+    const { greeting, effects } = this.today();
     this.scenes = effects.map(({ scene, narrow }) => ({ draw: scene(), narrow }));
 
     const panel = document.createElement('div');
@@ -60,7 +60,7 @@ export class ShareCard {
         </div>
         <p class="share-note" role="status"></p>
       </div>`;
-    this.canvas = this.draw(names);
+    this.canvas = this.draw(greeting);
     this.canvas.className = 'share-preview';
     panel.querySelector('.share-actions').before(this.canvas);
     document.body.append(panel);
@@ -88,7 +88,7 @@ export class ShareCard {
       const start = performance.now();
       const frame = (time) => {
         if (this.panel !== panel) return;
-        this.paint(this.canvas, names, Math.max(0, time - start) / 1000 + 3);
+        this.paint(this.canvas, greeting, Math.max(0, time - start) / 1000 + 3);
         requestAnimationFrame(frame);
       };
       requestAnimationFrame(frame);
@@ -160,21 +160,21 @@ export class ShareCard {
   async record() {
     const type = videoType();
     const button = this.panel.querySelector('#share-video');
-    const { names } = this.today();
-    const canvas = this.draw(names);
+    const { greeting } = this.today();
+    const canvas = this.draw(greeting);
     const recorder = new MediaRecorder(canvas.captureStream(30), { mimeType: type, videoBitsPerSecond: 6000000 });
     const parts = [];
     recorder.addEventListener('dataavailable', (e) => e.data.size && parts.push(e.data));
     const stopped = new Promise((done) => recorder.addEventListener('stop', done));
     button.disabled = true;
     this.say(`Making a ${VIDEO_SECONDS} second video. Keep this tab open.`);
-    this.paint(canvas, names, 0);
+    this.paint(canvas, greeting, 0);
     recorder.start();
     const start = performance.now();
     await new Promise((done) => {
       const frame = (time) => {
         const seconds = Math.max(0, time - start) / 1000;
-        this.paint(canvas, names, seconds);
+        this.paint(canvas, greeting, seconds);
         if (seconds < VIDEO_SECONDS) requestAnimationFrame(frame);
         else done();
       };
@@ -187,16 +187,16 @@ export class ShareCard {
     this.say('Video saved to your downloads.');
   }
 
-  draw(names = []) {
+  draw(greeting = '') {
     const canvas = document.createElement('canvas');
     canvas.width = SIZE;
     canvas.height = SIZE;
-    this.paint(canvas, names, 3);
+    this.paint(canvas, greeting, 3);
     return canvas;
   }
 
   // One frame, `seconds` into the animation
-  paint(canvas, names, seconds) {
+  paint(canvas, greeting, seconds) {
     const now = new Date();
     const { year, dayOfYear, totalDays, yearProgress } = getDateInfo(now);
 
@@ -221,14 +221,14 @@ export class ShareCard {
       ctx.fillText(text, SIZE / 2, y, SIZE - 120);
     };
 
-    if (names.length) write(`Today is ${names.join(' and ')}`, party ? 225 : 222, 600, 40, color('--text-primary'));
+    if (greeting) write(greeting, party ? 225 : 222, 600, 40, color('--text-primary'));
     write(now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }),
       95, 300, 56, color('--text-primary'));
     write(`${yearProgress.toFixed(2)}% of ${year} completed`, 165, 400, 34, color('--text-secondary'));
 
     // One spoke per day
     const centre = { x: SIZE / 2, y: party ? 560 : 660 };
-    const size = party ? 0.7 : names.length ? 0.94 : 1;
+    const size = party ? 0.7 : greeting ? 0.94 : 1;
     for (let day = 1; day <= totalDays; day++) {
       const angle = ((day - 1) / totalDays) * 2 * Math.PI - Math.PI / 2;
       ctx.beginPath();

@@ -940,6 +940,16 @@ await scenario('share: Lohri names the day and offers the animation as a video',
     expect(/^yearly-2027-01-14\.(mp4|webm)$/.test((await download).suggestedFilename()), 'no video file');
   }
 });
+{
+  const { greetingFor } = await import('../newtab/src/dates/festivals.js');
+  const wish = (...names) => greetingFor(names.map((name) => ({ kind: 'festival', name })));
+  expect(wish('Lohri') === 'Happy Lohri', wish('Lohri'));
+  expect(wish('Makar Sankranti', 'Pongal') === 'Happy Makar Sankranti and Pongal', wish('Makar Sankranti', 'Pongal'));
+  expect(wish('Christmas') === 'Merry Christmas', wish('Christmas'));
+  expect(wish('Independence Day', 'Milad-un-Nabi') === 'Happy Independence Day · Milad-un-Nabi', wish('Independence Day', 'Milad-un-Nabi'));
+  expect(wish('Good Friday') === 'Today is Good Friday', wish('Good Friday'));
+  expect(greetingFor([{ kind: 'special', name: 'Diwali' }]) === 'Today is Diwali', 'your own day got a wish');
+}
 await scenario('calendar and colours', {
   date: '2027-03-01T10:00:00',
   settings: { onboardingCompleted: true, newYearSeen: 2027,

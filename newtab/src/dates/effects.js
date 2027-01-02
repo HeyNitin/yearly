@@ -124,7 +124,8 @@ function bonfire() {
     glow.addColorStop(0, `rgba(255, 140, 20, ${0.38 + Math.sin(t * 9) * 0.04})`);
     glow.addColorStop(1, 'rgba(255, 90, 0, 0)');
     ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, width, height);
+    // Past the edges, so the share picture, which draws this smaller, has no box
+    ctx.fillRect(-width, 0, width * 3, height * 2);
 
     // Back to front, each layer smaller and brighter
     [['#d9360b', 1], ['#ff7a00', 0.72], ['#ffb300', 0.5], ['#ffe47a', 0.28]].forEach(([color, scale], layer) => {

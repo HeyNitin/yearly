@@ -5,6 +5,7 @@
  */
 
 import { celebrate, effectsFor } from './effects.js';
+import { greetingFor } from './festivals.js';
 
 const NEW_YEAR = "New Year's Day";
 
@@ -47,15 +48,17 @@ export class Celebration {
   today(year, dayOfYear) {
     const events = this.dates.eventsFor(year).filter(({ day, task }) => day === dayOfYear && !task);
     const names = events.map(({ name }) => name);
+    const named = [...events];
     const celebrated = events.filter((event) => this.dates.confettiFor(event));
 
     // New Year is celebrated even with festivals turned off, unless removed
     if (dayOfYear === 1 && !names.includes(NEW_YEAR) && !this.dates.removed.includes(NEW_YEAR)) {
       names.push(NEW_YEAR);
-      const newYear = { kind: 'festival', id: NEW_YEAR };
+      const newYear = { kind: 'festival', id: NEW_YEAR, name: NEW_YEAR };
+      named.unshift(newYear);
       if (this.dates.confettiFor(newYear)) celebrated.push(newYear);
     }
-    return { names, events: celebrated, confetti: celebrated.length > 0 && this.dates.confettiOn };
+    return { names, greeting: greetingFor(named), events: celebrated, confetti: celebrated.length > 0 && this.dates.confettiOn };
   }
 
   render() {
