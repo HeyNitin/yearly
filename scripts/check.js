@@ -114,17 +114,16 @@ async function scenario(name, { visited, site, date = '2026-12-28T10:00:00', set
       localStorage.setItem('yearly-demo-guide', 'done');
     });
   }
-  // The real address, served from this folder, with a counter code filled in
+  // The real address, served from this folder, with the counter intercepted
   if (site) {
-    await context.route('https://*.goatcounter.com/**', (route) => {
-      site.push(new URL(route.request().url()));
-      route.fulfill({ status: 204 });
+    await context.route('https://eu.i.posthog.com/**', (route) => {
+      site.push(...JSON.parse(route.request().postData() || '{"batch":[]}').batch);
+      route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, body: '{}' });
     });
     await context.route('https://yearly.heynitin.com/**', async (route) => {
       const path = new URL(route.request().url()).pathname;
       const response = await fetch(new URL(path, url));
-      let body = Buffer.from(await response.arrayBuffer());
-      if (path === '/web/track.js') body = body.toString().replace("const CODE = '';", "const CODE = 'test';");
+      const body = Buffer.from(await response.arrayBuffer());
       route.fulfill({ status: response.status, contentType: response.headers.get('content-type') || 'text/html', body });
     });
   }
@@ -708,12 +707,12 @@ await scenario('web demo counts clicks, never what is typed', {
     await page.fill('#jar-text', 'Saw a peacock');
     await page.click('#jar-add');
     await page.waitForSelector('#jar-status:not([hidden])');
-    const names = sent.map((request) => request.searchParams.get('p'));
-    for (const name of ['/newtab/', 'demo-tour-skipped', 'demo-jar-open', 'demo-slip-added']) {
+    const names = sent.map(({ event }) => event);
+    for (const name of ['$pageview', 'yearly demo-tour-skipped', 'yearly demo-jar-open', 'yearly demo-slip-added']) {
       expect(names.includes(name), `not counted: ${name}`);
     }
-    expect(sent[0].searchParams.get('q') === '?utm_source=reddit', 'campaign tag lost');
-    expect(!sent.some((request) => request.href.includes('peacock')), 'typed words were sent');
+    expect(sent[0].properties.utm_source === 'reddit', 'campaign tag lost');
+    expect(!JSON.stringify(sent).includes('peacock'), 'typed words were sent');
   }
 });
 const quiet = [];
