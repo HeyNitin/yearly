@@ -1,0 +1,9 @@
+{
+  "appId": "com.heynitin.memoryjar",
+  "appName": "Memory Jar",
+  "webDir": "www",
+  "plugins": {
+    "SystemBars": { "initialViewportFitValueHint": "cover" },
+    "LocalNotifications": { "smallIcon": "ic_jar", "iconColor": "#E9A93A" }
+  }
+}

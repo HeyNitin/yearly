@@ -5,7 +5,7 @@
  */
 
 import { dueReminder, noteDay } from './reminders.js';
-import { jarYear, MAX_LENGTH } from './JarBook.js';
+import { jarYear } from './JarBook.js';
 import { SWATCHES } from './categories.js';
 import { getSeasons } from '../utils/dateUtils.js';
 
@@ -13,7 +13,7 @@ const UNDO_MS = 10000;
 const SHOWN_SLIPS = 40;
 const FLIGHT_MS = 1600;
 // The count under the slip appears only when space is running out
-const COUNT_FROM = 800;
+const COUNT_LAST = 200;
 const MOUTH = { x: 120, y: 46 };
 
 // Where the nth slip lies in the jar, in the drawing's own units
@@ -67,7 +67,7 @@ export class JarScreen {
     this.lastCheck = null;
     this.last = null;
     this.chosen = null;
-    this.text.maxLength = MAX_LENGTH;
+    this.text.maxLength = book.maxLength;
     this.buildNewForm(element);
 
     this.button.addEventListener('click', () => this.open());
@@ -123,8 +123,8 @@ export class JarScreen {
 
   showLeft() {
     const { length } = this.text.value;
-    this.left.hidden = length < COUNT_FROM;
-    this.left.textContent = `${length} / ${MAX_LENGTH}`;
+    this.left.hidden = length < this.book.maxLength - COUNT_LAST;
+    this.left.textContent = `${length} / ${this.book.maxLength}`;
   }
 
   // Picking is optional: click the chosen one again to clear it

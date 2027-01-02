@@ -1,3 +1,5 @@
 #!/bin/sh
 # Blocks the commit if the checks fail
-npm run --silent check
+npm run --silent check || exit 1
+# The phone app shares the jar; checked where its packages are installed
+if [ -d app/node_modules ]; then npm --prefix app run --silent check; fi

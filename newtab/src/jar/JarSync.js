@@ -1,14 +1,15 @@
 /**
  * JarSync.js
  * Optional backup to Google Drive. Off until connected. Then it syncs the jar
- * and your dates after a change to either, and once a day, which also brings
- * in what was written on another computer.
+ * and your dates after a change to either, and every few minutes
+ * while in use, which also brings in what was written on another computer or in
+ * the Memory Jar phone app.
  */
 
 import { storage } from '../core/storage.js';
 import { signIn, signOut, readBackup, writeBackup } from './drive.js';
 
-const DAY_MS = 20 * 3600000;
+const EVERY_MS = 10 * 60000;
 
 export class JarSync {
   constructor(jar, dates = null, settings = null) {
@@ -16,6 +17,7 @@ export class JarSync {
     this.settings = settings;
     this.books = [['memory-jar.json', jar], ['dates.json', dates], ['settings.json', settings]].filter(([, book]) => book);
     this.state = { on: false, at: 0, mark: '', failed: false };
+    this.every = EVERY_MS; // the phone app sets its own
     this.running = false;
     this.listeners = [];
   }
@@ -39,7 +41,7 @@ export class JarSync {
 
   syncIfNeeded() {
     const { on, at, mark } = this.state;
-    if (on && (mark !== this.mark() || Date.now() - at > DAY_MS)) this.sync();
+    if (on && (mark !== this.mark() || Date.now() - at > this.every)) this.sync();
   }
 
   async connect() {
@@ -73,7 +75,8 @@ export class JarSync {
       }
       const mark = this.mark();
       for (const [index, [name, book]] of this.books.entries()) {
-        await writeBackup(name, backups[index]?.id, book.export());
+        const text = book.export();
+        if (text !== backups[index]?.text) await writeBackup(name, backups[index]?.id, text);
       }
       this.save({ at: Date.now(), mark, failed: false });
     } catch (error) {

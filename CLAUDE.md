@@ -18,6 +18,13 @@ beside the date, which stands in another day for today. It may not move into
 - Extras are started through `optional()` in `main.js`, so one that fails
   cannot blank the page.
 
+## The phone app
+
+`app/` is the Memory Jar as an Android app, built on `newtab/src/jar/` (see
+`app/README.md`). A change to the jar or its backup changes both, and people use
+both on one jar, so run `npm run check` in `app/` too. Never change the backup
+file's format in a way older versions can't read.
+
 ## Before every release
 
 Recheck everything against the code, not from memory, and report each line to

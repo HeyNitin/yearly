@@ -10,13 +10,14 @@ import { MAX_NAME, MAX_OWN, allCategories, mergeCategories } from './categories.
 
 const KEYS = ['jarNotes', 'jarDraft', 'jarReminders', 'jarNudge', 'jarAsked', 'jarRemoved', 'jarCategories'];
 const ASKED_KEPT = 30;
-export const MAX_LENGTH = 1000;
+const MAX_LENGTH = 1000;
 
 // The first jar is 2027's, so slips written in the last days of 2026 go in it
 export const jarYear = (day) => Math.max(2027, Number(day.slice(0, 4)));
 
 export class JarBook {
   constructor() {
+    this.maxLength = MAX_LENGTH; // the phone app sets its own
     this.notes = []; // { id, day: 'YYYY-MM-DD', text, category? }
     this.draft = '';
     this.reminders = DEFAULTS;
@@ -111,7 +112,7 @@ export class JarBook {
 
   async add(text, category) {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    const note = { id, day: noteDay(new Date()), text: text.trim().slice(0, MAX_LENGTH) };
+    const note = { id, day: noteDay(new Date()), text: text.trim().slice(0, this.maxLength) };
     if (category) note.category = category;
     await this.change((notes) => [...notes, note]);
     this.setDraft('');

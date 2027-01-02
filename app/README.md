@@ -1,0 +1,32 @@
+# Memory Jar for Android
+
+Only the Memory Jar from Yearly, as a phone app. No account and no server.
+
+- The jar itself is the extension's code, from `../newtab/src/jar/`. `src/` holds
+  what differs on a phone: settings, reminders, saving and Google sign-in.
+- Slips can be 2,027 characters here, and 1,000 in the extension.
+- Backup uses the same file in the same hidden Google Drive folder as the
+  extension, so both share one jar. That only works while the app's Google
+  client ID is in the extension's Google Cloud project (501526163341).
+
+## Build the APK, on a Mac
+
+    cd app
+    npm run apk
+
+The app file lands in `app/dist/`. The first run makes the signing key in
+`~/.android/memory-jar.jks`, with its password in `memory-jar.properties` beside
+it. Back both up: without them, phones refuse updates to the installed app.
+
+For Drive backup, create an **Android** client ID once in Google Cloud, with the
+package name and SHA-1 the build prints at the end.
+
+## Check it
+
+`npm install` here and in the folder above, then `npm run check`. It runs the app
+at phone size with a stand-in phone and Drive, then the app and the real
+extension sharing one jar. It can't build the Android half.
+
+## New version
+
+Raise `version` in `package.json`. Android's build number follows from it.
