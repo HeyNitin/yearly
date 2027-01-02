@@ -43,6 +43,18 @@
   transform: scale(0.9);
 }
 
+/* The tour keeps one size from step to step, room for its longest one. A short
+   screen caps it with max-height and the step scrolls. */
+.onboarding-modal:not(.whats-new) .onboarding-content {
+  height: 590px;
+}
+
+@media (max-width: 600px) {
+  .onboarding-modal:not(.whats-new) .onboarding-content {
+    height: 630px;
+  }
+}
+
 /* Skip Button */
 .onboarding-skip {
   position: absolute;
@@ -68,6 +80,7 @@
 .onboarding-step {
   padding: 40px 40px 30px;
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   opacity: 1;
   transform: translateX(0);

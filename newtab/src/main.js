@@ -12,6 +12,7 @@ import { SettingsModal } from './components/SettingsModal.js';
 import { OnboardingModal } from './components/OnboardingModal.js';
 import { WhatsNew, RELEASE } from './components/WhatsNew.js';
 import { Notifications } from './components/Notifications.js';
+import { startPointers } from './components/Pointers.js';
 import { Tooltip } from './components/Tooltip.js';
 import { NewYear } from './components/NewYear.js';
 import { ShareCard } from './components/ShareCard.js';
@@ -160,8 +161,10 @@ class App {
       // Keeps the layout they start on. Unsaved, finishing the tour would turn
       // the next tab into the old default, Clock.
       this.store.setLayout(settings.layout);
-      const onboarding = new OnboardingModal(this.store, () => {});
-      onboarding.show();
+      new OnboardingModal(this.store, () => optional(() => startPointers({ fromStart: true }))).show();
+    } else {
+      // Whatever a new user has not closed yet. Nothing for anyone else.
+      optional(() => startPointers());
     }
   }
 

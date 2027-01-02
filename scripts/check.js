@@ -196,6 +196,20 @@ const expect = (condition, message) => {
   if (!condition) throw new Error(message);
 };
 
+await scenario('the tour keeps one size', {
+  settings: {},
+  run: async (page) => {
+    const sizes = new Set();
+    for (let step = 0; step < 6; step++) {
+      sizes.add(await page.evaluate(() => document.querySelector('.onboarding-content').offsetHeight));
+      if (step < 5) {
+        await page.click('.onboarding-btn.next');
+        await page.clock.runFor(600);
+      }
+    }
+    expect(sizes.size === 1, `the tour changed height: ${[...sizes].join(', ')}`);
+  }
+});
 for (const [name, settings, layout] of [
   ['a new user keeps the starting layout', {}, 'circular-calendar'],
   ['an older user without a saved layout stays on Clock', { onboardingCompleted: true }, 'clock']
@@ -701,7 +715,7 @@ for (const [name, settings] of [['extension', { onboardingCompleted: true }], ['
   });
 }
 const jarBase = { onboardingCompleted: true, newYearSeen: 2027 };
-const pointer = (page) => page.evaluate(() => document.querySelector('.demo-pointer strong')?.textContent || '');
+const pointer = (page) => page.evaluate(() => document.querySelector('.guide-pointer strong')?.textContent || '');
 for (const [name, leave] of [
   ['skips the tour', (page) => page.click('.onboarding-skip')],
   ['finishes the tour', async (page) => {
@@ -711,29 +725,42 @@ for (const [name, leave] of [
     }
   }]
 ]) {
-  await scenario(`web demo, visitor ${name}`, {
-    date: '2027-01-02T10:00:00',
-    run: async (page) => {
-      expect(await page.locator('.onboarding-modal').count() === 1, 'no tour');
-      expect(await page.locator('.new-year-skip').count() === 0, 'new year screen over the tour');
-      await leave(page);
-      await page.clock.runFor(1000);
-      expect(await pointer(page) === 'Add your memories here', 'no jar pointer');
-      await page.click('#jar-btn');
-      await page.clock.runFor(1000);
-      expect(await pointer(page) === '', 'pointer over the jar screen');
-      await page.click('#jar-close');
-      await page.clock.runFor(1000);
-      expect(await pointer(page) === 'Make it yours', 'no settings pointer');
-      await page.click('.demo-pointer button');
-      await page.clock.runFor(1000);
-      expect(await pointer(page) === '', 'pointer did not close');
-      await page.reload();
-      await page.clock.runFor(2000);
-      expect(await pointer(page) === '' && await page.locator('.onboarding-modal').count() === 0, 'guide shown again');
-      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('yearly-settings')).layout) === 'circular-calendar', 'layout changed after the tour');
-    }
-  });
+  for (const who of ['web demo, visitor', 'extension, new user']) {
+    const web = who.startsWith('web');
+    await scenario(`${who} ${name}`, {
+      date: '2027-01-02T10:00:00',
+      ...(web ? {} : { settings: {} }),
+      run: async (page) => {
+        expect(await page.locator('.onboarding-modal').count() === 1, 'no tour');
+        expect(await page.locator('.new-year-skip').count() === 0, 'new year screen over the tour');
+        await leave(page);
+        await page.clock.runFor(1000);
+        expect(await pointer(page) === 'Add your memories here', 'no jar pointer');
+        await page.click('#jar-btn');
+        await page.clock.runFor(1000);
+        expect(await pointer(page) === '', 'pointer over the jar screen');
+        await page.click('#jar-close');
+        await page.clock.runFor(1000);
+        expect(await pointer(page) === 'Make it yours', 'no settings pointer');
+        // Not closed yet, so the next tab still has it
+        await page.reload();
+        await page.clock.runFor(2000);
+        if (await page.isVisible('.new-year-skip')) await page.click('.new-year-skip');
+        await page.clock.runFor(1000);
+        expect(await pointer(page) === 'Make it yours', 'the pointer was lost with the tab');
+        await page.click('.guide-pointer button');
+        await page.clock.runFor(1000);
+        expect(await pointer(page) === '', 'pointer did not close');
+        await page.reload();
+        await page.clock.runFor(2000);
+        expect(await pointer(page) === '' && await page.locator('.onboarding-modal').count() === 0, 'guide shown again');
+        const layout = await page.evaluate((demo) => (demo
+          ? JSON.parse(localStorage.getItem('yearly-settings'))
+          : JSON.parse(sessionStorage.getItem('stub'))).layout, web);
+        expect(layout === 'circular-calendar', 'layout changed after the tour');
+      }
+    });
+  }
 }
 const sent = [];
 await scenario('web demo counts clicks, never what is typed', {
@@ -764,7 +791,7 @@ await scenario('extension sends no counts', {
   run: async (page) => {
     await page.click('#settings-btn');
     expect(quiet.length === 0, 'the extension sent a count');
-    expect(await page.locator('.demo-pointer').count() === 0, 'demo pointer in the extension');
+    expect(await page.locator('.guide-pointer').count() === 0, 'pointers shown to someone who did not just take the tour');
   }
 });
 await scenario('memory jar: write, seal, undo', {
