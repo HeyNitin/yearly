@@ -692,6 +692,7 @@ for (const [name, leave] of [
       await page.reload();
       await page.clock.runFor(2000);
       expect(await pointer(page) === '' && await page.locator('.onboarding-modal').count() === 0, 'guide shown again');
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('yearly-settings')).layout) === 'circular-calendar', 'layout changed after the tour');
     }
   });
 }

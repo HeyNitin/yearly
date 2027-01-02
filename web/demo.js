@@ -86,7 +86,10 @@ function pointers() {
   timer = setInterval(show, 300);
 }
 
-export function startDemo(store, { onboardingCompleted }, { preview }) {
+export function startDemo(store, { onboardingCompleted, layout }, { preview }) {
+  // Keeps the layout a first-time visitor sees. Unsaved, a finished tour would
+  // turn the next visit into the old default, Clock.
+  if (!onboardingCompleted) store.setLayout(layout);
   const style = document.createElement('link');
   style.rel = 'stylesheet';
   style.href = new URL('demo.css', import.meta.url).href;
