@@ -461,7 +461,7 @@ export class DayPopup {
     if (this.editing === event.id) item.classList.add('editing');
 
     const asking = this.removing === event.id;
-    const remove = element('button', { type: 'button', className: 'day-remove', textContent: asking ? (['once', 'yearly'].includes(event.repeat) ? 'Remove?' : 'Remove all?') : '×' });
+    const remove = element('button', { type: 'button', className: 'day-remove', textContent: asking ? 'Remove?' : '×' });
     remove.setAttribute('aria-label', asking ? `Yes, remove ${event.name}` : `Remove ${event.name}`);
     remove.addEventListener('click', () => {
       if (asking) {
