@@ -5,6 +5,7 @@
  */
 
 import { celebrate } from './effects.js';
+import { repeatLabel } from './repeat.js';
 import { getDateInfo } from '../utils/dateUtils.js';
 
 export class DatesPanel {
@@ -98,7 +99,7 @@ export class DatesPanel {
   fill(list, events, emptyText) {
     list.replaceChildren(...events.map((event) => {
       const [year, month, day] = event.date.split('-').map(Number);
-      const often = { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly' }[event.repeat];
+      const often = event.repeat !== 'yearly' && repeatLabel(event);
       const when = often || new Date(year, month - 1, day).toLocaleDateString('en-US', {
         month: 'short',
         day: 'numeric',

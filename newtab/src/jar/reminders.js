@@ -4,7 +4,7 @@
  */
 
 export const SLOTS = { morning: [6, 12], afternoon: [12, 14], evening: [20, 24] };
-export const DEFAULTS = { on: true, every: 'daily', slots: ['evening'], weekday: 0 };
+export const DEFAULTS = { on: true, every: 'daily', slots: ['evening'], weekday: 0, days: [1, 2, 3, 4, 5] };
 
 const pad = (n) => String(n).padStart(2, '0');
 export const format = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -26,7 +26,8 @@ export function dueReminder(now, settings, notes) {
   const today = format(now);
   const writtenSince = (day) => notes.some((note) => note.day >= day);
 
-  if (settings.every === 'daily') {
+  if (settings.every === 'daily' || settings.every === 'days') {
+    if (settings.every === 'days' && !settings.days.includes(now.getDay())) return null;
     const slot = settings.slots.find((name) => hour >= SLOTS[name][0] && hour < SLOTS[name][1]);
     return slot && !writtenSince(today) ? `${today}:${slot}` : null;
   }

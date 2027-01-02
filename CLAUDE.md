@@ -3,6 +3,13 @@
 Chrome new-tab extension in plain JavaScript, no build step. `newtab/` is also
 served as a web demo by GitHub Pages.
 
+## Running it locally
+
+`python3 -m http.server 8000` from the repo root, then open
+http://localhost:8000/newtab/. On localhost only, `web/dev.js` adds a pencil
+beside the date (it stands in another day for today) and the popup layouts B to
+F. Neither may move into `newtab/`.
+
 ## Before every commit
 
 - Run `npm install` once per clone. It also turns on the pre-commit hook.

@@ -148,6 +148,12 @@ class App {
       import('../../web/demo.js')
         .then(({ startDemo }) => startDemo(this.store, settings, { preview }))
         .catch((error) => console.warn('Yearly: the demo guide failed to start', error));
+      // On your own machine only: a pencil to change today, and popup layouts
+      if (['localhost', '127.0.0.1'].includes(location.hostname)) {
+        import('../../web/dev.js')
+          .then(({ startDev }) => startDev())
+          .catch((error) => console.warn('Yearly: the local tools failed to start', error));
+      }
     } else if (!settings.onboardingCompleted) {
       // The tour covers everything, so a new user has nothing to catch up on
       this.store.setWhatsNewSeen(RELEASE);

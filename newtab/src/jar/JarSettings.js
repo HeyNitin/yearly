@@ -9,7 +9,8 @@ export class JarSettings {
   constructor(book) {
     this.book = book;
     this.on = document.getElementById('jar-reminders-on');
-    this.every = document.getElementById('jar-every');
+    this.every = [...document.getElementById('jar-every').querySelectorAll('input')];
+    this.dayPicks = document.getElementById('jar-days');
     this.slotBox = document.getElementById('jar-slots');
     this.dayBox = document.getElementById('jar-weekday-row');
     this.weekday = document.getElementById('jar-weekday');
@@ -22,7 +23,11 @@ export class JarSettings {
     const slots = [...this.slotBox.querySelectorAll('input')];
 
     this.on.addEventListener('change', () => book.setReminders({ on: this.on.checked }));
-    this.every.addEventListener('change', () => book.setReminders({ every: this.every.value }));
+    this.every.forEach((input) => input.addEventListener('change',
+      () => book.setReminders({ every: input.value })));
+    const days = [...this.dayPicks.querySelectorAll('input')];
+    days.forEach((box) => box.addEventListener('change', () =>
+      book.setReminders({ days: days.filter((d) => d.checked).map((d) => Number(d.value)) })));
     this.weekday.addEventListener('change', () => book.setReminders({ weekday: Number(this.weekday.value) }));
     slots.forEach((box) => box.addEventListener('change', () =>
       book.setReminders({ slots: slots.filter((s) => s.checked).map((s) => s.value) })));
@@ -84,14 +89,21 @@ export class JarSettings {
     this.renderCategories();
     const { on, every, slots, weekday } = this.book.reminders;
     this.on.checked = on;
-    this.every.value = every;
-    this.every.disabled = !on;
+    this.every.forEach((input) => {
+      input.checked = input.value === every;
+      input.disabled = !on;
+    });
+    this.dayPicks.querySelectorAll('input').forEach((box) => {
+      box.checked = this.book.reminders.days.includes(Number(box.value));
+      box.disabled = !on;
+    });
+    this.dayPicks.hidden = every !== 'days';
     this.weekday.value = String(weekday);
     this.slotBox.querySelectorAll('input').forEach((box) => {
       box.checked = slots.includes(box.value);
       box.disabled = !on;
     });
-    this.slotBox.hidden = every !== 'daily';
+    this.slotBox.hidden = every !== 'daily' && every !== 'days';
     this.dayBox.hidden = every !== 'weekly';
     this.monthHint.hidden = every !== 'monthly';
     const total = this.book.notes.length;

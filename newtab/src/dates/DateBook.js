@@ -8,15 +8,18 @@ import { getFestivals, QUIET } from './festivals.js';
 import { getRegion } from '../utils/dateUtils.js';
 import { storage } from '../core/storage.js';
 import { format } from '../jar/reminders.js';
+import { cleanDays } from './repeat.js';
 
-export const REPEATS = ['once', 'daily', 'weekly', 'monthly', 'yearly'];
+export const REPEATS = ['once', 'daily', 'days', 'weekly', 'monthly', 'yearly'];
 const DONE_KEPT = 400;
 
 export class DateBook {
   constructor(store) {
     this.store = store;
     // { id, name, date: 'YYYY-MM-DD', repeat, updated } and either
-    // confetti (a special day) or task, time: 'HH:MM' or '', done, doneOn
+    // confetti (a special day) or task, time: 'HH:MM' or '', done, doneOn.
+    // Optional: color '#rrggbb', days [0-6] when repeat is 'days', and type
+    // (birthday, anniversary or trip)
     this.mine = [];
     this.gone = []; // ids of your removed entries, so a backup can't bring them back
     this.removed = []; // festival ids
@@ -228,8 +231,11 @@ const read = (text) => {
 
 // A task and a special day keep different things. `yearly` is still saved for
 // copies of Yearly that don't know about `repeat`.
-const build = (id, { name, date, task = false, time = '', done = false, doneOn = [], repeat = 'once', confetti = false }) => {
+const build = (id, { name, date, task = false, time = '', done = false, doneOn = [], repeat = 'once', confetti = false, color = '', days = [], type = '' }) => {
   const shared = { id, name, date, repeat, yearly: repeat === 'yearly', updated: Date.now() };
+  if (/^#[0-9a-f]{6}$/i.test(color)) shared.color = color;
+  if (repeat === 'days') shared.days = cleanDays(days);
+  if (!task && type) shared.type = type;
   return task
     ? { ...shared, task, time, done: Boolean(done), doneOn }
     : { ...shared, confetti };
@@ -260,7 +266,10 @@ export const datesIn = (item, year) => {
     }
   } else {
     for (let day = new Date(year, 0, 1, 12); day.getFullYear() === year; day.setDate(day.getDate() + 1)) {
-      if (repeat === 'daily' || day.getDay() === start.getDay()) found.push(new Date(day));
+      const on = repeat === 'daily' || (repeat === 'days'
+        ? item.days?.includes(day.getDay())
+        : day.getDay() === start.getDay());
+      if (on) found.push(new Date(day));
     }
   }
   return found.filter((day) => day >= start)

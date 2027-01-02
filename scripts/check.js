@@ -16,7 +16,7 @@ JSON.parse(read('manifest.json'));
 const sources = readdirSync(join(root, 'newtab/src'), { recursive: true })
   .filter((file) => file.endsWith('.js'))
   .map((file) => join('newtab/src', file))
-  .concat('web/demo.js', 'web/track.js');
+  .concat('web/demo.js', 'web/track.js', 'web/dev.js');
 for (const file of sources) {
   const result = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: read(file) });
   if (result.status !== 0) failures.push(`${file}: ${result.stderr}`);
@@ -85,12 +85,16 @@ const extensionStub = (settings) => {
   } } };
 };
 
-async function scenario(name, { visited, site, date = '2026-12-28T10:00:00', settings, query = '', oldPage = false, unseen = false, popup = false, timezoneId, html, run }) {
+async function scenario(name, { visited, site, date = '2026-12-28T10:00:00', settings, query = '', oldPage = false, unseen = false, popup = false, timezoneId, html, dev = false, run }) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  // The test server is localhost, so the local tools are swapped out unless asked for
+  if (!dev) {
+    await page.route('**/web/dev.js', (route) => route.fulfill({ contentType: 'text/javascript', body: 'export const startDev = () => {};' }));
+  }
   await page.clock.install({ time: new Date(date) });
   if (settings) {
     const seen = settings.onboardingCompleted && !unseen ? { whatsNewSeen: '1.5' } : {};
@@ -182,10 +186,10 @@ const openDates = async (page) => {
 const addFromCard = async (page, { name, date, kind = 'task', time }) => {
   await page.click('#add-btn');
   if (date) await page.fill('#day-date', date);
-  await page.click(`.day-kinds input[value="${kind}"] + span`);
+  await page.click(`input[name="day-kind"][value="${kind}"]`);
   await page.fill('#day-name', name);
   if (time) await page.fill('#day-time', time);
-  await page.click('.day-row button');
+  await page.click('.day-save');
   await page.click('.day-close');
 };
 const expect = (condition, message) => {
@@ -440,15 +444,15 @@ await scenario('tasks and days can be edited', {
     expect(await page.inputValue('#day-time') === '18:00', 'the time was not filled in');
     await page.fill('#day-name', 'Pay rent');
     await page.fill('#day-move', '2027-03-04');
-    await page.click('.day-row button');
+    await page.click('.day-save');
     expect(await page.inputValue('#day-date') === '2027-03-04', 'the card did not follow the task');
     let [item, extra] = await saved();
     expect(!extra && item.name === 'Pay rent' && item.date === '2027-03-04' && item.time === '18:00', JSON.stringify(item));
     // Turned into a special day, it keeps no time
     await page.click('[aria-label="Edit Pay rent"]');
-    await page.click('.day-kinds input[value="special"] + span');
-    await page.selectOption('#day-repeat', 'yearly');
-    await page.click('.day-row button');
+    await page.click('input[name="day-kind"][value="special"]');
+    await page.click('input[name="day-repeat"][value="yearly"]');
+    await page.click('.day-save');
     [item] = await saved();
     expect(!item.task && !('time' in item) && item.yearly, JSON.stringify(item));
     // Cancel changes nothing
@@ -466,8 +470,8 @@ await scenario('repeating tasks: ticked one day at a time, and reminded again', 
   run: async (page) => {
     await page.click('#add-btn');
     await page.fill('#day-name', 'Stretch');
-    await page.selectOption('#day-repeat', 'daily');
-    await page.click('.day-row button');
+    await page.click('input[name="day-repeat"][value="daily"]');
+    await page.click('.day-save');
     await page.click('[aria-label="Done: Stretch"]');
     await page.click('[aria-label="Next day"]');
     expect(!await page.isChecked('[aria-label="Done: Stretch"]'), 'tomorrow was ticked too');
@@ -496,13 +500,13 @@ await scenario('repeating days: weekly, and monthly on the 31st', {
     };
     await page.click('#add-btn');
     const hint = () => page.isVisible('.day-month-hint');
-    await page.selectOption('#day-repeat', 'monthly');
+    await page.click('input[name="day-repeat"][value="monthly"]');
     for (const [date, wanted] of [['2027-01-28', false], ['2027-01-29', true], ['2027-01-31', true]]) {
       await page.fill('#day-date', date);
       expect(await hint() === wanted, `month hint wrong on ${date}`);
     }
     expect((await page.textContent('.day-month-hint')).includes('31st'), 'hint names the wrong day');
-    await page.selectOption('#day-repeat', 'weekly');
+    await page.click('input[name="day-repeat"][value="weekly"]');
     expect(!await hint(), 'the hint stayed for weekly');
     expect(await has('2027-02-28', 'Rent'), 'short month missed');
     expect(await has('2027-03-31', 'Rent') && !await has('2027-03-28', 'Rent'), 'monthly drifted');
@@ -822,6 +826,8 @@ for (const [name, date, extra, bubble] of [
   ['already announced', '2027-03-02T20:30:00', { jarNudge: { key: '2027-03-02:evening' } }, false],
   ['weekly, missed Sunday', '2027-03-09T10:00:00', { jarReminders: { every: 'weekly', weekday: 0 } }, true],
   ['weekly, Wednesday', '2027-03-10T10:00:00', { jarReminders: { every: 'weekly', weekday: 0 } }, false],
+  ['a chosen day', '2027-03-02T20:30:00', { jarReminders: { every: 'days', days: [2] } }, true],
+  ['not a chosen day', '2027-03-02T20:30:00', { jarReminders: { every: 'days', days: [1, 3] } }, false],
   ['monthly, last day', '2027-03-31T10:00:00', { jarReminders: { every: 'monthly' } }, true],
   ['monthly, missed', '2027-04-02T10:00:00', { jarReminders: { every: 'monthly' } }, true],
   ['monthly, written', '2027-04-02T10:00:00', { jarReminders: { every: 'monthly' }, jarNotes: slip('2027-03-31') }, false]
@@ -904,6 +910,74 @@ await scenario('previous commit page, Dates tab', {
     expect(await page.isChecked('#festivals-on'), 'the festivals switch is not filled in');
   }
 });
+await scenario('chosen weekdays and a colour', {
+  date: '2027-03-01T10:00:00',
+  settings: { onboardingCompleted: true, newYearSeen: 2027 },
+  run: async (page) => {
+    const pick = (name, value) => page.click(`input[name="${name}"][value="${value}"]`);
+    const days = () => page.$$eval('input[name="day-on"]:checked', (boxes) => boxes.map((box) => box.value).join());
+    const listed = async (date) => {
+      await page.fill('#day-date', date);
+      return (await page.textContent('.day-list')).includes('Walk');
+    };
+    await page.click('#add-btn');
+    await pick('day-repeat', 'weekdays');
+    expect(await days() === '1,2,3,4,5', 'Weekdays did not pick Monday to Friday');
+    await pick('day-on', '5');
+    expect(await page.isChecked('input[name="day-repeat"][value="custom"]'), 'four days is still called Weekdays');
+    await pick('day-on', '5');
+    expect(await page.isChecked('input[name="day-repeat"][value="weekdays"]'), 'five days is not Weekdays again');
+    await pick('day-at', '07:00');
+    await pick('day-color', '#34b56a');
+    await page.fill('#day-name', 'Walk');
+    await page.click('.day-save');
+    const [item] = await page.evaluate(() => new Promise((done) =>
+      window.chrome.storage.local.get(['myDates'], ({ myDates }) => done(myDates))));
+    expect(item.repeat === 'days' && item.days.join() === '1,2,3,4,5' && item.color === '#34b56a' && item.time === '07:00',
+      `saved ${JSON.stringify(item)}`);
+    expect(await page.isChecked('input[name="day-repeat"][value="once"]'), 'the next entry would repeat too');
+    expect(await listed('2027-03-05') && !await listed('2027-03-06') && await listed('2027-03-08'), 'wrong days');
+    await page.fill('#day-date', '2027-03-08');
+    await page.click('[aria-label="Edit Walk"]');
+    expect(await days() === '1,2,3,4,5' && await page.isChecked('input[name="day-color"][value="#34b56a"]'), 'editing lost a choice');
+  }
+});
+
+await scenario('local tools: another day and the other popups', {
+  visited: true,
+  dev: true,
+  date: '2027-01-02T10:00:00',
+  run: async (page) => {
+    await page.waitForSelector('.dev-bar');
+    if (await page.isVisible('.new-year-skip')) await page.click('.new-year-skip');
+    for (const key of 'abcdef') {
+      await page.click(`.dev-bar button[data-key="${key}"]`);
+      await page.click('#add-btn');
+      if (key === 'd') {
+        await page.fill('.dev-line', 'Pay rent monthly at 9am');
+        expect(await page.inputValue('#day-name') === 'Pay rent' && await page.inputValue('#day-time') === '09:00' &&
+          await page.isChecked('input[name="day-repeat"][value="monthly"]'), 'the line was misread');
+      } else if (key === 'f') {
+        expect(!await page.isVisible('#day-name'), 'F showed the form before a kind was picked');
+        await page.click('input[name="day-kind"][value="trip"]');
+        expect(await page.isVisible('#day-name'), 'F hid the form after a pick');
+      }
+      await page.click('.day-close');
+    }
+    await page.fill('.dev-date input', '2027-01-14');
+    await page.waitForURL(/on=2027-01-14/);
+    await page.clock.runFor(2000);
+    expect(await page.textContent('#current-date') === 'January 14', 'the pencil did not change the day');
+    await page.click('.dev-back');
+    await page.waitForURL((address) => !address.search.includes('on='));
+  }
+});
+await scenario('local tools stay out of the extension', {
+  dev: true,
+  settings: { onboardingCompleted: true, newYearSeen: 2027 },
+  run: async (page) => expect(await page.locator('.dev-bar, .dev-pencil').count() === 0, 'local tools in the extension')
+});
+
 await scenario('demo on another day', {
   query: '?on=2027-03-23',
   run: async (page) => expect((await page.textContent('#current-date')) === 'March 23', '?on= had no effect')

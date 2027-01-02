@@ -1,0 +1,85 @@
+/* Local development only: the date pencil and popup layouts B to F */
+.dev-date { position: relative; display: inline-flex; align-items: center; gap: 8px; margin-left: 10px; vertical-align: middle; }
+.dev-date button { border: 1px solid rgba(128, 128, 128, 0.4); border-radius: 16px; background: var(--bg-color); color: var(--text-primary); cursor: pointer; font: 13px system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
+.dev-pencil { width: 30px; height: 30px; }
+.dev-back { height: 30px; padding: 0 10px; }
+.dev-date input { position: absolute; top: 100%; left: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+.dev-bar { position: fixed; bottom: 10px; left: 50%; z-index: 2000; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; width: max-content; max-width: 96vw; padding: 6px 10px; transform: translateX(-50%); border-radius: 22px; background: #202124; color: #fff; font: 12px system-ui, sans-serif; white-space: nowrap; }
+.dev-bar button { padding: 5px 10px; border: 0; border-radius: 14px; background: transparent; color: #fff; cursor: pointer; font: inherit; }
+.dev-bar button[aria-pressed='true'] { background: #fff; color: #111; font-weight: 600; }
+
+/* Extras stay out of the way until their layout asks for them */
+.dev-side, .dev-line, .dev-examples, .dev-week, #day-popup .dev-value { display: none; }
+
+/* B: month beside the day */
+#day-popup[data-design='b'] { display: flex; width: 900px; padding: 0; }
+#day-popup[data-design='b'][hidden] { display: none; }
+[data-design='b'] .dev-side { display: block; flex: 0 0 280px; padding: 24px 18px; background: rgba(128, 128, 128, 0.1); }
+[data-design='b'] .dev-main { flex: 1; min-width: 0; padding: 24px 28px; }
+.dev-month h3 { margin: 0 0 10px; font-size: 15px; }
+.dev-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: 12px; }
+.dev-grid b { color: var(--text-secondary); font-weight: 500; }
+#day-popup .dev-grid button { aspect-ratio: 1; padding: 0; border-radius: 50%; }
+#day-popup .dev-grid button.chosen { background: var(--circle-filled); color: var(--bg-color); }
+[data-design='b'] .day-label { flex-basis: 70px; }
+
+/* C: a panel down the right side */
+#day-popup[data-design='c'] { top: 0; right: 0; bottom: 0; left: auto; width: 460px; max-height: none; transform: none; border-radius: 0; padding: 22px 24px; }
+[data-design='c'] .day-field { margin-top: 0; padding: 12px 0; border-bottom: 1px solid rgba(128, 128, 128, 0.25); }
+[data-design='c'] .day-heading { font-size: 22px; }
+[data-design='c'] .day-label { flex-basis: 72px; }
+
+/* D: type one line */
+#day-popup[data-design='d'] { width: 640px; }
+[data-design='d'] .dev-line { display: block; box-sizing: border-box; width: 100%; height: 60px; padding: 0 20px; border: 2px solid var(--text-primary); border-radius: 16px; background: transparent; font-size: 20px; outline: none; }
+[data-design='d'] .dev-examples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font-size: 12px; color: var(--text-secondary); }
+#day-popup[data-design='d'] .dev-examples button { padding: 5px 12px; border: 1px dashed rgba(128, 128, 128, 0.6); border-radius: 14px; }
+[data-design='d'] #day-name, [data-design='d'] .day-label, [data-design='d'] .day-month-hint { display: none; }
+[data-design='d'] .day-field:not([data-row='colour']) .chip:has(input:not(:checked)), [data-design='d'] #day-time { display: none; }
+[data-design='d'] .day-field { display: inline-flex; margin: 14px 8px 0 0; vertical-align: middle; }
+[data-design='d'] .day-field[hidden] { display: none; }
+[data-design='d'] .day-field[data-row='days'] { display: none; }
+
+/* E: week on top, rows that open */
+#day-popup[data-design='e'] { width: 560px; }
+[data-design='e'] .dev-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 14px; }
+#day-popup[data-design='e'] .dev-week button { display: grid; gap: 2px; padding: 8px 0; border: 1px solid rgba(128, 128, 128, 0.3); border-radius: 14px; }
+#day-popup[data-design='e'] .dev-week button.chosen { background: var(--circle-filled); color: var(--bg-color); }
+[data-design='e'] .day-field { flex-wrap: wrap; align-items: center; gap: 0 10px; margin: 0; padding: 6px 2px; border-bottom: 1px solid rgba(128, 128, 128, 0.25); }
+[data-design='e'] .day-field[hidden] { display: none; }
+[data-design='e'] .day-label { flex: 1; color: var(--text-primary); font-size: 14px; cursor: pointer; }
+[data-design='e'] .day-label::before { display: inline-block; width: 26px; content: '•'; }
+[data-design='e'] [data-row='kind'] .day-label::before { content: '🏷️'; }
+[data-design='e'] [data-row='repeat'] .day-label::before { content: '🔁'; }
+[data-design='e'] [data-row='days'] .day-label::before { content: '📅'; }
+[data-design='e'] [data-row='time'] .day-label::before { content: '⏰'; }
+[data-design='e'] [data-row='colour'] .day-label::before { content: '🎨'; }
+[data-design='e'] [data-row='celebrate'] .day-label::before { content: '🎉'; }
+#day-popup[data-design='e'] .dev-value { display: block; color: var(--text-secondary); cursor: pointer; }
+[data-design='e'] .dev-value::after { content: ' ›'; }
+[data-design='e'] .day-choices { display: none; flex-basis: 100%; padding: 4px 0 8px; }
+[data-design='e'] .day-field.open .day-choices { display: flex; }
+
+/* F: what it is first, then the rest */
+#day-popup[data-design='f'] { width: 680px; }
+[data-design='f'] .day-form { display: flex; flex-direction: column; }
+[data-design='f'] [data-row='kind'] { order: -1; margin: 0 0 12px; }
+[data-design='f'] .day-foot { flex-shrink: 0; }
+[data-design='f'] [data-row='kind'] { display: block; }
+[data-design='f'] [data-row='kind'] .day-label { display: none; }
+[data-design='f'] [data-row='kind'] .day-choices { display: grid; grid-template-columns: repeat(5, 1fr); }
+[data-design='f'] [data-row='kind'] .chip span { display: flex; flex-direction: column; justify-content: center; gap: 8px; height: 104px; padding: 0 4px; border-radius: 18px; font-size: 14px; }
+[data-design='f'] [data-row='kind'] .chip span::before { content: '✅'; font-size: 30px; }
+[data-design='f'] [data-row='kind'] .chip:has([value='birthday']) span::before { content: '🎂'; }
+[data-design='f'] [data-row='kind'] .chip:has([value='anniversary']) span::before { content: '💍'; }
+[data-design='f'] [data-row='kind'] .chip:has([value='trip']) span::before { content: '🧳'; }
+[data-design='f'] [data-row='kind'] .chip:has([value='special']) span::before { content: '⭐'; }
+#day-popup[data-design='f']:not(.dev-picked):not(:has(.day-editing:not([hidden]))) .day-form > :not([data-row='kind']) { display: none; }
+
+@media (max-width: 700px) {
+  #day-popup[data-design='b'] { display: block; overflow-y: auto; }
+  #day-popup[data-design='b'][hidden] { display: none; }
+  #day-popup[data-design='c'] { width: 100%; }
+  [data-design='f'] [data-row='kind'] .day-choices { grid-template-columns: repeat(3, 1fr); }
+}

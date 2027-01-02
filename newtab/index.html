@@ -256,14 +256,20 @@
               <div class="modal-panel jar-settings" data-panel="jar">
                 <h3>Reminders</h3>
                 <label class="dates-toggle"><input id="jar-reminders-on" type="checkbox"> Remind me to write</label>
-                <div class="jar-row">
-                  <label>How often
-                    <select id="jar-every">
-                      <option value="daily">Daily</option>
-                      <option value="weekly">Weekly</option>
-                      <option value="monthly">Monthly</option>
-                    </select>
-                  </label>
+                <div id="jar-every" class="jar-row chips" role="radiogroup" aria-label="How often">
+                  <label class="chip"><input type="radio" name="jar-every" value="daily"><span>Daily</span></label>
+                  <label class="chip"><input type="radio" name="jar-every" value="days"><span>Some days</span></label>
+                  <label class="chip"><input type="radio" name="jar-every" value="weekly"><span>Weekly</span></label>
+                  <label class="chip"><input type="radio" name="jar-every" value="monthly"><span>Monthly</span></label>
+                </div>
+                <div id="jar-days" class="jar-row chips" role="group" aria-label="On these days">
+                  <label class="chip round"><input type="checkbox" value="1" aria-label="Monday"><span>M</span></label>
+                  <label class="chip round"><input type="checkbox" value="2" aria-label="Tuesday"><span>T</span></label>
+                  <label class="chip round"><input type="checkbox" value="3" aria-label="Wednesday"><span>W</span></label>
+                  <label class="chip round"><input type="checkbox" value="4" aria-label="Thursday"><span>T</span></label>
+                  <label class="chip round"><input type="checkbox" value="5" aria-label="Friday"><span>F</span></label>
+                  <label class="chip round"><input type="checkbox" value="6" aria-label="Saturday"><span>S</span></label>
+                  <label class="chip round"><input type="checkbox" value="0" aria-label="Sunday"><span>S</span></label>
                 </div>
                 <div id="jar-slots" class="jar-row">
                   <label class="dates-toggle"><input type="checkbox" value="morning"> Morning (6–12)</label>
