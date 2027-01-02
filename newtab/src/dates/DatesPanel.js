@@ -4,7 +4,7 @@
  * added from the day itself (DayPopup.js).
  */
 
-import { throwConfetti } from './confetti.js';
+import { celebrate } from './effects.js';
 import { getDateInfo } from '../utils/dateUtils.js';
 
 export class DatesPanel {
@@ -61,7 +61,7 @@ export class DatesPanel {
     return button;
   }
 
-  // Ticking it plays the confetti once, so you can see what you chose
+  // Ticking it plays the celebration once, so you can see what you chose
   confettiChoice(event) {
     const choice = document.createElement('label');
     choice.className = 'date-confetti';
@@ -72,7 +72,7 @@ export class DatesPanel {
     box.disabled = !this.dates.confettiOn;
     box.setAttribute('aria-label', `Celebration for ${event.name}`);
     box.addEventListener('change', () => {
-      if (box.checked) throwConfetti();
+      if (box.checked) celebrate([event]);
       this.dates.setEventConfetti(event, box.checked);
       this.focus(`Celebration for ${event.name}`);
     });

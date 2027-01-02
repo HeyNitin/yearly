@@ -7,7 +7,7 @@
 import { spokeAt } from '../components/Tooltip.js';
 import { describePeriod } from '../utils/periodUtils.js';
 import { getDateInfo } from '../utils/dateUtils.js';
-import { throwConfetti } from './confetti.js';
+import { celebrate } from './effects.js';
 import { format } from '../jar/reminders.js';
 import { datesIn } from './DateBook.js';
 
@@ -312,7 +312,7 @@ export class DayPopup {
       party.title = 'Celebration on the day';
       party.addEventListener('click', () => {
         const on = !this.dates.confettiFor(event);
-        if (on && this.dates.confettiOn) throwConfetti();
+        if (on && this.dates.confettiOn) celebrate([event]);
         this.dates.setEventConfetti(event, on);
       });
       item.append(element('span', { className: 'day-mark' }), label);

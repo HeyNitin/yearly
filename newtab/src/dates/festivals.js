@@ -2,7 +2,8 @@
  * festivals.js
  * The dates that come already added. Fixed ones repeat every year. Moving ones
  * follow the Government of India 2027 holiday list (restricted holidays
- * included), so add a new block for each year. Eid dates depend on the moon.
+ * included), so add a new block for each year. Lohri is not on that list, and
+ * Makar Sankranti follows the panchang, which puts it on 15 January in 2027. Eid dates depend on the moon.
  */
 
 // Days of mourning or reflection: confetti stays off unless someone ticks it.
@@ -19,7 +20,8 @@ const FIXED = [
 
 const MOVING = {
   2027: [
-    ['01-14', 'Makar Sankranti'],
+    ['01-14', 'Lohri'],
+    ['01-15', 'Makar Sankranti'],
     ['01-15', 'Pongal'],
     ['02-11', 'Vasant Panchami'],
     ['03-06', 'Maha Shivratri'],

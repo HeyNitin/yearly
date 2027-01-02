@@ -262,6 +262,24 @@ await scenario('celebration plays once a day', {
     expect(await page.locator('#confetti').count() === 1, 'click did not replay');
   }
 });
+for (const [name, date, text, effects] of [
+  ['Lohri', '2027-01-14', 'Today is Lohri 🔥', ['bonfire']],
+  ['Sankranti and Pongal', '2027-01-15', 'Today is Makar Sankranti and Pongal 🪁🌾', ['kites', 'pongal']]
+]) {
+  await scenario(`festival animation: ${name}`, {
+    date: `${date}T10:00:00`,
+    settings: { onboardingCompleted: true, festivalsOn: true, newYearSeen: 2027 },
+    run: async (page) => {
+      expect((await page.textContent('#today-line')) === text, await page.textContent('#today-line'));
+      for (const effect of effects) expect(await page.locator(`#effect-${effect}`).count() === 1, `no ${effect}`);
+      expect(await page.locator('#confetti').count() === 0, 'confetti as well');
+      await page.clock.runFor(9000);
+      expect(await page.locator('.effect').count() === 0, 'the animation did not end');
+      await page.click('#today-line');
+      expect(await page.locator('.effect').count() === effects.length, 'click did not replay');
+    }
+  });
+}
 await scenario('confetti turned off', {
   date: '2027-03-23T10:00:00',
   settings: { onboardingCompleted: true, festivalsOn: true, newYearSeen: 2027, confettiOn: false },
