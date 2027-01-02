@@ -71,7 +71,16 @@
           <h2 id="jar-question">What’s one good thing that happened?</h2>
           <div class="jar-slot">
             <form id="jar-form">
-              <textarea id="jar-text" maxlength="500" aria-labelledby="jar-question" placeholder="Write it on the slip…" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false"></textarea>
+              <textarea id="jar-text" maxlength="1000" aria-labelledby="jar-question" placeholder="Write it on the slip…" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false"></textarea>
+              <p id="jar-left" hidden></p>
+              <div id="jar-categories" role="group" aria-label="Kind of slip"></div>
+              <div id="jar-new" role="group" aria-label="New category" hidden>
+                <input id="jar-new-name" type="text" maxlength="20" autocomplete="off" placeholder="Name it" aria-label="Category name">
+                <div id="jar-swatches"></div>
+                <label class="jar-pick">Any colour <input id="jar-new-color" type="color" value="#ff8a3d"></label>
+                <button id="jar-new-save" type="button">Add category</button>
+                <button id="jar-new-cancel" type="button">Cancel</button>
+              </div>
               <button id="jar-add" type="submit">Add to jar</button>
             </form>
             <div id="jar-status" aria-live="polite" hidden>
@@ -269,6 +278,10 @@
                   </label>
                 </div>
                 <p id="jar-month-hint">On the last day of each month.</p>
+
+                <h3>Categories</h3>
+                <ul id="jar-category-list"></ul>
+                <p>Add a new one from the jar, with + New.</p>
 
                 <h3>Your slips</h3>
                 <p id="jar-total"></p>

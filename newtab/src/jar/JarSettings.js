@@ -3,6 +3,8 @@
  * The Memory Jar tab in Settings: reminders, slip count and delete all.
  */
 
+import { MAX_NAME } from './categories.js';
+
 export class JarSettings {
   constructor(book) {
     this.book = book;
@@ -16,6 +18,7 @@ export class JarSettings {
     this.result = document.getElementById('jar-result');
     this.clear = document.getElementById('jar-clear');
     this.confirm = document.getElementById('jar-clear-confirm');
+    this.list = document.getElementById('jar-category-list');
     const slots = [...this.slotBox.querySelectorAll('input')];
 
     this.on.addEventListener('change', () => book.setReminders({ on: this.on.checked }));
@@ -36,7 +39,49 @@ export class JarSettings {
     this.render();
   }
 
+  // Rows are kept and updated, so the field being used is not replaced
+  renderCategories() {
+    const choices = this.book.choices();
+    const rows = new Map([...this.list.children].map((row) => [row.dataset.id, row]));
+    choices.forEach(({ id, name, color, builtIn }) => {
+      const row = rows.get(id) || this.row(id, builtIn);
+      rows.delete(id);
+      const [picker, field] = row.querySelectorAll('input');
+      if (document.activeElement !== picker) picker.value = color;
+      if (document.activeElement !== field) field.value = name;
+      picker.setAttribute('aria-label', `Colour of ${name}`);
+      field.setAttribute('aria-label', `Name of ${name}`);
+      if (!row.isConnected) this.list.append(row);
+    });
+    rows.forEach((row) => row.remove());
+  }
+
+  row(id, builtIn) {
+    const row = document.createElement('li');
+    row.dataset.id = id;
+    const picker = document.createElement('input');
+    picker.type = 'color';
+    picker.addEventListener('change', () => this.book.editCategory(id, { color: picker.value }));
+    const field = document.createElement('input');
+    field.type = 'text';
+    field.maxLength = MAX_NAME;
+    field.addEventListener('change', async () => {
+      await this.book.editCategory(id, { name: field.value });
+      field.value = this.book.category(id).name;
+    });
+    row.append(picker, field);
+    if (!builtIn) {
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = 'Remove';
+      remove.addEventListener('click', () => this.book.editCategory(id, { hidden: true }));
+      row.append(remove);
+    }
+    return row;
+  }
+
   render() {
+    this.renderCategories();
     const { on, every, slots, weekday } = this.book.reminders;
     this.on.checked = on;
     this.every.value = every;

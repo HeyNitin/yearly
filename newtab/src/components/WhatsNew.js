@@ -4,7 +4,7 @@
  * Change RELEASE and the list together (see CLAUDE.md).
  */
 
-export const RELEASE = '1.4';
+export const RELEASE = '1.5';
 
 export class WhatsNew {
   constructor(store, { preview = false, isBusy = () => false } = {}) {
@@ -34,29 +34,29 @@ export class WhatsNew {
           <div class="customize-features">
             <div class="feature-item">
               <div class="feature-icon">
+                <svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>
+              </div>
+              <div class="feature-text">
+                <strong>Colourful slips</strong>
+                <span>Mark a slip as a happy memory, an exciting day, something you’re grateful for or a proud moment</span>
+              </div>
+            </div>
+            <div class="feature-item">
+              <div class="feature-icon">
                 <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
               </div>
               <div class="feature-text">
-                <strong>Tasks and special days</strong>
-                <span>Click any day, or the + button, to add one, just once or repeating</span>
+                <strong>Your own categories</strong>
+                <span>Tap + New in the jar, name it and pick any colour</span>
               </div>
             </div>
             <div class="feature-item">
               <div class="feature-icon">
-                <svg viewBox="0 0 24 24"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+                <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
               </div>
               <div class="feature-text">
-                <strong>Reminders</strong>
-                <span>Give a task a time and the bell shows it then, or on your next new tab</span>
-              </div>
-            </div>
-            <div class="feature-item">
-              <div class="feature-icon">
-                <svg viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4a7.5 7.5 0 0 0-6.64 4.04A5.99 5.99 0 0 0 6 20h13a5 5 0 0 0 .35-9.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
-              </div>
-              <div class="feature-text">
-                <strong>Backed up with your jar</strong>
-                <span>Find Backup & restore in Settings. With Google Drive on, tasks and days sync too</span>
+                <strong>Longer notes</strong>
+                <span>Each slip now holds 1,000 characters</span>
               </div>
             </div>
           </div>

@@ -93,7 +93,7 @@ async function scenario(name, { visited, site, date = '2026-12-28T10:00:00', set
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
   await page.clock.install({ time: new Date(date) });
   if (settings) {
-    const seen = settings.onboardingCompleted && !unseen ? { whatsNewSeen: '1.4' } : {};
+    const seen = settings.onboardingCompleted && !unseen ? { whatsNewSeen: '1.5' } : {};
     const now = new Date(date);
     const day = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 0)) / 86400000);
     if (!popup) seen.popupShownOn = `${now.getFullYear()}-${day}`;
@@ -816,6 +816,55 @@ for (const [name, date, extra, bubble] of [
     }
   });
 }
+await scenario('memory jar: categories, own colour and long notes', {
+  date: '2027-03-01T10:00:00',
+  settings: { ...jarBase, jarNotes: slip('2027-02-01') },
+  run: async (page) => {
+    const saved = () => page.evaluate(() => new Promise((done) =>
+      window.chrome.storage.local.get(['jarNotes', 'jarCategories'], done)));
+    await page.click('#jar-btn');
+    expect(await page.locator('.jar-chip:not(.more)').count() === 4, 'the four categories are missing');
+    await page.click('.jar-chip[data-id="exciting"]');
+    await page.fill('#jar-text', 'x'.repeat(1000));
+    expect(await page.textContent('#jar-left') === '1000 / 1000', 'no length count');
+    await page.click('#jar-add');
+    await page.waitForSelector('#jar-status:not([hidden])');
+    let { jarNotes } = await saved();
+    expect(jarNotes[1].text.length === 1000 && jarNotes[1].category === 'exciting', 'long slip or category lost');
+    await page.click('#jar-undo');
+    expect(await page.getAttribute('.jar-chip[data-id="exciting"]', 'aria-pressed') === 'true', 'undo lost the category');
+    await page.click('.jar-chip.more');
+    await page.fill('#jar-new-name', 'Travel <b>');
+    await page.fill('#jar-new-color', '#123456');
+    await page.press('#jar-new-name', 'Enter');
+    await page.waitForSelector('.jar-chip[aria-pressed="true"]:text("Travel <b>")');
+    await page.fill('#jar-text', 'Saw the hills');
+    await page.click('#jar-add');
+    await page.waitForSelector('#jar-status:not([hidden])');
+    const { jarCategories, jarNotes: notes } = await saved();
+    expect(jarCategories[0].color === '#123456' && notes.at(-1).category === jarCategories[0].id, 'own category not saved');
+    await page.waitForFunction(() => document.querySelector('#jar-slips g:last-child rect').getAttribute('fill') === '#123456');
+    await page.click('#jar-close');
+    await page.click('#settings-btn');
+    await page.click('[data-tab="jar"]');
+    await page.fill('[aria-label="Name of Travel <b>"]', 'Trips');
+    await page.press('[aria-label="Name of Trips"], [aria-label="Name of Travel <b>"]', 'Tab');
+    await page.waitForSelector('[aria-label="Name of Trips"]');
+    await page.click('#jar-category-list button:text("Remove")');
+    await page.waitForFunction(() => document.querySelectorAll('#jar-category-list li').length === 4);
+    const after = await saved();
+    expect(after.jarCategories[0].hidden && after.jarNotes.length === 2, 'removing it lost data');
+    // Categories travel with an exported jar
+    const kept = await page.evaluate(async () => {
+      const { JarBook } = await import('./src/jar/JarBook.js');
+      const book = new JarBook();
+      await book.load();
+      const file = book.read(book.export());
+      return `${file.categories[0].name} ${file.notes.at(-1).category === file.categories[0].id}`;
+    });
+    expect(kept === 'Trips true', kept);
+  }
+});
 await scenario('share card download', {
   date: '2027-03-01T10:00:00',
   settings: { onboardingCompleted: true, theme: 'sunset', newYearSeen: 2027, yearWord: { year: 2027, text: 'Focus' } },
