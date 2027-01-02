@@ -3,7 +3,7 @@
  * The settings page: backup, reminders, categories and delete all.
  */
 
-import { driveEmail } from './chrome.js';
+import { driveEmail, forgetEmail } from './chrome.js';
 import { MAX_NAME, DEFAULT_CATEGORIES, SWATCHES } from '../../newtab/src/jar/categories.js';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -101,7 +101,10 @@ export class Settings {
     });
     // Only this phone stops. Taking away Google's permission as well would also
     // stop the backup in the browser extension, which shares it.
-    byId('drive-stop').addEventListener('click', () => this.sync.save({ on: false, failed: false }));
+    byId('drive-stop').addEventListener('click', async () => {
+      await forgetEmail().catch(() => {});
+      this.sync.save({ on: false, failed: false });
+    });
   }
 
   // "Try again" first uses the account already chosen, and asks only if that fails

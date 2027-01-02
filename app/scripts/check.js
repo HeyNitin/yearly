@@ -188,7 +188,8 @@ const write = async (page, text, category) => {
   // Stopping leaves the saved backup alone, and delete all asks first
   await page.tap('#settings-open');
   await page.tap('#drive-stop');
-  assert.equal(await page.isVisible('#drive-connect'), true);
+  await page.waitForSelector('#drive-connect:not([hidden])');
+  assert.equal(await page.evaluate(() => localStorage.getItem('saved.driveEmail')), null, 'the account was not forgotten');
   await page.tap('#clear');
   assert.equal((await notes(page)).length, 5);
   await page.tap('#clear-yes');

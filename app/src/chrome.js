@@ -33,6 +33,7 @@ const runtime = {
 
 // The account chosen at sign-in, so the phone never quietly uses another one
 let current = { token: null, until: 0 };
+export const forgetEmail = () => Preferences.remove({ key: 'driveEmail' });
 export const driveEmail = async () => (await Preferences.get({ key: 'driveEmail' })).value || '';
 
 const getToken = async (interactive) => {

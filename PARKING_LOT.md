@@ -7,8 +7,7 @@ Ideas to think about later.
 - **Yearly 1.5 live on Chrome:** merge `memory-jar-app` and release 1.5.1 (2,027-character slips, phone slips show up within about 10 minutes). Not before: it also updates the live privacy page. Then make the 1.5 video and Short public, and send the release to Edge.
 - **Edge listing live:** add the Edge link to the site, the demo, the README and the video descriptions.
 - **Play Store, before submitting Memory Jar:**
-  - Add the phone app to the privacy page. Google Play asks for a link to it.
-  - It must say the app asks yearly.heynitin.com which version is the oldest allowed, and sends nothing about the person.
+  - The listing text, form answers and pictures are in `app/store/`. The privacy page has a part for the phone app; merge it to `main` first, as Google checks the link.
   - If Google Play makes the signing key (the default), its SHA-1 needs a second Android client ID in Google Cloud before testers install, or their Drive backup fails. Copies installed from an APK can't update to that version.
 - **Play Store listing live, as Yearly 1.5.2:**
   - A "Get the Android app" button in the extension, by the Memory Jar.

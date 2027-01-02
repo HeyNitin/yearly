@@ -88,6 +88,7 @@ export const open = async ({ width = 412, height = 870, dark = false, motion = f
         },
         Preferences: {
           get: async ({ key }) => ({ value: localStorage.getItem(`saved.${key}`) }),
+          remove: async ({ key }) => { localStorage.removeItem(`saved.${key}`); },
           set: async ({ key, value }) => {
             if (phone.full) throw new Error('No space');
             localStorage.setItem(`saved.${key}`, value);
