@@ -20,7 +20,7 @@
 - **Memory Jar**: Seal one good thing on a slip, colour it by kind or your own category, with daily, weekly or monthly reminders.
 - **Notifications**: A bell with today's dates, task reminders and jar reminders, and the last 30 days.
 - **Backup and restore**: One file, or your own Google Drive, for the jar, tasks and special days.
-- **Share Card**: Download today's view of the year as an image.
+- **Share**: Today's view of the year as a picture, or as a short video on a festival, to save, copy or share.
 - **Hover Any Date**: See how far away it is.
 - **Word for the Year**: Set one when the new year begins.
 - **[Web Demo](https://yearly.heynitin.com/newtab/)**: Try it without installing.

@@ -1,0 +1,14 @@
+/* The Share window */
+#share-panel { position: fixed; inset: 0; z-index: 970; display: grid; place-items: center; padding: 12px; background: rgba(0, 0, 0, 0.6); }
+.share-box { box-sizing: border-box; width: min(520px, 100%); max-height: 100%; overflow-y: auto; padding: 22px 26px; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 24px; background: var(--bg-color); color: var(--text-primary); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35); }
+.share-head { display: flex; align-items: center; justify-content: space-between; }
+.share-head h2 { margin: 0; font-size: 24px; }
+.share-box button { font: 13px/1 inherit; font-family: inherit; color: inherit; background: transparent; border: 1px solid rgba(128, 128, 128, 0.35); cursor: pointer; }
+.share-box button[hidden] { display: none; }
+.share-box button:disabled { opacity: 0.4; cursor: default; }
+.share-box .share-close { width: 38px; height: 38px; border-radius: 50%; font-size: 20px; }
+.share-preview { display: block; width: min(100%, 46vh); height: auto; margin: 14px auto; border: 1px solid rgba(128, 128, 128, 0.25); border-radius: 16px; }
+.share-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.share-box .share-actions button { height: 38px; padding: 0 15px; border-radius: 19px; }
+.share-box #share-system { border-color: var(--circle-filled); background: var(--circle-filled); color: var(--bg-color); font-weight: 600; }
+.share-note { min-height: 18px; margin: 10px 0 0; font-size: 13px; text-align: center; color: var(--text-secondary); }

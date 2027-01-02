@@ -8,6 +8,7 @@ import { spokeAt } from '../components/Tooltip.js';
 import { describePeriod } from '../utils/periodUtils.js';
 import { getDateInfo } from '../utils/dateUtils.js';
 import { celebrate } from './effects.js';
+import { createCalendar } from './calendar.js';
 import { format } from '../jar/reminders.js';
 import { datesIn } from './DateBook.js';
 import { LONG, WEEK, repeatLabel } from './repeat.js';
@@ -61,7 +62,8 @@ export class DayPopup {
     this.card.innerHTML = `
       <div class="day-head">
         <div class="day-title">
-          <label class="day-pick" title="Go to another date"><span class="day-heading"></span><input type="date" id="day-date" aria-label="Date"></label>
+          <button type="button" class="day-pick" title="Go to another date" aria-expanded="false"><span class="day-heading"></span> <span aria-hidden="true">▾</span></button>
+          <input type="date" id="day-date" aria-label="Date" tabindex="-1">
           <p class="day-when"></p>
         </div>
         <button type="button" class="day-step" data-step="-1" aria-label="Previous day">‹</button>
@@ -72,7 +74,7 @@ export class DayPopup {
       <form class="day-form">
         <input id="day-name" type="text" maxlength="80" autocomplete="off" aria-label="Name" required>
         <div class="day-editing" hidden>
-          <label><span class="day-move-label">On</span> <input id="day-move" type="date" aria-label="Move to date"></label>
+          <label><span class="day-move-label">On</span> <button type="button" class="day-move-pick"></button><input id="day-move" type="date" aria-label="Move to date" tabindex="-1"></label>
           <button type="button" class="day-cancel">Cancel</button>
         </div>
         ${field('It is a', chips('day-kind', KINDS.map(({ id, label }) => [id, label]), 'task'), 'data-row="kind" role="radiogroup" aria-label="What to add"')}
@@ -108,13 +110,31 @@ export class DayPopup {
 
     this.button.addEventListener('click', () => (this.card.hidden ? this.open() : this.close()));
     find('.day-close').addEventListener('click', () => this.close());
-    this.input.addEventListener('click', () => {
-      try {
-        this.input.showPicker?.();
-      } catch {
-        // The browser opens it its own way
-      }
+    const marks = (year) => new Map(this.dates.eventsFor(year)
+      .filter(({ done, repeat }) => !done && repeat !== 'daily' && repeat !== 'days')
+      .sort((a, b) => (a.kind === 'mine') - (b.kind === 'mine'))
+      .map((event) => [event.date, event.kind === 'mine' ? this.dates.colorFor(event) : 'var(--mark-festival)']));
+    this.calendar = createCalendar({ value: () => this.date, onPick: (date) => this.show(date), marks });
+    this.moveCalendar = createCalendar({
+      value: () => this.move.value || this.date,
+      onPick: (date) => {
+        this.move.value = date;
+        this.showMove();
+        this.monthHint();
+      },
+      marks
     });
+    find('.day-head').after(this.calendar.element);
+    this.editRow.after(this.moveCalendar.element);
+    find('.day-pick').addEventListener('click', () => {
+      this.calendar.toggle();
+      find('.day-pick').setAttribute('aria-expanded', String(!this.calendar.element.hidden));
+    });
+    find('.day-move-pick').addEventListener('click', (e) => {
+      e.preventDefault();
+      this.moveCalendar.toggle();
+    });
+    this.move.addEventListener('change', () => this.showMove());
     // A half-typed year is left alone
     this.input.addEventListener('change',
       () => /^(19|20|21)\d\d-/.test(this.input.value) && this.show(this.input.value));
@@ -140,7 +160,11 @@ export class DayPopup {
     this.backdrop.addEventListener('click', () => this.close());
     document.addEventListener('keydown', (e) => {
       if (this.card.hidden) return;
-      if (e.key === 'Escape') this.close();
+      if (e.key === 'Escape') {
+        // The calendar first, then the card
+        if (this.calendar.element.hidden && this.moveCalendar.element.hidden) this.close();
+        else this.closeCalendars();
+      }
       if (e.key === 'Tab') this.keepFocus(e);
     });
     dates.onChange(() => { if (!this.card.hidden) this.render(); });
@@ -170,6 +194,7 @@ export class DayPopup {
 
   close() {
     if (this.card.hidden) return;
+    this.closeCalendars();
     this.card.hidden = this.backdrop.hidden = true;
     document.body.classList.remove('day-open');
     this.reset();
@@ -186,7 +211,18 @@ export class DayPopup {
     (event.shiftKey ? items.at(-1) : items[0]).focus();
   }
 
+  closeCalendars() {
+    this.calendar.close();
+    this.moveCalendar.close();
+    this.card.querySelector('.day-pick').setAttribute('aria-expanded', 'false');
+  }
+
+  showMove() {
+    this.card.querySelector('.day-move-pick').textContent = /^\d{4}-/.test(this.move.value) ? short(this.move.value) : 'Pick';
+  }
+
   show(date) {
+    this.closeCalendars();
     this.date = date;
     this.input.value = date;
     this.removing = null;
@@ -284,6 +320,7 @@ export class DayPopup {
     this.setDays(event.days || []);
     this.check('day-repeat', event.repeat === 'days' ? 'custom' : event.repeat);
     this.move.value = keepsStart(event.repeat) ? event.start : this.date;
+    this.showMove();
     this.card.querySelector('.day-move-label').textContent = keepsStart(event.repeat) ? 'Starts' : 'On';
     this.time.value = event.time || '';
     this.check('day-at', this.time.value);
@@ -298,6 +335,7 @@ export class DayPopup {
   reset() {
     if (!this.editing) return;
     this.editing = null;
+    this.moveCalendar?.close();
     this.clear();
     this.check('day-repeat', this.value('day-kind') === 'task' ? 'once' : 'yearly');
     this.card.querySelector('#day-celebrate').checked = true;

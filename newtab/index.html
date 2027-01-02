@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="styles/jar.css">
   <link rel="stylesheet" href="styles/notifications.css">
   <link rel="stylesheet" href="styles/planner.css">
+  <link rel="stylesheet" href="styles/share.css">
 </head>
 <body>
   <div id="app" class="fade-in">
@@ -142,9 +143,9 @@
 
     <!-- Theme Settings -->
     <div id="settings-container">
-      <button id="share-btn" type="button" aria-label="Download today as an image" title="Download today as an image" hidden>
+      <button id="share-btn" type="button" aria-label="Share today" title="Share today" hidden>
         <svg fill="currentColor" viewBox="0 0 24 24" width="24" height="24">
-          <path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/>
+          <path d="M18 16.1c-.8 0-1.4.3-2 .8l-7.1-4.2c.1-.2.1-.5.1-.7s0-.5-.1-.7L15.9 7.2c.5.5 1.300.8 2.1.8a3 3 0 1 0-3-3c0 .2 0 .5.1.7L8 9.800C7.5 9.300 6.800 9 6 9a3 3 0 1 0 0 6c.8 0 1.5-.3 2-.8l7.1 4.2c-.1.2-.1.4-.1.6a2.9 2.9 0 1 0 2.9-2.900z"/>
         </svg>
       </button>
       <button id="settings-btn" aria-label="Settings">
@@ -244,6 +245,8 @@
               <!-- Dates Panel -->
               <div class="modal-panel" data-panel="dates">
                 <label class="dates-toggle master"><input id="confetti-on" type="checkbox"> Celebrations on festivals and special days</label>
+                <h3>Colours</h3>
+                <div id="kind-colors" class="kind-colors"></div>
                 <h3>Your special days</h3>
                 <ul id="my-dates" class="date-list"></ul>
                 <h3 id="festivals-heading">Festivals and holidays</h3>

@@ -88,7 +88,7 @@ class App {
     }));
     optional(() => this.celebration.init(settings));
 
-    optional(() => new ShareCard(this.newYear));
+    optional(() => new ShareCard(this.newYear, this.celebration));
 
     // Memory Jar: starts once its slips are read
     optional(() => {
@@ -149,7 +149,7 @@ class App {
       import('../../web/demo.js')
         .then(({ startDemo }) => startDemo(this.store, settings, { preview }))
         .catch((error) => console.warn('Yearly: the demo guide failed to start', error));
-      // On your own machine only: a pencil to change today, and popup layouts
+      // On your own machine only: a pencil to change today
       if (['localhost', '127.0.0.1'].includes(location.hostname)) {
         import('../../web/dev.js')
           .then(({ startDev }) => startDev())

@@ -63,7 +63,7 @@ function kites() {
     color: KITE_COLORS[i % KITE_COLORS.length],
     other: KITE_COLORS[(i + 3) % KITE_COLORS.length]
   }));
-  play('kites', 8000, (ctx, t, width, height) => {
+  return (ctx, t, width, height) => {
     flock.forEach((k) => {
       const rise = Math.min(1, Math.max(0, (t - k.delay) / 3));
       const eased = 1 - (1 - rise) ** 3;
@@ -96,7 +96,7 @@ function kites() {
       ctx.stroke();
       ctx.restore();
     });
-  });
+  };
 }
 
 const flame = (ctx, x, y, w, h, sway, color) => {
@@ -115,7 +115,7 @@ function bonfire() {
     x: Math.random() - 0.5, speed: 90 + Math.random() * 180, delay: Math.random() * 2.4,
     size: 1 + Math.random() * 2.6, phase: Math.random() * 6
   }));
-  play('bonfire', 8000, (ctx, t, width, height) => {
+  return (ctx, t, width, height) => {
     const unit = Math.min(width, height) / 800;
     const cx = width / 2;
     const base = height - 40 * unit;
@@ -154,7 +154,7 @@ function bonfire() {
         base - 90 * unit - age * s.speed * unit, s.size, 0, Math.PI * 2);
       ctx.fill();
     });
-  });
+  };
 }
 
 // A clay pot of milk boiling over, between two stalks of sugarcane
@@ -162,7 +162,7 @@ function pongal() {
   const froth = Array.from({ length: 46 }, (_, i) => ({
     x: (i / 45 - 0.5) * 2, size: 8 + Math.random() * 12, phase: Math.random() * 6
   }));
-  play('pongal', 8000, (ctx, t, width, height) => {
+  return (ctx, t, width, height) => {
     const unit = Math.min(width, height) / 800;
     // To one side, so it can share a day with the kites
     const cx = width > 700 ? width * 0.8 : width / 2;
@@ -242,15 +242,32 @@ function pongal() {
       ctx.stroke();
     });
     ctx.restore();
+  };
+}
+
+// Confetti that keeps falling, for the share picture
+function fallingPieces() {
+  const pieces = Array.from({ length: 130 }, (_, i) => ({
+    x: Math.random(), y: Math.random(), speed: 0.08 + Math.random() * 0.14,
+    size: 10 + Math.random() * 10, phase: Math.random() * 6, color: KITE_COLORS[i % KITE_COLORS.length]
+  }));
+  return (ctx, t, width, height) => pieces.forEach((p) => {
+    ctx.save();
+    ctx.translate(p.x * width + Math.sin(t * 2 + p.phase) * 14, ((p.y + t * p.speed) % 1) * height);
+    ctx.rotate(p.phase + t * 2);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+    ctx.restore();
   });
 }
 
+const onPage = (name, scene) => () => play(name, 8000, scene());
 const FESTIVALS = {
-  Lohri: { icon: '🔥', run: bonfire },
-  'Makar Sankranti': { icon: '🪁', run: kites },
-  Pongal: { icon: '🌾', run: pongal }
+  Lohri: { icon: '🔥', scene: bonfire, run: onPage('bonfire', bonfire) },
+  'Makar Sankranti': { icon: '🪁', scene: kites, run: onPage('kites', kites) },
+  Pongal: { icon: '🌾', scene: pongal, run: onPage('pongal', pongal), narrow: true }
 };
-const CONFETTI = { icon: '🎉', run: throwConfetti };
+const CONFETTI = { icon: '🎉', scene: fallingPieces, run: throwConfetti };
 
 // Your own days get confetti even if they share a festival's name
 const effectOf = (event) => (event.kind === 'festival' && FESTIVALS[event.id]) || CONFETTI;

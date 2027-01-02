@@ -6,6 +6,7 @@
 
 import { celebrate } from './effects.js';
 import { repeatLabel } from './repeat.js';
+import { KINDS, colorOf, kindOf } from './kinds.js';
 import { getDateInfo } from '../utils/dateUtils.js';
 
 export class DatesPanel {
@@ -18,6 +19,8 @@ export class DatesPanel {
     this.festivalList = document.getElementById('festival-dates');
     this.restore = document.getElementById('festivals-restore');
     this.heading = document.getElementById('festivals-heading');
+    // Optional: a cached older page may not have the colours
+    this.colors = document.getElementById('kind-colors');
 
     this.festivalsToggle.addEventListener('change',
       () => this.dates.setFestivalsOn(this.festivalsToggle.checked));
@@ -47,9 +50,25 @@ export class DatesPanel {
       .filter(({ task }) => !task)
       .map((event) => ({ ...event, kind: 'mine' }))
       .sort((a, b) => a.date.slice(5).localeCompare(b.date.slice(5)));
+    this.renderColors();
     this.fill(this.mineList, mine, 'Nothing yet. Click a day, or the + button, to add one.');
     this.fill(this.festivalList, events.filter(({ kind }) => kind === 'festival'),
       this.dates.festivalsOn ? 'All removed.' : 'Turned off.');
+  }
+
+  // One colour for each kind, changed here or on a day
+  renderColors() {
+    this.colors?.replaceChildren(...KINDS.map(({ id, label }) => {
+      const chip = document.createElement('label');
+      chip.className = 'kind-color';
+      const input = document.createElement('input');
+      input.type = 'color';
+      input.value = colorOf(id, this.dates.kindColors);
+      input.setAttribute('aria-label', `Colour for ${label}`);
+      input.addEventListener('change', () => this.dates.setKindColor(id, input.value));
+      chip.append(input, label);
+      return chip;
+    }));
   }
 
   button(text, ariaLabel, className, onClick) {
@@ -100,19 +119,30 @@ export class DatesPanel {
     list.replaceChildren(...events.map((event) => {
       const [year, month, day] = event.date.split('-').map(Number);
       const often = event.repeat !== 'yearly' && repeatLabel(event);
-      const when = often || new Date(year, month - 1, day).toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        ...(event.kind === 'mine' && !event.yearly ? { year: 'numeric' } : {})
-      });
+      const date = new Date(year, month - 1, day);
 
       const item = document.createElement('li');
       const dateLabel = document.createElement('span');
       dateLabel.className = 'date-when';
-      dateLabel.textContent = when;
+      if (often) {
+        dateLabel.textContent = often;
+        dateLabel.classList.add('often');
+      } else {
+        // A small calendar leaf: the month over the day
+        const leaf = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
+        dateLabel.append(leaf('small', date.toLocaleDateString('en-US', { month: 'short' })), ' ', leaf('b', String(day)));
+        if (event.kind === 'mine' && !event.yearly) dateLabel.append(' ', leaf('small', String(year)));
+      }
+      const color = event.kind === 'mine' ? this.dates.colorFor(event) : 'var(--mark-festival)';
+      item.style.setProperty('--row-color', color);
       const label = document.createElement('span');
       label.className = 'date-name';
       label.textContent = event.name;
+      if (event.kind === 'mine') {
+        const detail = document.createElement('small');
+        detail.textContent = KINDS.find(({ id }) => id === kindOf(event)).label;
+        label.append(detail);
+      }
       if (this.confirming === event.id) {
         const question = document.createElement('span');
         question.className = 'date-name';

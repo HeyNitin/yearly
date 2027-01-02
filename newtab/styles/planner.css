@@ -67,7 +67,6 @@
   cursor: pointer;
 }
 
-#day-popup input[type='date'],
 #day-popup input[type='time'] {
   box-sizing: border-box;
   height: 38px;
@@ -100,20 +99,35 @@
 
 .day-title { flex: 1; min-width: 0; }
 
-/* The heading is the date field: its calendar opens on a click */
-.day-pick { position: relative; display: inline-block; cursor: pointer; }
+/* The heading opens the calendar. The date field behind it stays for the keyboard-free parts of the code */
+#day-popup .day-pick { display: inline-flex; align-items: center; gap: 8px; padding: 0; border-radius: 6px; cursor: pointer; }
 .day-heading { font-size: 28px; font-weight: 700; line-height: 1.2; }
 
-#day-popup .day-pick input {
+#day-popup #day-date,
+#day-popup #day-move {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
   opacity: 0;
-  cursor: pointer;
+  pointer-events: none;
 }
 
-.day-pick:focus-within { outline: 2px solid var(--mark-mine); border-radius: 6px; }
+.calendar { max-width: 340px; margin: 0 0 14px; padding: 12px; border: 1px solid rgba(128, 128, 128, 0.3); border-radius: 18px; }
+.calendar[hidden] { display: none; }
+.calendar-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.calendar-head strong { flex: 1; text-align: center; font-size: 14px; }
+#day-popup .calendar-head button { min-width: 30px; height: 30px; padding: 0 8px; border: 1px solid rgba(128, 128, 128, 0.3); border-radius: 15px; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: 12px; }
+.calendar-grid b { padding: 4px 0; color: var(--text-secondary); font-weight: 500; }
+#day-popup .calendar-day { position: relative; height: 38px; padding: 0; border-radius: 19px; }
+#day-popup .calendar-day:hover { background: rgba(128, 128, 128, 0.16); }
+#day-popup .calendar-day.today { box-shadow: inset 0 0 0 1px currentColor; }
+#day-popup .calendar-day.chosen { background: var(--circle-filled); color: var(--bg-color); font-weight: 600; }
+.calendar-day span { position: absolute; bottom: 4px; left: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%; }
+
+#day-popup .day-move-pick { height: 34px; padding: 0 14px; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 17px; }
 
 #day-popup .day-step,
 #day-popup .day-close {
@@ -395,6 +409,7 @@ body:has(#settings-modal:not(.hidden)) #day-backdrop {
 @media (max-width: 600px) {
   #day-popup { padding: 18px 16px; }
   .day-heading { font-size: 21px; }
+  .calendar { max-width: none; }
   .day-field { flex-direction: column; gap: 4px; }
   .day-label { flex: none; line-height: 1.4; }
   .day-month-hint { margin-left: 0; }

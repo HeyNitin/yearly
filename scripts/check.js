@@ -255,7 +255,7 @@ for (const layout of ['circular-calendar', 'grid']) {
   });
 }
 for (const [name, date, festivalsOn, text, confetti] of [
-  ['Holi', '2027-03-23', true, 'Today is Holi 🎉', 1],
+  ['Holi', '2027-03-22', true, 'Today is Holi 🎉', 1],
   ['two on one day', '2027-08-15', true, 'Today is Independence Day and Milad-un-Nabi 🎉', 1],
   ['New Year with festivals off', '2027-01-01', false, "Today is New Year's Day 🎉", 1],
   ['Good Friday, no confetti', '2027-03-26', true, 'Today is Good Friday', 0],
@@ -272,8 +272,8 @@ for (const [name, date, festivalsOn, text, confetti] of [
   });
 }
 await scenario('celebration plays once a day', {
-  date: '2027-03-23T10:00:00',
-  settings: { onboardingCompleted: true, festivalsOn: true, newYearSeen: 2027, celebratedOn: '2027-82' },
+  date: '2027-03-22T10:00:00',
+  settings: { onboardingCompleted: true, festivalsOn: true, newYearSeen: 2027, celebratedOn: '2027-81' },
   run: async (page) => {
     expect(await page.locator('#confetti').count() === 0, 'played twice');
     await page.click('#today-line');
@@ -299,7 +299,7 @@ for (const [name, date, text, effects] of [
   });
 }
 await scenario('confetti turned off', {
-  date: '2027-03-23T10:00:00',
+  date: '2027-03-22T10:00:00',
   settings: { onboardingCompleted: true, festivalsOn: true, newYearSeen: 2027, confettiOn: false },
   run: async (page) => {
     expect((await page.textContent('#today-line')) === 'Today is Holi', 'line should stay, without the party');
@@ -311,8 +311,8 @@ await scenario('confetti turned off', {
   }
 });
 await scenario('confetti chosen per date', {
-  date: '2027-03-23T10:00:00',
-  settings: { onboardingCompleted: true, festivalsOn: true, newYearSeen: 2027, celebratedOn: '2027-82',
+  date: '2027-03-22T10:00:00',
+  settings: { onboardingCompleted: true, festivalsOn: true, newYearSeen: 2027, celebratedOn: '2027-81',
     myDates: [{ id: 'a', name: 'Trip', date: '2027-07-08', yearly: true, confetti: false }] },
   run: async (page) => {
     await openDates(page);
@@ -346,7 +346,7 @@ await scenario('first run tour', {
 });
 const panelOpen = (page) => page.locator('#notify-panel').isVisible();
 await scenario('notifications: opens once a day, stays under the bell', {
-  date: '2027-03-23T21:00:00',
+  date: '2027-03-22T21:00:00',
   popup: true,
   settings: { onboardingCompleted: true, festivalsOn: true, newYearSeen: 2027 },
   run: async (page) => {
@@ -916,12 +916,51 @@ await scenario('memory jar: categories, own colour and long notes', {
     expect(kept === 'Trips true', kept);
   }
 });
-await scenario('share card download', {
+await scenario('share: the picture downloads from the window', {
   date: '2027-03-01T10:00:00',
-  settings: { onboardingCompleted: true, theme: 'sunset', newYearSeen: 2027, yearWord: { year: 2027, text: 'Focus' } },
+  settings: { onboardingCompleted: true, newYearSeen: 2027 },
   run: async (page) => {
-    const [download] = await Promise.all([page.waitForEvent('download'), page.click('#share-btn')]);
+    await page.click('#share-btn');
+    expect(!await page.isVisible('#share-video'), 'a video offered on an ordinary day');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click('#share-download')]);
     expect(download.suggestedFilename() === 'yearly-2027-03-01.png', download.suggestedFilename());
+    await page.keyboard.press('Escape');
+    expect(await page.locator('#share-panel').count() === 0, 'the window did not close');
+  }
+});
+await scenario('share: Lohri names the day and offers the animation as a video', {
+  date: '2027-01-14T10:00:00',
+  settings: { onboardingCompleted: true, newYearSeen: 2027, festivalsOn: true },
+  run: async (page) => {
+    await page.click('#share-btn');
+    expect(await page.isVisible('#share-video'), 'no video on Lohri');
+    await page.click('#share-video');
+    const download = page.waitForEvent('download');
+    for (let i = 0; i < 20; i++) await page.clock.runFor(500);
+    expect(/^yearly-2027-01-14\.(mp4|webm)$/.test((await download).suggestedFilename()), 'no video file');
+  }
+});
+await scenario('calendar and colours', {
+  date: '2027-03-01T10:00:00',
+  settings: { onboardingCompleted: true, newYearSeen: 2027,
+    myDates: [{ id: 'b', name: 'Asha', date: '2027-03-09', repeat: 'yearly', yearly: true, type: 'birthday' }] },
+  run: async (page) => {
+    await page.click('#add-btn');
+    await page.click('.day-pick');
+    await page.click('[aria-label="Next month"]');
+    await page.click('[aria-label="Previous month"]');
+    expect(await page.locator('.calendar-day[data-date="2027-03-09"] span').count() === 1, 'no dot on the birthday');
+    await page.click('.calendar-day[data-date="2027-03-09"]');
+    expect((await page.textContent('.day-heading')).includes('9 March'), 'the calendar did not move the card');
+    await page.click('[aria-label="Edit Asha"]');
+    await page.click('.day-move-pick');
+    await page.click('.calendar:visible .calendar-day[data-date="2027-03-12"]');
+    await page.click('.day-save');
+    expect((await page.textContent('.day-heading')).includes('12 March'), 'the date was not moved');
+    await page.click('.day-close');
+    await openDates(page);
+    await page.fill('[aria-label="Colour for Birthday"]', '#123456');
+    await page.waitForFunction(() => document.querySelector('#my-dates li').style.getPropertyValue('--row-color') === '#123456');
   }
 });
 // Browsers keep the last published page for a while and load it with new
@@ -977,27 +1016,13 @@ await scenario('picked days and a colour for each kind', {
   }
 });
 
-await scenario('local tools: another day and the other popups', {
+await scenario('local tools: another day', {
   visited: true,
   dev: true,
   date: '2027-01-02T10:00:00',
   run: async (page) => {
-    await page.waitForSelector('.dev-bar');
+    await page.waitForSelector('.dev-pencil');
     if (await page.isVisible('.new-year-skip')) await page.click('.new-year-skip');
-    for (const key of 'abcdef') {
-      await page.click(`.dev-bar button[data-key="${key}"]`);
-      await page.click('#add-btn');
-      if (key === 'd') {
-        await page.fill('.dev-line', 'Pay rent monthly at 9am');
-        expect(await page.inputValue('#day-name') === 'Pay rent' && await page.inputValue('#day-time') === '09:00' &&
-          await page.isChecked('input[name="day-repeat"][value="monthly"]'), 'the line was misread');
-      } else if (key === 'f') {
-        expect(!await page.isVisible('#day-name'), 'F showed the form before a kind was picked');
-        await page.click('input[name="day-kind"][value="anniversary"]');
-        expect(await page.isVisible('#day-name'), 'F hid the form after a pick');
-      }
-      await page.click('.day-close');
-    }
     await page.fill('.dev-date input', '2027-01-14');
     await page.waitForURL(/on=2027-01-14/);
     await page.clock.runFor(2000);
@@ -1009,12 +1034,12 @@ await scenario('local tools: another day and the other popups', {
 await scenario('local tools stay out of the extension', {
   dev: true,
   settings: { onboardingCompleted: true, newYearSeen: 2027 },
-  run: async (page) => expect(await page.locator('.dev-bar, .dev-pencil').count() === 0, 'local tools in the extension')
+  run: async (page) => expect(await page.locator('.dev-pencil').count() === 0, 'local tools in the extension')
 });
 
 await scenario('demo on another day', {
-  query: '?on=2027-03-23',
-  run: async (page) => expect((await page.textContent('#current-date')) === 'March 23', '?on= had no effect')
+  query: '?on=2027-03-22',
+  run: async (page) => expect((await page.textContent('#current-date')) === 'March 22', '?on= had no effect')
 });
 
 // The home page: the store button, the hero, and nothing from other sites

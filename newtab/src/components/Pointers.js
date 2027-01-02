@@ -11,7 +11,7 @@ const STEPS = {
   settings: { target: '#settings-btn', title: 'Make it yours', text: 'Change the layout and theme from Settings.', next: 'done' }
 };
 // The pointers wait while any of these is open
-const BUSY = '.onboarding-modal, .new-year, .whats-new, #jar-screen:not([hidden]), #settings-modal:not(.hidden), #day-popup:not([hidden]), #notify-panel:not([hidden])';
+const BUSY = '.onboarding-modal, .new-year, .whats-new, #jar-screen:not([hidden]), #settings-modal:not(.hidden), #day-popup:not([hidden]), #notify-panel:not([hidden]), #share-panel';
 
 const remembered = () => {
   try {
