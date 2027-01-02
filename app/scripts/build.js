@@ -26,6 +26,7 @@ await build({
   bundle: true,
   format: 'iife',
   target: 'chrome111',
+  define: { APP_VERSION: JSON.stringify(process.env.APP_VERSION || JSON.parse(readFileSync(at('package.json'), 'utf8')).version) },
   minify: true,
   logLevel: 'warning'
 });

@@ -27,6 +27,9 @@ export const browser = await chromium.launch(process.env.CHROME_PATH
 // Google Drive: file name to text. down and uploads are for the checks to set and read.
 export const drive = Object.assign(new Map(), { down: false, uploads: 0 });
 
+// Yearly's site: what memory-jar.json says, or null when it can't be reached
+export const site = { file: '{"oldest":"1.0.0"}' };
+
 const withDrive = async (page) => {
   await page.route('https://www.googleapis.com/**', async (route) => {
     const request = route.request();
@@ -115,6 +118,9 @@ export const open = async ({ width = 412, height = 870, dark = false, motion = f
     }, slips);
   }
   await withDrive(page);
+  await page.route('https://yearly.heynitin.com/memory-jar.json', (route) => (site.file === null
+    ? route.abort()
+    : route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: site.file })));
   await page.goto(url);
   await page.waitForSelector('#jar-start');
   return page;

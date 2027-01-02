@@ -3,9 +3,11 @@
 // SHOTS=folder also saves pictures of each screen.
 import './build.js';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { drive, open, stop } from './standins.js';
+import { drive, open, site, stop } from './standins.js';
 import { nextReminders } from '../src/schedule.js';
+import { isOlder } from '../src/update.js';
 import { JarBook } from '../../newtab/src/jar/JarBook.js';
 
 const shots = process.env.SHOTS;
@@ -24,6 +26,13 @@ const monthly = nextReminders(morning, { ...daily, every: 'monthly' }, []);
 assert.deepEqual(monthly.slice(0, 2).map((day) => day.getDate()), [31, 28]);
 assert.equal(nextReminders(morning, { ...daily, on: false }, []).length, 0);
 assert.equal(nextReminders(morning, daily, []).length, 60);
+
+// The live file must be readable, and never ask for a version that isn't made yet
+const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)));
+const live = JSON.parse(readFileSync(new URL('../../memory-jar.json', import.meta.url)));
+assert.match(live.oldest, /^\d+\.\d+\.\d+$/);
+assert.ok(!isOlder(version, live.oldest), 'memory-jar.json asks for a version newer than the app');
+assert.ok(isOlder('1.9.0', '1.10.0') && isOlder('1.0.9', '2.0.0') && !isOlder('1.1.0', '1.0.9') && !isOlder('1.0.0', '1.0.0') && !isOlder('1.0.0', 'x') && !isOlder('1.0.0', undefined));
 
 // 2. The app itself
 // A slip and a category written in the browser extension
@@ -212,6 +221,42 @@ const write = async (page, text, category) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await page.waitForSelector('#jar-status:not([hidden])');
   assert.equal((await notes(page)).length, 1);
+  assert.deepEqual(page.errors, []);
+}
+
+// An old version is asked to update, and can still add slips
+{
+  const page = await open();
+  await page.waitForTimeout(300);
+  assert.equal(await page.isVisible('#update'), false, 'asked to update for no reason');
+  const reopen = async (file) => {
+    site.file = file;
+    await page.evaluate(() => {
+      const saved = localStorage.getItem('saved.oldest');
+      if (saved) localStorage.setItem('saved.oldest', JSON.stringify({ ...JSON.parse(saved), at: 1 }));
+    });
+    await page.reload();
+    await page.waitForTimeout(400);
+  };
+  await reopen('{"oldest":"99.0.0"}');
+  assert.ok(await page.isVisible('#update'));
+  assert.match(await page.getAttribute('#update-go', 'href'), /play\.google\.com.*com\.heynitin\.memoryjar$/);
+  await shot(page, '11-update');
+  await page.tap('#update-later');
+  await write(page, 'Still works');
+  assert.equal((await notes(page)).length, 1);
+  // Offline it remembers; a broken file or a lowered version lets people be
+  await reopen(null);
+  assert.ok(await page.isVisible('#update'), 'forgotten when offline');
+  await page.evaluate(() => window.phone.backButton());
+  assert.equal(await page.isVisible('#update'), false, 'back did not close it');
+  await reopen('{"oldest":"99.0.0","message":"<b>Hi</b>"}');
+  assert.equal(await page.textContent('#update-text'), '<b>Hi</b>');
+  for (const fine of ['{"oldest":"1.0.0"}', '{"oldest":"soon"}', '{}']) {
+    await reopen(fine);
+    assert.equal(await page.isVisible('#update'), false, `asked to update by ${fine}`);
+  }
+  site.file = '{"oldest":"1.0.0"}';
   assert.deepEqual(page.errors, []);
 }
 

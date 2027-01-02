@@ -34,6 +34,14 @@ Scan the code with the phone on the same Wi-Fi. The page reloads after each
 change, like Expo Go. It is the app's screens in the phone's browser, with its
 own separate slips. Google sign-in and reminders need the real app.
 
+## Make old versions update
+
+`memory-jar.json`, in the folder above, is served at
+https://yearly.heynitin.com/memory-jar.json. Anyone on a version older than
+`oldest` is asked to update each time they open the app. They can still add
+slips. `message` replaces the usual wording if it isn't empty. Only raise
+`oldest` once that version is live on Google Play.
+
 ## Check it
 
 `npm install` here and in the folder above, then `npm run check`. It runs the app
