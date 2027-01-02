@@ -109,7 +109,8 @@ class App {
     this.loop.start(settings.precision);
 
     // 5. Word for the year. The new year screen waits on a first run.
-    const autoShow = !isExtension || settings.onboardingCompleted;
+    // Nor on a first visit to the web demo, which starts with the tour
+    const autoShow = Boolean(settings.onboardingCompleted) || new URLSearchParams(location.search).has('newyear');
     optional(() => this.newYear?.init(settings, { autoShow }));
 
     // 6. Tell existing users about the last big release, once. It waits for
@@ -138,10 +139,15 @@ class App {
         Boolean(document.querySelector('.onboarding-modal, #jar-screen:not([hidden]), #day-popup:not([hidden])'))
     }));
 
-    // 8. Show onboarding for first-time users. The web demo skips it and
-    // offers the extension instead.
+    // 8. Show onboarding for first-time users. The web demo also offers the
+    // extension, and points at the jar and Settings after the tour. Its file is
+    // outside newtab/, so it is never part of the extension.
     if (!isExtension) {
       document.getElementById('install-link').hidden = false;
+      const preview = ['on', 'newyear', 'whatsnew'].some((key) => new URLSearchParams(location.search).has(key));
+      import('../../web/demo.js')
+        .then(({ startDemo }) => startDemo(this.store, settings, { preview }))
+        .catch((error) => console.warn('Yearly: the demo guide failed to start', error));
     } else if (!settings.onboardingCompleted) {
       // The tour covers everything, so a new user has nothing to catch up on
       this.store.setWhatsNewSeen(RELEASE);

@@ -15,7 +15,8 @@ const read = (path) => readFileSync(join(root, path), 'utf8');
 JSON.parse(read('manifest.json'));
 const sources = readdirSync(join(root, 'newtab/src'), { recursive: true })
   .filter((file) => file.endsWith('.js'))
-  .map((file) => join('newtab/src', file));
+  .map((file) => join('newtab/src', file))
+  .concat('web/demo.js', 'web/track.js');
 for (const file of sources) {
   const result = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: read(file) });
   if (result.status !== 0) failures.push(`${file}: ${result.stderr}`);
@@ -84,7 +85,7 @@ const extensionStub = (settings) => {
   } } };
 };
 
-async function scenario(name, { date = '2026-12-28T10:00:00', settings, query = '', oldPage = false, unseen = false, popup = false, timezoneId, html, run }) {
+async function scenario(name, { visited, site, date = '2026-12-28T10:00:00', settings, query = '', oldPage = false, unseen = false, popup = false, timezoneId, html, run }) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId });
   const page = await context.newPage();
   const errors = [];
@@ -106,12 +107,33 @@ async function scenario(name, { date = '2026-12-28T10:00:00', settings, query = 
     }));
   }
 
+  // A demo visitor who has already seen the tour and pointers
+  if (visited) {
+    await page.addInitScript(() => {
+      localStorage.setItem('yearly-settings', localStorage.getItem('yearly-settings') || '{"onboardingCompleted":true}');
+      localStorage.setItem('yearly-demo-guide', 'done');
+    });
+  }
+  // The real address, served from this folder, with the counter intercepted
+  if (site) {
+    await context.route('https://eu.i.posthog.com/**', (route) => {
+      site.push(...JSON.parse(route.request().postData() || '{"batch":[]}').batch);
+      route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, body: '{}' });
+    });
+    await context.route('https://yearly.heynitin.com/**', async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      const response = await fetch(new URL(path, url));
+      const body = Buffer.from(await response.arrayBuffer());
+      route.fulfill({ status: response.status, contentType: response.headers.get('content-type') || 'text/html', body });
+    });
+  }
+
   if (html) {
     await page.route(/newtab\/(\?.*)?$/, (route) => route.fulfill({ contentType: 'text/html', body: html }));
   }
 
   try {
-    await page.goto(url + query);
+    await page.goto((site ? 'https://yearly.heynitin.com/newtab/' : url) + query);
     await page.clock.runFor(2000);
     if (!(await page.textContent('#progress-text')).includes('%')) errors.push('the progress never appeared');
     if (run) await run(page);
@@ -136,8 +158,9 @@ for (const layout of ['circular-calendar', 'grid', 'clock', 'minimal']) {
   await scenario(`extension, ${layout}, New Year's Eve`, { settings, date: '2026-12-31T23:59:59' });
 }
 await scenario('extension, first run', { settings: {} });
-await scenario('web demo', { run: useIt });
+await scenario('web demo', { visited: true, run: useIt });
 await scenario('first week of January', {
+  visited: true,
   date: '2027-01-02T10:00:00',
   run: async (page) => {
     await page.click('.new-year-skip');
@@ -639,6 +662,71 @@ for (const [name, settings] of [['extension', { onboardingCompleted: true }], ['
   });
 }
 const jarBase = { onboardingCompleted: true, newYearSeen: 2027 };
+const pointer = (page) => page.evaluate(() => document.querySelector('.demo-pointer strong')?.textContent || '');
+for (const [name, leave] of [
+  ['skips the tour', (page) => page.click('.onboarding-skip')],
+  ['finishes the tour', async (page) => {
+    for (let step = 0; step < 6; step++) {
+      await page.click('.onboarding-btn.next');
+      await page.clock.runFor(500);
+    }
+  }]
+]) {
+  await scenario(`web demo, visitor ${name}`, {
+    date: '2027-01-02T10:00:00',
+    run: async (page) => {
+      expect(await page.locator('.onboarding-modal').count() === 1, 'no tour');
+      expect(await page.locator('.new-year-skip').count() === 0, 'new year screen over the tour');
+      await leave(page);
+      await page.clock.runFor(1000);
+      expect(await pointer(page) === 'Add your memories here', 'no jar pointer');
+      await page.click('#jar-btn');
+      await page.clock.runFor(1000);
+      expect(await pointer(page) === '', 'pointer over the jar screen');
+      await page.click('#jar-close');
+      await page.clock.runFor(1000);
+      expect(await pointer(page) === 'Make it yours', 'no settings pointer');
+      await page.click('.demo-pointer button');
+      await page.clock.runFor(1000);
+      expect(await pointer(page) === '', 'pointer did not close');
+      await page.reload();
+      await page.clock.runFor(2000);
+      expect(await pointer(page) === '' && await page.locator('.onboarding-modal').count() === 0, 'guide shown again');
+    }
+  });
+}
+const sent = [];
+await scenario('web demo counts clicks, never what is typed', {
+  date: '2027-03-02T10:00:00',
+  query: '?utm_source=reddit',
+  site: sent,
+  run: async (page) => {
+    await page.click('.onboarding-skip');
+    await page.clock.runFor(1000);
+    await page.click('#jar-btn');
+    await page.fill('#jar-text', 'Saw a peacock');
+    await page.click('#jar-add');
+    await page.waitForSelector('#jar-status:not([hidden])');
+    const names = sent.map(({ event }) => event);
+    for (const name of ['$pageview', 'yearly demo-tour-skipped', 'yearly demo-jar-open', 'yearly demo-slip-added']) {
+      expect(names.includes(name), `not counted: ${name}`);
+    }
+    expect(sent[0].properties.utm_source === 'reddit', 'campaign tag lost');
+    const visits = new Set(sent.map(({ properties }) => properties.$session_id));
+    expect(visits.size === 1 && /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test([...visits][0]), 'visit id is not one UUIDv7');
+    expect(!JSON.stringify(sent).includes('peacock'), 'typed words were sent');
+  }
+});
+const quiet = [];
+await scenario('extension sends no counts', {
+  settings: { onboardingCompleted: true },
+  site: quiet,
+  run: async (page) => {
+    await page.click('#settings-btn');
+    expect(quiet.length === 0, 'the extension sent a count');
+    expect(await page.locator('.demo-pointer').count() === 0, 'demo pointer in the extension');
+  }
+});
 await scenario('memory jar: write, seal, undo', {
   date: '2027-03-02T10:00:00',
   settings: { ...jarBase },

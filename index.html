@@ -58,7 +58,7 @@
     </div>
     <div>
       <h2>Private by design</h2>
-      <p>No account needed, no tracking and no ads. Your notes and tasks stay in your browser unless you choose to back them up to your own Google Drive.</p>
+      <p>No account needed and no ads, and the extension has no tracking. Your notes and tasks stay in your browser unless you choose to back them up to your own Google Drive.</p>
     </div>
   </section>
   <section>
@@ -67,6 +67,17 @@
   <footer>
     <a href="https://github.com/HeyNitin/yearly">Code on GitHub</a> · <a href="privacy.html">Privacy</a>
   </footer>
+  <script type="module">
+    import { trackPage, trackClicks } from './web/track.js';
+    trackPage();
+    trackClicks({
+      '.add': 'home-add-to-chrome',
+      '.try': 'home-try-in-browser',
+      '#play': 'home-play-video',
+      'a[href*="github.com"]': 'home-github',
+      'a[href="privacy.html"]': 'home-privacy'
+    });
+  </script>
   <script>
     document.getElementById('play').addEventListener('click', (event) => {
       const frame = document.createElement('iframe');
