@@ -151,6 +151,9 @@ class App {
     } else if (!settings.onboardingCompleted) {
       // The tour covers everything, so a new user has nothing to catch up on
       this.store.setWhatsNewSeen(RELEASE);
+      // Keeps the layout they start on. Unsaved, finishing the tour would turn
+      // the next tab into the old default, Clock.
+      this.store.setLayout(settings.layout);
       const onboarding = new OnboardingModal(this.store, () => {});
       onboarding.show();
     }

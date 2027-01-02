@@ -192,6 +192,23 @@ const expect = (condition, message) => {
   if (!condition) throw new Error(message);
 };
 
+for (const [name, settings, layout] of [
+  ['a new user keeps the starting layout', {}, 'circular-calendar'],
+  ['an older user without a saved layout stays on Clock', { onboardingCompleted: true }, 'clock']
+]) {
+  await scenario(name, {
+    settings,
+    run: async (page) => {
+      if (!settings.onboardingCompleted) await page.click('.onboarding-skip');
+      await page.reload();
+      await page.clock.runFor(2000);
+      await page.click('#settings-btn');
+      const active = await page.getAttribute('.layout-card.active', 'data-layout');
+      expect(active === layout, `shows ${active}`);
+    }
+  });
+}
+
 for (const layout of ['circular-calendar', 'grid']) {
   const marks = layout === 'grid' ? '.circle.marked' : '.date-mark';
   await scenario(`marked dates, ${layout}`, {
