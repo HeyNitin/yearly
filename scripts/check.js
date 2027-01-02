@@ -156,7 +156,7 @@ const useIt = async (page) => {
   await page.click('#close-modal-btn');
 };
 
-for (const layout of ['circular-calendar', 'grid', 'clock', 'minimal']) {
+for (const layout of ['rings', 'circular-calendar', 'grid', 'clock', 'minimal']) {
   const settings = { onboardingCompleted: true, layout };
   await scenario(`extension, ${layout}`, { settings, run: useIt });
   await scenario(`extension, ${layout}, New Year's Eve`, { settings, date: '2026-12-31T23:59:59' });
@@ -211,7 +211,7 @@ await scenario('the tour keeps one size', {
   }
 });
 for (const [name, settings, layout] of [
-  ['a new user keeps the starting layout', {}, 'circular-calendar'],
+  ['a new user keeps the starting layout', {}, 'rings'],
   ['an older user without a saved layout stays on Clock', { onboardingCompleted: true }, 'clock']
 ]) {
   await scenario(name, {
@@ -736,7 +736,7 @@ for (const [name, leave] of [
         await leave(page);
         await page.clock.runFor(1000);
         expect(await pointer(page) === 'Add your memories here', 'no jar pointer');
-        await page.click('#jar-btn');
+        await page.click('.rings-jar, #jar-btn');
         await page.clock.runFor(1000);
         expect(await pointer(page) === '', 'pointer over the jar screen');
         await page.click('#jar-close');
@@ -757,7 +757,7 @@ for (const [name, leave] of [
         const layout = await page.evaluate((demo) => (demo
           ? JSON.parse(localStorage.getItem('yearly-settings'))
           : JSON.parse(sessionStorage.getItem('stub'))).layout, web);
-        expect(layout === 'circular-calendar', 'layout changed after the tour');
+        expect(layout === 'rings', 'layout changed after the tour');
       }
     });
   }
@@ -770,7 +770,7 @@ await scenario('web demo counts clicks, never what is typed', {
   run: async (page) => {
     await page.click('.onboarding-skip');
     await page.clock.runFor(1000);
-    await page.click('#jar-btn');
+    await page.click('.rings-jar, #jar-btn');
     await page.fill('#jar-text', 'Saw a peacock');
     await page.click('#jar-add');
     await page.waitForSelector('#jar-status:not([hidden])');
@@ -1036,6 +1036,97 @@ await scenario('a daily task can be ticked in the bell', {
     expect(!await box.isChecked(), 'could not untick');
   }
 });
+// The ring layout
+const ringDay = '2027-03-03';
+const ringSettings = {
+  onboardingCompleted: true,
+  layout: 'rings',
+  newYearSeen: 2027,
+  festivalsOn: true,
+  myDates: [
+    { id: 'a', name: 'Call the bank', date: ringDay, repeat: 'once', task: true, time: '18:00' },
+    { id: 'b', name: 'Dentist', date: '2027-03-04', repeat: 'once' }
+  ]
+};
+const text = (page, selector) => page.textContent(selector).then((value) => value.trim());
+
+await scenario('rings: centre, coming up and the jar', {
+  settings: ringSettings,
+  date: `${ringDay}T11:20:00`,
+  run: async (page) => {
+    expect((await text(page, '.rings-time')).startsWith('11:20'), 'wrong time');
+    expect((await text(page, '.rings-line')).includes('of 2027 gone'), 'no year line');
+    await page.click('.rings-line');
+    expect((await text(page, '.rings-line')).includes('of March gone'), 'a click did not move to the month');
+    await page.reload();
+    await page.clock.runFor(2000);
+    expect((await text(page, '.rings-line')).includes('of March gone'), 'the chosen line was forgotten');
+    expect(await page.locator('.rings-coming li').count() === 3, 'coming up does not show three');
+    await page.click('.rings-more');
+    expect(await page.locator('#coming-panel li').count() > 3, 'the full list is missing');
+    await page.keyboard.press('Escape');
+    expect(await page.locator('#coming-panel').count() === 0, 'the list did not close');
+    await page.click('.rings-jar');
+    expect(await page.isVisible('#jar-screen'), 'the jar did not open');
+  }
+});
+await scenario('rings: one thing, tasks, habits and focus', {
+  settings: ringSettings,
+  date: `${ringDay}T11:20:00`,
+  run: async (page) => {
+    await page.fill('.rings-thing', 'Ship it');
+    await page.press('.rings-thing', 'Enter');
+    await page.check('.rings-tasks input');
+    await page.click('text=+ Add a habit');
+    await page.fill('.rings-new-habit', 'Read');
+    await page.press('.rings-new-habit', 'Enter');
+    await page.click('.rings-today-dot');
+    await page.click('[aria-label="Focus for 25 minutes"]');
+    await page.clock.runFor(63000);
+    expect((await text(page, '.rings-left-time')).startsWith('23:'), 'the timer is not counting');
+    await page.reload();
+    await page.clock.runFor(2000);
+    expect(await page.inputValue('.rings-thing') === 'Ship it', 'the one thing was lost');
+    expect(await page.isChecked('.rings-tasks input'), 'the task was not kept done');
+    expect(await page.locator('.rings-today-dot.on').count() === 1, 'the habit dot was lost');
+    expect(await page.isVisible('.rings-left-time'), 'the timer was lost');
+    await page.clock.runFor(25 * 60000);
+    expect((await text(page, '.rings-timer')).includes('Focus done'), 'the timer never finished');
+  }
+});
+for (const [name, myDates, words] of [
+  ['with tasks', ringSettings.myDates, '0 of 1 done. Save one good moment?'],
+  ['without tasks', [], 'Anything good today?']
+]) {
+  await scenario(`rings: evening wrap-up ${name}`, {
+    settings: { ...ringSettings, myDates },
+    date: `${ringDay}T21:00:00`,
+    run: async (page) => {
+      expect((await text(page, '.rings-wrap p')) === words, await text(page, '.rings-wrap p'));
+      await page.click('.rings-wrap button');
+      expect(await page.isVisible('#jar-screen'), 'the jar did not open');
+    }
+  });
+}
+await scenario('date of birth: the age shows only when turned on', {
+  settings: ringSettings,
+  date: `${ringDay}T11:20:00`,
+  run: async (page) => {
+    await page.click('#settings-btn');
+    await page.click('[data-tab="others"]');
+    expect(await page.isDisabled('#age-on'), 'age can be shown without a date');
+    await page.fill('#birth-date', '1998-03-03');
+    await page.dispatchEvent('#birth-date', 'change');
+    expect(!(await page.isVisible('#age-line')), 'adding the date showed the age');
+    await page.check('#age-on');
+    expect((await text(page, '#age-line')).startsWith('You are 29. '), await text(page, '#age-line'));
+    await page.uncheck('#age-on');
+    expect(!(await page.isVisible('#age-line')), 'the age did not hide');
+    await page.click('#close-modal-btn');
+    expect((await text(page, '#today-line')).includes('Your birthday'), 'own birthday is not marked');
+  }
+});
+
 await scenario('calendar and colours', {
   date: '2027-03-01T10:00:00',
   settings: { onboardingCompleted: true, newYearSeen: 2027,

@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="styles/notifications.css">
   <link rel="stylesheet" href="styles/planner.css">
   <link rel="stylesheet" href="styles/share.css">
+  <link rel="stylesheet" href="styles/layouts/rings.css">
 </head>
 <body>
   <div id="app" class="fade-in">
@@ -211,6 +212,13 @@
               <div class="modal-panel active" data-panel="layouts">
                 <h3>Choose Layout</h3>
                 <div class="layout-list">
+                  <button class="layout-card" data-layout="rings">
+                    <img src="../images/layout-rings.jpg" class="layout-preview-img" alt="Rings layout">
+                    <div class="layout-info">
+                      <span class="layout-name">Rings</span>
+                      <span class="layout-desc">Your year and today in one circle, with what’s next</span>
+                    </div>
+                  </button>
                   <button class="layout-card" data-layout="grid">
                     <img src="../images/layout-grid.jpg" class="layout-preview-img" alt="Grid layout">
                     <div class="layout-info">
@@ -335,6 +343,17 @@
                     <input type="checkbox" id="year-word-show" checked>
                     Show under the date
                   </label>
+                </div>
+                <div class="settings-section">
+                  <h3>Your date of birth</h3>
+                  <input id="birth-date" type="date" aria-label="Your date of birth">
+                  <p class="birth-note">Marks your birthday. It stays on this device.</p>
+                  <label class="radio-label"><input id="age-on" type="checkbox"> Show my age in seconds on the page</label>
+                </div>
+                <div class="settings-section">
+                  <h3>Rings layout</h3>
+                  <label class="radio-label"><input type="checkbox" name="rings-extra" value="month"> Always show the month</label>
+                  <label class="radio-label"><input type="checkbox" name="rings-extra" value="week"> Always show the week</label>
                 </div>
                 <div id="unit-selector-section" class="settings-section hidden">
                   <h3>Display Unit</h3>

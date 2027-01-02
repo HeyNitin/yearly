@@ -14,6 +14,7 @@ import { WhatsNew, RELEASE } from './components/WhatsNew.js';
 import { Notifications } from './components/Notifications.js';
 import { startPointers } from './components/Pointers.js';
 import { Tooltip } from './components/Tooltip.js';
+import { Personal } from './components/Personal.js';
 import { NewYear } from './components/NewYear.js';
 import { ShareCard } from './components/ShareCard.js';
 import { DateBook, latestDue } from './dates/DateBook.js';
@@ -55,6 +56,7 @@ class App {
     // Pass a callback to change precision in real-time
     this.settingsModal = new SettingsModal(this.store, this.layoutManager, (newPrecision) => {
         this.loop.setPrecision(newPrecision);
+        window.dispatchEvent(new Event('rings-changed'));
     });
 
     this.loop = new Loop((dateInfo) => this.tick(dateInfo));
@@ -70,6 +72,7 @@ class App {
     this.settingsModal.init(settings.precision, settings.layout, settings.gridUnit, settings.clockUnit);
 
     // 3. Initialize Layout with appropriate unit
+    this.layoutManager.services = { dates: this.dates, openJar: () => this.jar?.open() };
     const currentUnit = settings.layout === 'grid' ? settings.gridUnit :
                         settings.layout === 'clock' ? settings.clockUnit : null;
     this.layoutManager.init(settings.layout, getDateInfo(), currentUnit);
@@ -87,12 +90,14 @@ class App {
       }
     }));
     optional(() => this.celebration.init(settings));
+    this.personal = optional(() => new Personal(this.dates, settings));
 
     optional(() => new ShareCard(this.newYear, this.celebration));
 
     // Memory Jar: starts once its slips are read
     optional(() => {
       const jar = new JarBook();
+      this.layoutManager.services.jarBook = jar;
       const screen = new JarScreen(jar);
       // Backup is an extra: without it the jar works as before
       const sync = driveAvailable() ? optional(() => new JarSync(jar, this.dates)) : null;
@@ -103,6 +108,7 @@ class App {
         this.jar = screen;
         this.jarLoading = false;
         sync?.start();
+        window.dispatchEvent(new Event('rings-changed'));
       });
     });
 
@@ -182,6 +188,7 @@ class App {
     if (second !== this.lastSecond) {
       this.lastSecond = second;
       this.layoutManager.update(dateInfo);
+      this.personal?.update();
     }
   }
 }

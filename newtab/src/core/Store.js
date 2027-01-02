@@ -10,7 +10,7 @@ export class Store {
     this.defaults = {
       theme: 'monochrome',
       precision: 'high',
-      layout: 'circular-calendar',
+      layout: 'rings',
       monochromeMode: 'auto',
       gridUnit: 'days',    // 'days' | 'weeks' | 'months'
       clockUnit: 'weeks',  // 'weeks' | 'months'
@@ -20,7 +20,7 @@ export class Store {
 
   async load() {
     return new Promise((resolve) => {
-      storage.get(['theme', 'precision', 'layout', 'monochromeMode', 'gridUnit', 'clockUnit', 'onboardingCompleted', 'newYearSeen', 'yearWord', 'yearWordHidden', 'myDates', 'removedFestivals', 'festivalsOn', 'celebratedOn', 'partiesOn', 'confettiOn', 'festivalConfetti', 'whatsNewSeen', 'popupShownOn', 'removedDates', 'taskAsked', 'kindColors'], (result) => {
+      storage.get(['theme', 'precision', 'layout', 'monochromeMode', 'gridUnit', 'clockUnit', 'onboardingCompleted', 'newYearSeen', 'yearWord', 'yearWordHidden', 'myDates', 'removedFestivals', 'festivalsOn', 'celebratedOn', 'partiesOn', 'confettiOn', 'festivalConfetti', 'whatsNewSeen', 'popupShownOn', 'removedDates', 'taskAsked', 'kindColors', 'birthDate', 'showAge'], (result) => {
         const settings = {
           theme: result.theme || this.defaults.theme,
           precision: result.precision || this.defaults.precision,
@@ -44,7 +44,9 @@ export class Store {
           whatsNewSeen: result.whatsNewSeen || null,
           popupShownOn: result.popupShownOn || null,
           removedDates: result.removedDates || [],
-          taskAsked: result.taskAsked || null
+          taskAsked: result.taskAsked || null,
+          birthDate: result.birthDate || '',
+          showAge: result.showAge || false
         };
         // Sync localStorage cache for instant theme loading on next visit
         localStorage.setItem('theme', settings.theme);

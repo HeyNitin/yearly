@@ -34,29 +34,38 @@ export class WhatsNew {
           <div class="customize-features">
             <div class="feature-item">
               <div class="feature-icon">
+                <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm0-13a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg>
+              </div>
+              <div class="feature-text">
+                <strong>A new layout: Rings</strong>
+                <span>Your year and today in one circle. Pick it in Settings, under Layouts</span>
+              </div>
+            </div>
+            <div class="feature-item">
+              <div class="feature-icon">
+                <svg viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>
+              </div>
+              <div class="feature-text">
+                <strong>Your day in Rings</strong>
+                <span>Today’s one thing, a focus timer, habit dots and an evening wrap-up</span>
+              </div>
+            </div>
+            <div class="feature-item">
+              <div class="feature-icon">
+                <svg viewBox="0 0 24 24"><path d="M12 6a2 2 0 0 0 2-2c0-.4-.1-.7-.3-1L12 0l-1.7 3c-.2.3-.3.6-.3 1a2 2 0 0 0 2 2zm6 3h-5V7h-2v2H6a3 3 0 0 0-3 3v10h18V12a3 3 0 0 0-3-3z"/></svg>
+              </div>
+              <div class="feature-text">
+                <strong>Birthdays</strong>
+                <span>Add your date of birth in Settings, under Others, to mark your own</span>
+              </div>
+            </div>
+            <div class="feature-item">
+              <div class="feature-icon">
                 <svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>
               </div>
               <div class="feature-text">
                 <strong>Colourful slips</strong>
-                <span>Mark a slip as a happy memory, an exciting day, something you’re grateful for or a proud moment</span>
-              </div>
-            </div>
-            <div class="feature-item">
-              <div class="feature-icon">
-                <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
-              </div>
-              <div class="feature-text">
-                <strong>Your own categories</strong>
-                <span>Tap + New in the jar, name it and pick any colour</span>
-              </div>
-            </div>
-            <div class="feature-item">
-              <div class="feature-icon">
-                <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
-              </div>
-              <div class="feature-text">
-                <strong>Longer notes</strong>
-                <span>Each slip now holds 1,000 characters</span>
+                <span>Kinds of moments in the jar, your own categories and 1,000 characters</span>
               </div>
             </div>
           </div>

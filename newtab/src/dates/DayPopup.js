@@ -10,7 +10,7 @@ import { getDateInfo } from '../utils/dateUtils.js';
 import { celebrate, hideEffects } from './effects.js';
 import { createCalendar } from './calendar.js';
 import { format } from '../jar/reminders.js';
-import { datesIn } from './DateBook.js';
+import { datesIn, OWN_BIRTHDAY } from './DateBook.js';
 import { LONG, WEEK, repeatLabel } from './repeat.js';
 import { KINDS, colorOf, kindOf } from './kinds.js';
 
@@ -471,7 +471,8 @@ export class DayPopup {
       this.removing = event.id;
       this.render();
     });
-    item.append(edit, remove);
+    // Your own birthday is changed in Settings, with your date of birth
+    if (event.id !== OWN_BIRTHDAY) item.append(edit, remove);
     return item;
   }
 

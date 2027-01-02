@@ -15,6 +15,9 @@
     - **Hyper**: 6 decimal places, updating every frame (60fps).
     - **Normal**: 4 decimal places, updating every second (battery saver).
 - **Responsive Design**: Adapts perfectly to any screen size.
+- **Rings layout**: Your year and your day as one circle, with the time in the middle, today's tasks beside it and what's coming up.
+- **Focus timer and habit dots**: One thing for today with a 15, 25 or 50 minute timer, up to three habits, and an evening wrap-up into the jar.
+- **Your birthday**: Add your date of birth to mark it, and show your age in seconds if you like. It stays on your device.
 - **Tasks and special days**: Click any day to add one, once, daily, weekly, monthly or every year, and edit it later.
 - **Festivals and holidays**: Choose which ones get a celebration; removing asks first.
 - **Memory Jar**: Seal one good thing on a slip, colour it by kind or your own category, with daily, weekly or monthly reminders.

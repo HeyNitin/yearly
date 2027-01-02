@@ -91,30 +91,34 @@ export class OnboardingModal {
 
   getVisualizationStep() {
     return `
-      <h2>Reading the Circles</h2>
-      <p>Each circle represents a unit of time. Here's how to read them:</p>
-      <div class="circle-demo">
-        <div class="demo-circle-item">
-          <div class="demo-circle filled"></div>
-          <div class="demo-label">
-            <strong>Filled</strong>
-            Past (completed)
+      <h2>Reading the Rings</h2>
+      <p>One circle for your year and your day:</p>
+      <div class="customize-features">
+        <div class="feature-item">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/></svg>
+          </div>
+          <div class="feature-text">
+            <strong>Outer ring: the year</strong>
+            <span>It fills month by month. Dots are your days and festivals</span>
           </div>
         </div>
-        <div class="demo-circle-item">
-          <div class="demo-circle current">
-            <div class="demo-fill"></div>
+        <div class="feature-item">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg>
           </div>
-          <div class="demo-label">
-            <strong>Current</strong>
-            Today's progress
+          <div class="feature-text">
+            <strong>Inner ring: today</strong>
+            <span>Click the line under the time for the month, week or day</span>
           </div>
         </div>
-        <div class="demo-circle-item">
-          <div class="demo-circle empty"></div>
-          <div class="demo-label">
-            <strong>Empty</strong>
-            Future
+        <div class="feature-item">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>
+          </div>
+          <div class="feature-text">
+            <strong>Your day beside it</strong>
+            <span>Tasks, habit dots, a focus timer and what’s coming up</span>
           </div>
         </div>
       </div>
@@ -126,6 +130,10 @@ export class OnboardingModal {
       <h2>Choose Your View</h2>
       <p>Pick a layout that suits your style:</p>
       <div class="layouts-preview">
+        <div class="layout-preview-item">
+          <img src="../images/layout-rings.jpg" alt="Rings layout">
+          <span>Rings</span>
+        </div>
         <div class="layout-preview-item">
           <img src="../images/layout-grid.jpg" alt="Grid layout">
           <span>Grid</span>

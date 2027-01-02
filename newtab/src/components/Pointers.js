@@ -7,7 +7,7 @@
 
 const KEY = 'yearly-demo-guide';
 const STEPS = {
-  jar: { target: '#jar-btn', title: 'Add your memories here', text: 'Drop in one good thing that happened. It comes back at the end of December.', next: 'settings' },
+  jar: { target: '.rings-jar, #jar-btn', title: 'Add your memories here', text: 'Drop in one good thing that happened. It comes back at the end of December.', next: 'settings' },
   settings: { target: '#settings-btn', title: 'Make it yours', text: 'Change the layout and theme from Settings.', next: 'done' }
 };
 // The pointers wait while any of these is open

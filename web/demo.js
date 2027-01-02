@@ -14,7 +14,7 @@ export function startDemo(store, { onboardingCompleted, layout }, { preview }) {
   trackPage();
   trackClicks({
     '#install-link': 'demo-add-to-chrome',
-    '#jar-btn': 'demo-jar-open',
+    '.rings-jar, #jar-btn': 'demo-jar-open',
     '#jar-add': 'demo-slip-added',
     '#settings-btn': 'demo-settings-open',
     '#add-btn': 'demo-add-day',

@@ -8,6 +8,7 @@
 
 import { celebrate, effectsFor, lengthOf } from './effects.js';
 import { greetingFor } from './festivals.js';
+import { OWN_BIRTHDAY } from './DateBook.js';
 
 const NEW_YEAR = "New Year's Day";
 const APART = ['birthday', 'anniversary'];
@@ -103,7 +104,8 @@ export class Celebration {
       const these = named.filter((event) => groupOf(event) === id);
       return {
         id,
-        greeting: id === 'day' ? greetingFor(these) : these.map(({ name }) => name).join(' · '),
+        greeting: id === 'day' ? greetingFor(these)
+          : these.map((event) => (event.id === OWN_BIRTHDAY ? 'It’s my birthday' : event.name)).join(' · '),
         events: celebrated.filter((event) => groupOf(event) === id)
       };
     }).filter(({ greeting }) => greeting);

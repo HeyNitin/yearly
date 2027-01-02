@@ -11,6 +11,7 @@ import { format } from '../jar/reminders.js';
 import { cleanDays } from './repeat.js';
 import { colorOf, kindOf } from './kinds.js';
 
+export const OWN_BIRTHDAY = 'own-birthday';
 export const REPEATS = ['once', 'daily', 'days', 'weekly', 'monthly', 'yearly'];
 const DONE_KEPT = 400;
 
@@ -28,11 +29,13 @@ export class DateBook {
     this.confettiOn = true;
     this.festivalConfetti = {}; // festival id -> choice, where changed
     this.kindColors = {}; // kind -> '#rrggbb', where changed
+    this.birthDate = ''; // your own, 'YYYY-MM-DD'
     this.listeners = [];
     this.queue = Promise.resolve();
   }
 
-  init({ myDates, removedDates, removedFestivals, festivalsOn, confettiOn, festivalConfetti, kindColors }) {
+  init({ myDates, removedDates, removedFestivals, festivalsOn, confettiOn, festivalConfetti, kindColors, birthDate }) {
+    this.birthDate = birthDate || '';
     this.kindColors = kindColors ?? {};
     this.festivalConfetti = festivalConfetti ?? {};
     this.confettiOn = confettiOn ?? true;
@@ -48,6 +51,11 @@ export class DateBook {
       if (changes.kindColors) this.kindColors = changes.kindColors.newValue || {};
       this.changed();
     });
+    this.changed();
+  }
+
+  setBirthDate(date) {
+    this.birthDate = date;
     this.changed();
   }
 
@@ -93,7 +101,12 @@ export class DateBook {
     const mine = this.mine.flatMap((item) => datesIn(item, year).map((date) =>
       ({ ...item, date, start: item.date, repeat: repeatOf(item), done: isDone(item, date), kind: 'mine' })));
 
-    return [...mine, ...festivals]
+    // Your own birthday, from your date of birth
+    const born = this.birthDate && year > Number(this.birthDate.slice(0, 4))
+      ? [{ id: OWN_BIRTHDAY, name: 'Your birthday', date: `${year}${this.birthDate.slice(4)}`, kind: 'mine', type: 'birthday', repeat: 'yearly' }]
+      : [];
+
+    return [...mine, ...born, ...festivals]
       .map((event) => ({ ...event, day: dayNumber(event.date) }))
       .filter(({ day }) => day !== null)
       .sort((a, b) => a.day - b.day || (a.time || '').localeCompare(b.time || ''));
