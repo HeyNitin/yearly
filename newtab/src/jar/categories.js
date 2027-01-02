@@ -2,6 +2,8 @@
  * categories.js
  * The kinds of slip. Four come built in; people add their own. Only what they
  * added or changed is saved. No browser code here.
+ * Picking one is optional. Wherever slips are listed by kind (the year-end
+ * opening), those with none go under "Others".
  */
 
 export const DEFAULT_CATEGORIES = [
