@@ -8,7 +8,7 @@
  */
 
 import { getDateInfo } from '../utils/dateUtils.js';
-import { effectsFor } from '../dates/effects.js';
+import { effectsFor, hideEffects } from '../dates/effects.js';
 
 const SITE = 'https://yearly.heynitin.com';
 const VIDEO_SECONDS = 6;
@@ -82,6 +82,7 @@ export class ShareCard {
       </div>`;
     document.body.append(panel);
     this.panel = panel;
+    hideEffects();
 
     const find = (selector) => panel.querySelector(selector);
     this.note = find('.share-note');

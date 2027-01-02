@@ -991,6 +991,23 @@ await scenario('each kind asks its own question', {
     }
   }
 });
+await scenario('a birthday added today waits for the window to close', {
+  date: '2027-03-01T10:00:00',
+  settings: { onboardingCompleted: true, newYearSeen: 2027 },
+  run: async (page) => {
+    await page.click('#add-btn');
+    await page.click('input[name="day-kind"][value="birthday"]');
+    await page.fill('#day-name', 'Asha');
+    await page.click('.day-save');
+    await page.clock.runFor(1000);
+    expect(await page.locator('.effect').count() === 0, 'played over the window');
+    await page.click('.day-remove');
+    expect((await page.textContent('.day-remove')) === 'Remove?', 'a yearly entry asks to remove all');
+    await page.click('.day-close');
+    await page.clock.runFor(1000);
+    expect(await page.locator('#effect-cake').count() === 1, 'no cake after closing');
+  }
+});
 await scenario('calendar and colours', {
   date: '2027-03-01T10:00:00',
   settings: { onboardingCompleted: true, newYearSeen: 2027,

@@ -7,7 +7,7 @@
 import { spokeAt } from '../components/Tooltip.js';
 import { describePeriod } from '../utils/periodUtils.js';
 import { getDateInfo } from '../utils/dateUtils.js';
-import { celebrate } from './effects.js';
+import { celebrate, hideEffects } from './effects.js';
 import { createCalendar } from './calendar.js';
 import { format } from '../jar/reminders.js';
 import { datesIn } from './DateBook.js';
@@ -192,6 +192,7 @@ export class DayPopup {
   open(date = format(new Date())) {
     if (this.card.hidden) this.from = document.activeElement;
     this.card.hidden = this.backdrop.hidden = false;
+    hideEffects();
     document.body.classList.add('day-open');
     this.show(date);
     // Not on phones, where it would bring the keyboard up over the dialog
@@ -460,7 +461,7 @@ export class DayPopup {
     if (this.editing === event.id) item.classList.add('editing');
 
     const asking = this.removing === event.id;
-    const remove = element('button', { type: 'button', className: 'day-remove', textContent: asking ? (event.repeat === 'once' ? 'Remove?' : 'Remove all?') : '×' });
+    const remove = element('button', { type: 'button', className: 'day-remove', textContent: asking ? (['once', 'yearly'].includes(event.repeat) ? 'Remove?' : 'Remove all?') : '×' });
     remove.setAttribute('aria-label', asking ? `Yes, remove ${event.name}` : `Remove ${event.name}`);
     remove.addEventListener('click', () => {
       if (asking) {

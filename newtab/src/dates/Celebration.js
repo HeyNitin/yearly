@@ -61,6 +61,8 @@ export class Celebration {
 
     // Wait until the tab is actually being looked at
     if (document.visibilityState !== 'visible' || Date.now() < this.busyUntil) return;
+    // Not over an open window: it plays once that is closed
+    if (document.querySelector('body.day-open, #share-panel')) return;
     if (this.next() || !this.info.confetti) return;
 
     const shown = this.parties.day === day ? this.parties.ids : [];

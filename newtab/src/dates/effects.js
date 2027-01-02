@@ -362,6 +362,10 @@ const CONFETTI = { icon: '🎉', scene: fallingPieces, run: throwConfetti, lasts
 // Your own days go by their category, whatever you called them
 const effectOf = (event) => (event.kind === 'festival' ? FESTIVALS[event.id] : OWN_DAYS[event.type]) || CONFETTI;
 
+// For a window opening over an animation that is already running
+export const hideEffects = () =>
+  document.querySelectorAll('.effect, #confetti').forEach((canvas) => { canvas.hidden = true; });
+
 export const effectsFor = (events) => [...new Set(events.map(effectOf))];
 export const celebrate = (events) => effectsFor(events).forEach((effect) => effect.run());
 // How long it stays on screen, so the next one can wait
