@@ -41,6 +41,9 @@ body.layout-rings #today-line { margin-top: 0; }
 .rings-thing { box-sizing: border-box; width: 100%; padding: 6px 0; border: none; border-bottom: 2px solid rgba(128, 128, 128, 0.3); background: transparent; color: inherit; font: 17px inherit; font-family: inherit; }
 .rings-thing:focus { outline: none; border-bottom-color: var(--text-primary); }
 .rings-timer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 10px 0 16px; font-size: 13px; color: var(--text-secondary); }
+.rings-minutes { width: 62px; box-sizing: border-box; padding: 4px 8px; border: 1px solid rgba(128, 128, 128, 0.4); border-radius: 999px; background: transparent; color: inherit; font: 13px inherit; font-family: inherit; }
+#alarm-card { position: fixed; left: 50%; bottom: 28px; z-index: 990; display: flex; align-items: center; gap: 16px; transform: translateX(-50%); padding: 14px 18px 14px 22px; border: 2px solid #34b56a; border-radius: 999px; background: var(--bg-color); color: var(--text-primary); font-size: 16px; white-space: nowrap; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); }
+#alarm-card button { padding: 8px 18px; border: none; border-radius: 999px; background: #34b56a; color: #fff; font: 600 14px inherit; font-family: inherit; cursor: pointer; }
 .rings-left-time { font-size: 20px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .rings-tasks, .rings-list { margin: 0; padding: 0; list-style: none; }
 .rings-tasks li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; font-size: 15px; }

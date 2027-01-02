@@ -241,6 +241,28 @@
   color: rgba(255, 255, 255, 0.8);
 }
 
+.whats-new-shot {
+  display: block;
+  width: 100%;
+  margin: 14px 0 0;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 12px;
+}
+
+.whats-new .onboarding-content {
+  max-height: 94vh;
+  overflow-y: auto;
+}
+
+.whats-new .onboarding-footer {
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.whats-new .feature-item {
+  padding: 10px 14px;
+}
+
 /* Customize Step - Feature List */
 .customize-features {
   display: flex;

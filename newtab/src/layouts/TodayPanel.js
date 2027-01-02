@@ -7,11 +7,13 @@
 import { storage } from '../core/storage.js';
 import { format, noteDay } from '../jar/reminders.js';
 import { clock } from '../dates/DayPopup.js';
+import { armAlarm, primeAlarm, quietAlarm } from '../components/Alarm.js';
 
 const EVENING = 20; // when the wrap-up appears
 const DOTS = 14;
 const MAX_HABITS = 3;
 const KEPT = 400;
+const MAX_MINUTES = 240;
 
 const element = (tag, props = {}, ...children) => {
   const node = Object.assign(document.createElement(tag), props);
@@ -75,16 +77,38 @@ export class TodayPanel {
     const mode = left > 0 ? 'running' : timer?.end && left > -3600000 ? 'done' : 'idle';
     if (mode !== this.mode) {
       this.mode = mode;
-      const stop = () => change('focusTimer', () => null, this.reload);
+      const stop = () => {
+        quietAlarm();
+        change('focusTimer', () => null, () => {
+          armAlarm();
+          this.reload();
+        });
+      };
+      const start = (minutes) => {
+        primeAlarm();
+        change('focusTimer', () => ({ end: Date.now() + minutes * 60000, minutes }), () => {
+          armAlarm({ here: true });
+          this.reload();
+        });
+      };
       if (mode === 'running') {
         this.clockText = element('span', { className: 'rings-left-time' });
-        this.timer.replaceChildren(this.clockText, button('Stop', 'rings-link', stop, 'Stop the focus timer'));
+        this.timer.replaceChildren(this.clockText, button('Stop', 'rings-link', stop, 'Stop the focus timer'),
+          element('small', { textContent: 'Rings while this tab stays open' }));
       } else if (mode === 'done') {
         this.timer.replaceChildren(element('span', { textContent: 'Focus done. Take a break.' }), button('OK', 'rings-link', stop));
       } else {
+        const own = element('input', { type: 'number', className: 'rings-minutes', min: 1, max: MAX_MINUTES, placeholder: 'min' });
+        own.setAttribute('aria-label', 'Your own minutes');
+        const run = () => {
+          const minutes = Math.round(Number(own.value));
+          if (minutes >= 1 && minutes <= MAX_MINUTES) start(minutes);
+          else own.focus();
+        };
+        own.addEventListener('keydown', (e) => e.key === 'Enter' && run());
         this.timer.replaceChildren(element('span', { textContent: 'Focus' }), ...[15, 25, 50].map((minutes) =>
-          button(`${minutes} min`, 'rings-chip', () => change('focusTimer',
-            () => ({ end: Date.now() + minutes * 60000, minutes }), this.reload), `Focus for ${minutes} minutes`)));
+          button(`${minutes} min`, 'rings-chip', () => start(minutes), `Focus for ${minutes} minutes`)),
+        own, button('Start', 'rings-chip', run, 'Start your own timer'));
       }
     }
     if (mode === 'running') {
@@ -117,12 +141,13 @@ export class TodayPanel {
       const dots = element('span', { className: 'rings-dots' }, ...days.slice(0, -1).map((day) =>
         element('i', { className: kept.includes(day) ? 'on' : '', title: day })));
       const tick = button('', `rings-today-dot${done ? ' on' : ''}`, () => save((list) => list.map((habit) =>
-        (habit.id === id ? { ...habit, days: done ? habit.days.filter((day) => day !== today) : [...(habit.days || []), today].slice(-KEPT) } : habit))),
+        (habit.id === id ? { ...habit, updated: Date.now(), days: done ? habit.days.filter((day) => day !== today) : [...(habit.days || []), today].slice(-KEPT) } : habit))),
       `${name}, done today`);
       tick.setAttribute('aria-pressed', String(done));
       return element('div', { className: 'rings-habit' },
         element('span', { className: 'rings-habit-name', textContent: name }), dots, tick,
-        button('×', 'rings-remove', () => save((list) => list.filter((habit) => habit.id !== id)), `Remove habit ${name}`));
+        button('×', 'rings-remove', () => change('habitsGone', (gone = []) => [...gone, id],
+          () => save((list) => list.filter((habit) => habit.id !== id))), `Remove habit ${name}`));
     });
 
     const extra = [];
@@ -140,7 +165,7 @@ export class TodayPanel {
           add.hidden = false;
         }
         const name = input.value.trim();
-        if (e.key === 'Enter' && name) save((list) => [...list, { id: `${Date.now()}`, name, days: [] }]);
+        if (e.key === 'Enter' && name) save((list) => [...list, { id: `${Date.now()}`, name, days: [], updated: Date.now() }]);
       });
       extra.push(add, input);
     }

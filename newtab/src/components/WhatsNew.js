@@ -7,8 +7,9 @@
 export const RELEASE = '1.5';
 
 export class WhatsNew {
-  constructor(store, { preview = false, isBusy = () => false } = {}) {
+  constructor(store, { preview = false, isBusy = () => false, layout = '' } = {}) {
     this.store = store;
+    this.layout = layout;
     this.preview = preview;
     this.isBusy = isBusy;
     this.done = false;
@@ -27,27 +28,22 @@ export class WhatsNew {
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('aria-labelledby', 'whats-new-title');
+    // Anyone on another layout is offered the new one, and keeps theirs if not
+    const offer = this.layout !== 'rings';
     modal.innerHTML = `
       <div class="onboarding-content">
         <div class="onboarding-step">
-          <h2 id="whats-new-title">What's new in Yearly</h2>
+          <h2 id="whats-new-title">New in Yearly: Rings</h2>
+          <img class="whats-new-shot" src="../images/layout-rings.jpg" alt="The Rings layout: your year and today in one circle, with your tasks and what’s coming up">
+          <p>Your year and your day in one circle, with today on the left and what’s next on the right.</p>
           <div class="customize-features">
             <div class="feature-item">
               <div class="feature-icon">
-                <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm0-13a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg>
+                <svg viewBox="0 0 24 24"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61 1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.96 8.96 0 0 0 12 4a9 9 0 1 0 9 9c0-2.12-.74-4.07-1.97-5.61z"/></svg>
               </div>
               <div class="feature-text">
-                <strong>A new layout: Rings</strong>
-                <span>Your year and today in one circle. Pick it in Settings, under Layouts</span>
-              </div>
-            </div>
-            <div class="feature-item">
-              <div class="feature-icon">
-                <svg viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>
-              </div>
-              <div class="feature-text">
-                <strong>Your day in Rings</strong>
-                <span>Today’s one thing, a focus timer, habit dots and an evening wrap-up</span>
+                <strong>Focus and habits</strong>
+                <span>One thing for today, a timer that rings and habit dots</span>
               </div>
             </div>
             <div class="feature-item">
@@ -55,34 +51,44 @@ export class WhatsNew {
                 <svg viewBox="0 0 24 24"><path d="M12 6a2 2 0 0 0 2-2c0-.4-.1-.7-.3-1L12 0l-1.7 3c-.2.3-.3.6-.3 1a2 2 0 0 0 2 2zm6 3h-5V7h-2v2H6a3 3 0 0 0-3 3v10h18V12a3 3 0 0 0-3-3z"/></svg>
               </div>
               <div class="feature-text">
-                <strong>Birthdays</strong>
-                <span>Add your date of birth in Settings, under Others, to mark your own</span>
+                <strong>Birthdays and colourful slips</strong>
+                <span>Mark your own birthday, and colour your jar slips by moment</span>
               </div>
             </div>
             <div class="feature-item">
               <div class="feature-icon">
-                <svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>
+                <svg viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4a7.5 7.5 0 0 0-6.64 4.04A5.99 5.99 0 0 0 6 20h13a5 5 0 0 0 .35-9.96z"/></svg>
               </div>
               <div class="feature-text">
-                <strong>Colourful slips</strong>
-                <span>Kinds of moments in the jar, your own categories and 1,000 characters</span>
+                <strong>Your setup follows you</strong>
+                <span>Drive backup now keeps habits and settings too</span>
               </div>
             </div>
           </div>
         </div>
         <div class="onboarding-footer">
-          <button type="button" class="onboarding-btn next">Got it</button>
+          ${offer ? '<button type="button" class="onboarding-btn back">Keep my layout</button>' : ''}
+          <button type="button" class="onboarding-btn next">${offer ? 'Try Rings' : 'Got it'}</button>
         </div>
       </div>
     `;
 
-    modal.querySelector('button').addEventListener('click', () => this.close());
+    const first = modal.querySelector('button');
+    first.addEventListener('click', () => this.close());
+    if (offer) modal.querySelector('.next').addEventListener('click', () => this.tryRings());
     modal.addEventListener('click', (e) => e.target === modal && this.close());
     modal.addEventListener('keydown', (e) => e.key === 'Escape' && this.close());
 
     document.body.appendChild(modal);
     this.modal = modal;
-    modal.querySelector('button').focus();
+    modal.querySelector('.next').focus();
+  }
+
+  tryRings() {
+    this.close();
+    if (this.preview) return;
+    this.store.setLayout('rings');
+    location.reload();
   }
 
   close() {

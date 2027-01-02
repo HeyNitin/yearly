@@ -564,16 +564,21 @@ await scenario('drive backup: connect restores, a new slip is uploaded', {
   date: '2027-03-02T10:00:00',
   settings: { onboardingCompleted: true, newYearSeen: 2027, drive: true },
   run: async (page) => {
+    const settingsUploads = [];
     await page.route('https://www.googleapis.com/**', (route) => {
       const request = route.request();
       const address = decodeURIComponent(request.url());
       if (request.method() !== 'GET') {
-        (address.includes('/files/d?') ? dateUploads : uploads).push(request.postData());
+        const body = request.postData();
+        const kind = /"settings":1/.test(body) ? settingsUploads : address.includes('/files/d?') ? dateUploads : uploads;
+        kind.push(body);
         return route.fulfill({ json: { id: 'f' } });
       }
       if (address.includes('alt=media')) {
         return route.fulfill({ body: address.includes('/files/d?') ? otherDates : scramble(otherSlip) });
       }
+      // Nothing saved for settings yet
+      if (address.includes('settings.json')) return route.fulfill({ json: { files: [] } });
       return route.fulfill({ json: { files: [{ id: address.includes('dates.json') ? 'd' : 'f' }] } });
     });
     await openDates(page);
@@ -581,6 +586,7 @@ await scenario('drive backup: connect restores, a new slip is uploaded', {
     expect(await page.isVisible('#drive-connect'), 'Settings does not offer Drive');
     await page.click('#drive-connect');
     await page.waitForFunction(() => document.getElementById('drive-status').textContent.startsWith('Backed up'));
+    expect(settingsUploads.length > 0, 'settings were not backed up');
     expect((await page.textContent('#jar-where')).includes('backed up to your Google Drive'), 'Settings still says this browser only');
     expect((await page.textContent('.jar-backup-note')).includes('backed up to your Google Drive'), 'jar page still says this browser only');
     expect((await page.textContent('#jar-total')).startsWith('1 sealed'), 'slip from Drive not restored');
@@ -681,6 +687,17 @@ await scenario("what's new: existing user sees it once", {
     await page.reload();
     await page.clock.runFor(2000);
     expect(await whatsNew(page) === 0, 'shown twice');
+  }
+});
+await scenario("what's new: Try Rings switches the layout", {
+  settings: { onboardingCompleted: true, layout: 'grid', newYearSeen: 2027 },
+  unseen: true,
+  date: '2027-03-03T11:00:00',
+  run: async (page) => {
+    await page.click('text=Try Rings');
+    await page.waitForSelector('.rings-svg');
+    await page.clock.runFor(2000);
+    expect(await page.locator('.whats-new').count() === 0, 'the popup came back');
   }
 });
 await scenario("what's new: not for a new user", {
@@ -1092,6 +1109,14 @@ await scenario('rings: one thing, tasks, habits and focus', {
     expect(await page.isVisible('.rings-left-time'), 'the timer was lost');
     await page.clock.runFor(25 * 60000);
     expect((await text(page, '.rings-timer')).includes('Focus done'), 'the timer never finished');
+    expect((await text(page, '#alarm-card')).includes('25 minutes'), 'no alarm');
+    await page.click('#alarm-card button');
+    await page.clock.runFor(1000);
+    expect(await page.locator('#alarm-card').count() === 0, 'the alarm did not stop');
+    await page.fill('.rings-minutes', '2');
+    await page.click('[aria-label="Start your own timer"]');
+    await page.clock.runFor(125000);
+    expect((await text(page, '#alarm-card')).includes('2 minutes'), 'no alarm for your own time');
   }
 });
 for (const [name, myDates, words] of [
@@ -1124,6 +1149,28 @@ await scenario('date of birth: the age shows only when turned on', {
     expect(!(await page.isVisible('#age-line')), 'the age did not hide');
     await page.click('#close-modal-btn');
     expect((await text(page, '#today-line')).includes('Your birthday'), 'own birthday is not marked');
+  }
+});
+
+await scenario('backup: habits, birthday and settings come back in another browser', {
+  settings: { ...ringSettings, theme: 'nature', birthDate: '1998-03-03', habits: [{ id: 'h', name: 'Read', days: [], updated: 5 }] },
+  date: `${ringDay}T11:20:00`,
+  run: async (page) => {
+    const result = await page.evaluate(async () => {
+      const { SettingsBook } = await import('./src/core/SettingsBook.js');
+      const old = new SettingsBook();
+      await old.load();
+      const file = old.export();
+      // A second browser that has only just been installed
+      await new Promise((done) => window.chrome.storage.local.set({ theme: 'monochrome', layout: 'grid', birthDate: '', habits: [] }, done));
+      const fresh = new SettingsBook();
+      await fresh.load();
+      await fresh.merge(file, true);
+      return new Promise((done) => window.chrome.storage.local.get(['theme', 'layout', 'birthDate', 'habits'], done));
+    });
+    expect(result.theme === 'nature' && result.layout === 'rings', 'settings did not come back');
+    expect(result.birthDate === '1998-03-03', 'the date of birth did not come back');
+    expect(result.habits?.[0]?.name === 'Read', 'habits did not come back');
   }
 });
 

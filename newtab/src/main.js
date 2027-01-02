@@ -25,6 +25,8 @@ import { DayPopup } from './dates/DayPopup.js';
 import { Celebration } from './dates/Celebration.js';
 import { JarBook } from './jar/JarBook.js';
 import { JarScreen } from './jar/JarScreen.js';
+import { SettingsBook } from './core/SettingsBook.js';
+import { armAlarm } from './components/Alarm.js';
 import { JarSync } from './jar/JarSync.js';
 import { driveAvailable } from './jar/drive.js';
 import { JarSettings } from './jar/JarSettings.js';
@@ -90,6 +92,7 @@ class App {
       }
     }));
     optional(() => this.celebration.init(settings));
+    optional(() => armAlarm());
     this.personal = optional(() => new Personal(this.dates, settings));
 
     optional(() => new ShareCard(this.newYear, this.celebration));
@@ -100,11 +103,12 @@ class App {
       this.layoutManager.services.jarBook = jar;
       const screen = new JarScreen(jar);
       // Backup is an extra: without it the jar works as before
-      const sync = driveAvailable() ? optional(() => new JarSync(jar, this.dates)) : null;
+      const book = new SettingsBook();
+      const sync = driveAvailable() ? optional(() => new JarSync(jar, this.dates, book)) : null;
       new JarSettings(jar);
-      optional(() => new BackupSettings(jar, this.dates, sync));
+      optional(() => new BackupSettings(jar, this.dates, sync, book));
       this.jarLoading = true;
-      jar.load().then(() => {
+      Promise.all([jar.load(), book.load()]).then(() => {
         this.jar = screen;
         this.jarLoading = false;
         sync?.start();
@@ -127,6 +131,7 @@ class App {
     if (preview || unseen) {
       this.whatsNew = optional(() => new WhatsNew(this.store, {
         preview,
+        layout: settings.layout,
         isBusy: () => Boolean(this.newYear?.screen)
       }));
     }

@@ -118,7 +118,7 @@ export class OnboardingModal {
           </div>
           <div class="feature-text">
             <strong>Your day beside it</strong>
-            <span>Tasks, habit dots, a focus timer and what’s coming up</span>
+            <span>Tasks, habit dots, a focus timer that rings and what’s coming up</span>
           </div>
         </div>
       </div>
@@ -183,7 +183,7 @@ export class OnboardingModal {
           </div>
           <div class="feature-text">
             <strong>Backup and restore</strong>
-            <span>Save a file, or turn on Google Drive in Settings</span>
+            <span>Turn on Google Drive in Settings and your setup follows you</span>
           </div>
         </div>
       </div>
