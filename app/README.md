@@ -4,6 +4,9 @@ Only the Memory Jar from Yearly, as a phone app. No account and no server.
 
 - The jar itself is the extension's code, from `../newtab/src/jar/`. `src/` holds
   what differs on a phone: settings, reminders, saving and Google sign-in.
+- The app opens on the jar alone. Android's own opening screen shows the same
+  drawing in the same place (`scripts/icons.js`), and the page takes it from there.
+  The phone's "remove animations" setting turns all of the motion off.
 - Backup uses the same file in the same hidden Google Drive folder as the
   extension, so both share one jar. That only works while the app's Google
   client ID is in the extension's Google Cloud project (501526163341).

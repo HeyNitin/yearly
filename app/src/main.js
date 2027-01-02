@@ -41,7 +41,7 @@ const start = async () => {
     if (!settings.back() && !jar.back()) App.minimizeApp();
   });
 
-  await jar.start();
+  await jar.begin();
   book.onChange(() => replan(book));
   replan(book);
   await sync.start();

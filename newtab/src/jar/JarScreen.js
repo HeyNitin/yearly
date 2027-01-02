@@ -17,7 +17,7 @@ const COUNT_LAST = 200;
 const MOUTH = { x: 120, y: 46 };
 
 // Where the nth slip lies in the jar, in the drawing's own units
-const slipPlace = (i) => ({
+export const slipPlace = (i) => ({
   x: 62 + (i % 5) * 28 + ((i * 13) % 9) - 4 + (Math.floor(i / 5) % 2) * 6,
   y: 280 - Math.floor(i / 5) * 19 - ((i * 7) % 5),
   turn: ((i * 47) % 56) - 28

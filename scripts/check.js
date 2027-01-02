@@ -608,11 +608,12 @@ await scenario('drive backup: connect restores, a new slip is uploaded', {
     const dates = JSON.parse(dateUploads.at(-1));
     expect(dates.items.map(({ name }) => name).join() === 'Laptop task', `dates: ${dateUploads.at(-1)}`);
     // A task added here goes up too
-    const before = dateUploads.length;
+    // (the sync above may still be sending its own copy of the tasks)
+    const sentTask = () => dateUploads.some((body) => body.includes('Written here'));
     await page.click('#jar-close');
     await addFromCard(page, { name: 'Written here' });
-    for (let i = 0; i < 20 && dateUploads.length === before; i++) await page.clock.runFor(500);
-    expect(dateUploads.at(-1).includes('Written here'), 'new task was not uploaded');
+    for (let i = 0; i < 20 && !sentTask(); i++) await page.clock.runFor(500);
+    expect(sentTask(), 'new task was not uploaded');
   }
 });
 await scenario('drive backup: without Chrome sign-in it uses the Google window and renews unseen', {

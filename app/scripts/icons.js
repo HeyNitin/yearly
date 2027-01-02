@@ -1,6 +1,6 @@
 // Draws the launcher icons. Run by hand after changing the drawing:
 // `node scripts/icons.js`, with CHROME_PATH if Google Chrome isn't installed.
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
@@ -35,6 +35,14 @@ for (const [name, density] of Object.entries({ mdpi: 1, hdpi: 1.5, xhdpi: 2, xxh
   await draw(svg(0.74, 0.2), 48 * density, `${folder}ic_launcher.png`);
   await draw(svg(0.66, 0.5), 48 * density, `${folder}ic_launcher_round.png`);
 }
+// Android's opening screen: the very jar the app draws, 150 high in a 288
+// square, which PhoneJar.js then picks up and moves
+const markup = readFileSync(new URL('../../newtab/index.html', import.meta.url), 'utf8').match(/<svg id="jar-art"[\s\S]*?<\/svg>/)[0]
+  .replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;left:87.75px;top:69px;width:112.5px;height:150px" ');
+mkdirSync(`${res}drawable-xxhdpi`, { recursive: true });
+const sharp = await browser.newPage({ deviceScaleFactor: 3, viewport: { width: 288, height: 288 } });
+await sharp.setContent(`<style>*{margin:0}</style>${markup}`);
+await sharp.screenshot({ path: `${res}drawable-xxhdpi/splash_jar.png`, omitBackground: true });
 mkdirSync(store, { recursive: true });
 await draw(svg(0.72, 0), 512, `${store}icon-512.png`);
 await browser.close();

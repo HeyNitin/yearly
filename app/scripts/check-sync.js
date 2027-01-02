@@ -15,7 +15,7 @@ const has = async (page, expected, where) => {
 };
 
 const phoneWrites = async (page, text) => {
-  if (await page.isVisible('#jar-again')) await page.tap('#jar-again');
+  if (await page.isVisible('#jar-start')) await page.tap('#jar-start');
   await page.fill('#jar-text', text);
   await page.tap('#jar-add');
   await page.waitForSelector('#jar-status:not([hidden])');

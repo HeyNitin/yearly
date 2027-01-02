@@ -35,7 +35,7 @@ drive.set('memory-jar.json', laptop.export());
 const shot = async (page, name) => { if (shots) await page.screenshot({ path: join(shots, `${name}.png`) }); };
 const notes = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('saved.jarNotes') || '[]'));
 const write = async (page, text, category) => {
-  if (await page.isVisible('#jar-again')) await page.tap('#jar-again');
+  if (await page.isVisible('#jar-start')) await page.tap('#jar-start');
   await page.fill('#jar-text', text);
   if (category) await page.tap(`.jar-chip[data-id="${category}"]`);
   await page.tap('#jar-add');
@@ -46,12 +46,14 @@ const write = async (page, text, category) => {
   const page = await open();
   await page.waitForTimeout(200);
   await shot(page, '1-start');
-  // Everything fits without scrolling, and nothing is wider than the phone
-  const fits = await page.evaluate(() => {
-    const screen = document.getElementById('jar-screen');
-    return [screen.scrollHeight - screen.clientHeight, screen.scrollWidth - screen.clientWidth];
-  });
-  assert.ok(fits[0] <= 1 && fits[1] <= 0, `start screen overflows by ${fits}`);
+  // First, the jar and one button. Nothing to write on yet.
+  assert.equal(await page.isVisible('#jar-text'), false);
+  const [jar, button] = [await page.locator('#jar-art').boundingBox(), await page.locator('#jar-start').boundingBox()];
+  assert.ok(jar.height > 330 && jar.y > 50 && jar.y + jar.height < button.y && button.y + button.height < 870, 'the first screen does not fit');
+  assert.ok(await page.evaluate(() => window.phone.ready), 'the opening screen was never lifted');
+  await page.tap('#jar-start');
+  assert.equal(await page.isVisible('#jar-start'), false);
+  await shot(page, '1b-writing');
 
   // A full-length slip
   const long = 'a'.repeat(2100);
@@ -71,10 +73,17 @@ const write = async (page, text, category) => {
   assert.equal(await page.textContent('#jar-count'), '1 slip in the jar');
   assert.ok(!(await page.textContent('body')).includes('aaaaaa'), 'a sealed slip must never be shown');
 
-  // Undo brings the words back
+  // Undo brings the words back, on the paper
   await page.tap('#jar-undo');
   await page.waitForFunction(() => document.getElementById('jar-text').value.length === 2027);
   assert.equal((await notes(page)).length, 0);
+
+  // Going back keeps the words for next time
+  await page.fill('#jar-text', 'Half a thou');
+  await page.tap('#write-close');
+  assert.equal(await page.isVisible('#jar-text'), false);
+  await page.tap('#jar-start');
+  assert.equal(await page.inputValue('#jar-text'), 'Half a thou');
 
   // Own category, made from the jar
   await page.fill('#jar-text', '');
@@ -153,11 +162,14 @@ const write = async (page, text, category) => {
 
   // A full phone never loses the words
   await page.evaluate(() => { window.phone.full = true; });
+  await page.tap('#jar-start');
   await page.fill('#jar-text', 'Keep me');
   await page.tap('#jar-add');
-  await page.waitForFunction(() => document.getElementById('jar-message').textContent.includes('could not be saved'));
+  await page.waitForFunction(() => document.getElementById('jar-error').textContent.includes('could not be saved'));
   assert.equal(await page.inputValue('#jar-text'), 'Keep me');
   await page.evaluate(() => { window.phone.full = false; });
+
+  await page.evaluate(() => window.phone.backButton());
 
   // Stopping leaves the saved backup alone, and delete all asks first
   await page.tap('#settings-open');
@@ -185,6 +197,7 @@ const write = async (page, text, category) => {
   await shot(page, '9-settings-dark');
   // The keyboard takes half the screen: the slip can still be reached and added
   await page.tap('#settings-close');
+  await page.tap('#jar-start');
   await page.tap('#jar-text');
   await page.setViewportSize({ width: 360, height: 340 });
   await page.fill('#jar-text', 'With the keyboard up');
@@ -194,6 +207,48 @@ const write = async (page, text, category) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await page.waitForSelector('#jar-status:not([hidden])');
   assert.equal((await notes(page)).length, 1);
+  assert.deepEqual(page.errors, []);
+}
+
+// The same with every animation on, and someone who won't wait for them
+{
+  const slips = Array.from({ length: 45 }, (_, i) => ({ id: `n${i}`, day: '2027-01-01', text: `slip ${i}`, category: 'happy' }));
+  const page = await open({ motion: true, slips });
+  const tidy = async (count) => {
+    await page.waitForTimeout(4200);
+    assert.deepEqual(await page.evaluate(() => ({
+      paper: document.querySelectorAll('.jar-flyer').length,
+      lid: document.getElementById('jar-art').classList.contains('open'),
+      busy: document.body.className,
+      unseen: [...document.querySelectorAll('#jar-slips g')].filter((slip) => slip.style.visibility).length,
+      count: document.getElementById('jar-count').textContent
+    })), { paper: 0, lid: false, busy: '', unseen: 0, count: `${count} slips in the jar` });
+  };
+  // Left alone, the opening finishes by itself
+  await tidy(45);
+  // A tap skips it
+  await page.reload();
+  await page.waitForTimeout(500);
+  await page.touchscreen.tap(200, 300);
+  await page.waitForTimeout(600);
+  assert.equal(await page.evaluate(() => document.body.classList.contains('intro')), false, 'a tap did not skip the opening');
+  await tidy(45);
+  // Slip after slip, each cutting the last one's flight short
+  for (const text of ['one', 'two', 'three']) {
+    await page.evaluate(() => document.getElementById('jar-start').click());
+    await page.fill('#jar-text', text);
+    await page.evaluate(() => document.getElementById('jar-add').click());
+    await page.waitForFunction((last) => JSON.parse(localStorage.getItem('saved.jarNotes')).at(-1).text === last, text);
+    await page.waitForTimeout(250);
+  }
+  await tidy(48);
+  // In and straight back out
+  await page.tap('#jar-start');
+  await page.waitForTimeout(200);
+  await page.evaluate(() => window.phone.backButton());
+  await tidy(48);
+  await page.tap('#jar-art');
+  await tidy(48);
   assert.deepEqual(page.errors, []);
 }
 

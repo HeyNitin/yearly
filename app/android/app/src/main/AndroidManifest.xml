@@ -41,6 +41,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- A tick when a slip lands in the jar -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- The reminders library asks for this, but a reminder may be a few minutes late -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
 </manifest>

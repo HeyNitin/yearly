@@ -53,9 +53,11 @@ const withDrive = async (page) => {
   });
 };
 
-export const open = async ({ width = 412, height = 870, dark = false } = {}) => {
+// motion: false, as the phone's "remove animations" setting gives, so checks needn't wait
+export const open = async ({ width = 412, height = 870, dark = false, motion = false, slips = [], ...more } = {}) => {
   const context = await browser.newContext({
-    viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true, colorScheme: dark ? 'dark' : 'light'
+    viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true, colorScheme: dark ? 'dark' : 'light',
+    reducedMotion: motion ? 'no-preference' : 'reduce', ...more
   });
   const page = await context.newPage();
   page.errors = [];
@@ -88,6 +90,7 @@ export const open = async ({ width = 412, height = 870, dark = false } = {}) => 
             localStorage.setItem(`saved.${key}`, value);
           }
         },
+        Splash: { ready: async () => { phone.ready = true; } },
         App: {
           minimizeApp: async () => { phone.minimized += 1; }
         }
@@ -106,9 +109,14 @@ export const open = async ({ width = 412, height = 870, dark = false } = {}) => 
       }
     };
   });
+  if (slips.length) {
+    await page.addInitScript((notes) => {
+      if (!localStorage.getItem('saved.jarNotes')) localStorage.setItem('saved.jarNotes', JSON.stringify(notes));
+    }, slips);
+  }
   await withDrive(page);
-  await page.goto(`${url}`);
-  await page.waitForSelector('#jar-form');
+  await page.goto(url);
+  await page.waitForSelector('#jar-start');
   return page;
 };
 
