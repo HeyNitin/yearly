@@ -52,7 +52,26 @@ button { border: none; background: none; color: inherit; font: inherit; cursor: 
   padding: var(--top) 8px 0 20px;
 }
 
-#top h1 { margin: 0; font-size: 17px; font-weight: 600; }
+#top h1 { margin: 0; font-size: 17px; line-height: 1.2; font-weight: 600; }
+.credit { margin: 0; font-size: 13px; color: var(--text-secondary); }
+.credit a { position: relative; color: inherit; font-weight: 600; text-underline-offset: 2px; }
+/* A small word, but a finger-sized place to tap */
+.credit a::after { content: ''; position: absolute; inset: -14px -18px; }
+#settings > .credit { margin: 28px 0 8px; text-align: center; font-size: 14px; }
+/* During the opening, where the button will be. Too brief to tap, so no link. */
+#opening-credit {
+  position: fixed;
+  inset: auto 0 calc(var(--bottom) + 48px);
+  z-index: 3070;
+  margin: 0;
+  text-align: center;
+  font-size: 15px;
+  color: var(--text-secondary);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.intro #opening-credit { opacity: 1; }
 #top button, #settings-close { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; }
 
 /* The jar screen */
@@ -184,7 +203,7 @@ body:not(.writing) #jar-text, body:not(.writing) #jar-text:focus { transform: no
 
 #write-close { display: none !important; }
 .writing #write-close { display: grid !important; margin-left: -12px; }
-.writing #top h1, .writing #settings-open { display: none; }
+.writing .brand, .writing #settings-open { display: none; }
 
 .jar-flyer i {
   position: absolute;

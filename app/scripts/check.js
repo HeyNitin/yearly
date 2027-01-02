@@ -51,6 +51,11 @@ const write = async (page, text, category) => {
   const [jar, button] = [await page.locator('#jar-art').boundingBox(), await page.locator('#jar-start').boundingBox()];
   assert.ok(jar.height > 330 && jar.y > 50 && jar.y + jar.height < button.y && button.y + button.height < 870, 'the first screen does not fit');
   assert.ok(await page.evaluate(() => window.phone.ready), 'the opening screen was never lifted');
+  // The credit opens Nitin's page, outside the app
+  const [profile] = await Promise.all([page.context().waitForEvent('page'), page.tap('.brand .credit a')]);
+  assert.match(profile.url(), /x\.com\/07_Nitin_07|chrome-error|about:blank/);
+  await profile.close();
+  assert.equal(await page.getAttribute('.brand .credit a', 'href'), 'https://x.com/07_Nitin_07');
   await page.tap('#jar-start');
   assert.equal(await page.isVisible('#jar-start'), false);
   await shot(page, '1b-writing');
@@ -224,8 +229,10 @@ const write = async (page, text, category) => {
       count: document.getElementById('jar-count').textContent
     })), { paper: 0, lid: false, busy: '', unseen: 0, count: `${count} slips in the jar` });
   };
+  const credit = () => page.evaluate(() => getComputedStyle(document.getElementById('opening-credit')).opacity);
   // Left alone, the opening finishes by itself
   await tidy(45);
+  assert.equal(await credit(), '0');
   // A tap skips it
   await page.reload();
   await page.waitForTimeout(500);
