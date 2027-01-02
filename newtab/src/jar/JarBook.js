@@ -6,22 +6,24 @@
 
 import { storage } from '../core/storage.js';
 import { DEFAULTS, noteDay } from './reminders.js';
+import { MAX_NAME, MAX_OWN, allCategories, mergeCategories } from './categories.js';
 
-const KEYS = ['jarNotes', 'jarDraft', 'jarReminders', 'jarNudge', 'jarAsked', 'jarRemoved'];
+const KEYS = ['jarNotes', 'jarDraft', 'jarReminders', 'jarNudge', 'jarAsked', 'jarRemoved', 'jarCategories'];
 const ASKED_KEPT = 30;
-export const MAX_LENGTH = 500;
+export const MAX_LENGTH = 1000;
 
 // The first jar is 2027's, so slips written in the last days of 2026 go in it
 export const jarYear = (day) => Math.max(2027, Number(day.slice(0, 4)));
 
 export class JarBook {
   constructor() {
-    this.notes = []; // { id, day: 'YYYY-MM-DD', text }
+    this.notes = []; // { id, day: 'YYYY-MM-DD', text, category? }
     this.draft = '';
     this.reminders = DEFAULTS;
     this.nudge = null; // { key }, the last reminder announced
     this.asked = []; // days a reminder was announced
     this.removed = []; // ids of deleted slips, so a backup can't bring them back
+    this.saved = []; // categories added or changed
     this.listeners = [];
   }
 
@@ -31,13 +33,14 @@ export class JarBook {
 
   load() {
     return new Promise((resolve) => {
-      storage.get(KEYS, ({ jarNotes, jarDraft, jarReminders, jarNudge, jarAsked, jarRemoved }) => {
+      storage.get(KEYS, ({ jarNotes, jarDraft, jarReminders, jarNudge, jarAsked, jarRemoved, jarCategories }) => {
         this.notes = jarNotes || [];
         this.draft = jarDraft || '';
         this.reminders = { ...DEFAULTS, ...jarReminders };
         this.nudge = jarNudge || null;
         this.asked = jarAsked || [];
         this.removed = jarRemoved || [];
+        this.saved = jarCategories || [];
         this.listeners.forEach((listener) => listener());
         resolve();
       });
@@ -67,9 +70,49 @@ export class JarBook {
     this.listeners.forEach((listener) => listener());
   }
 
-  async add(text) {
+  categories() {
+    return allCategories(this.saved);
+  }
+
+  category(id) {
+    return this.categories().find((item) => item.id === id);
+  }
+
+  // The ones that can be picked for a new slip
+  choices() {
+    return this.categories().filter(({ hidden }) => !hidden);
+  }
+
+  canAddCategory() {
+    return this.choices().filter(({ builtIn }) => !builtIn).length < MAX_OWN;
+  }
+
+  async saveCategory(item) {
+    await this.load();
+    const saved = mergeCategories(this.saved.filter(({ id }) => id !== item.id), [item]);
+    await this.save({ jarCategories: saved });
+    this.saved = saved;
+    this.listeners.forEach((listener) => listener());
+    return item;
+  }
+
+  addCategory(name, color) {
+    const clean = name.trim().slice(0, MAX_NAME);
+    if (!clean) return Promise.resolve(null);
+    const id = `c-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    return this.saveCategory({ id, name: clean, color, updated: Date.now() });
+  }
+
+  editCategory(id, changes) {
+    const { builtIn, ...item } = this.category(id);
+    const name = (changes.name ?? item.name).trim().slice(0, MAX_NAME) || item.name;
+    return this.saveCategory({ ...item, ...changes, name, updated: Date.now() });
+  }
+
+  async add(text, category) {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     const note = { id, day: noteDay(new Date()), text: text.trim().slice(0, MAX_LENGTH) };
+    if (category) note.category = category;
     await this.change((notes) => [...notes, note]);
     this.setDraft('');
     return note;
@@ -112,14 +155,15 @@ export class JarBook {
   // Scrambled so it can't be read at a glance. This is not encryption.
   // Which slips are in and which were removed
   mark() {
-    return [...this.notes.map(({ id }) => id), '|', ...this.removed].join();
+    const categories = this.saved.map(({ id, updated }) => `${id}:${updated}`);
+    return [...this.notes.map(({ id }) => id), '|', ...this.removed, ...categories].join();
   }
 
   export() {
     const bytes = new TextEncoder().encode(JSON.stringify(this.notes)).map((byte) => byte ^ 0x5a);
     let binary = '';
     bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
-    return JSON.stringify({ app: 'yearly', memoryJar: 1, slips: btoa(binary), removed: this.removed });
+    return JSON.stringify({ app: 'yearly', memoryJar: 1, slips: btoa(binary), removed: this.removed, categories: this.saved });
   }
 
   // Reads a backup, from a file or from Drive
@@ -129,13 +173,26 @@ export class JarBook {
     const bytes = Uint8Array.from(atob(file.slips), (char) => char.charCodeAt(0) ^ 0x5a);
     const notes = JSON.parse(new TextDecoder().decode(bytes)).filter((note) =>
       typeof note?.id === 'string' && typeof note.text === 'string' && /^\d{4}-\d\d-\d\d$/.test(note.day));
-    return { notes, removed: Array.isArray(file.removed) ? file.removed : [] };
+    return {
+      notes,
+      removed: Array.isArray(file.removed) ? file.removed : [],
+      categories: mergeCategories([], file.categories)
+    };
+  }
+
+  async mergeSaved(categories) {
+    if (!categories.length) return;
+    await this.load();
+    const saved = mergeCategories(this.saved, categories);
+    await this.save({ jarCategories: saved });
+    this.saved = saved;
   }
 
   // Adds what an imported file has and this jar doesn't, including slips
   // deleted earlier. Returns how many were added.
   async import(text) {
-    const incoming = this.read(text).notes;
+    const { notes: incoming, categories } = this.read(text);
+    await this.mergeSaved(categories);
     let added = 0;
     await this.change((notes) => {
       const have = new Set(notes.map(({ id }) => id));
@@ -153,6 +210,7 @@ export class JarBook {
     const removed = new Set([...this.removed, ...backup.removed]);
     this.removed = [...removed];
     await this.save({ jarRemoved: this.removed });
+    await this.mergeSaved(backup.categories);
     await this.change((notes) => {
       const have = new Set(notes.map(({ id }) => id));
       return [...notes, ...backup.notes.filter(({ id }) => !have.has(id))]

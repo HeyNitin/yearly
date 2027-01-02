@@ -11,9 +11,10 @@ import { signIn, signOut, readBackup, writeBackup } from './drive.js';
 const DAY_MS = 20 * 3600000;
 
 export class JarSync {
-  constructor(jar, dates = null) {
+  constructor(jar, dates = null, settings = null) {
     // One file each. Every book has mark, merge, export and onChange.
-    this.books = [['memory-jar.json', jar], ['dates.json', dates]].filter(([, book]) => book);
+    this.settings = settings;
+    this.books = [['memory-jar.json', jar], ['dates.json', dates], ['settings.json', settings]].filter(([, book]) => book);
     this.state = { on: false, at: 0, mark: '', failed: false };
     this.running = false;
     this.listeners = [];
@@ -62,9 +63,12 @@ export class JarSync {
     this.running = true;
     try {
       const backups = [];
+      // Nothing sent from here yet: this browser was only just connected
+      const restore = !this.state.mark;
+      await this.settings?.load();
       for (const [name, book] of this.books) {
         const backup = await readBackup(name);
-        if (backup) await book.merge(backup.text);
+        if (backup) await book.merge(backup.text, restore);
         backups.push(backup);
       }
       const mark = this.mark();

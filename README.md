@@ -15,12 +15,15 @@
     - **Hyper**: 6 decimal places, updating every frame (60fps).
     - **Normal**: 4 decimal places, updating every second (battery saver).
 - **Responsive Design**: Adapts perfectly to any screen size.
+- **Rings layout**: Your year and your day as one circle, with the time in the middle, today's tasks beside it and what's coming up.
+- **Focus timer and habit dots**: One thing for today with a timer that rings (15, 25, 50 or your own minutes), up to three habits, and an evening wrap-up into the jar.
+- **Your birthday**: Add your date of birth to mark it, and show your age in seconds if you like. It stays on your device.
 - **Tasks and special days**: Click any day to add one, once, daily, weekly, monthly or every year, and edit it later.
 - **Festivals and holidays**: Choose which ones get a celebration; removing asks first.
-- **Memory Jar**: Seal one good thing on a slip, with daily, weekly or monthly reminders.
+- **Memory Jar**: Seal one good thing on a slip, colour it by kind or your own category, with daily, weekly or monthly reminders.
 - **Notifications**: A bell with today's dates, task reminders and jar reminders, and the last 30 days.
-- **Backup and restore**: One file, or your own Google Drive, for the jar, tasks and special days.
-- **Share Card**: Download today's view of the year as an image.
+- **Backup and restore**: One file, or your own Google Drive, for the jar, tasks, special days, habits and settings.
+- **Share**: Today's view of the year as a picture, or as a short video on a festival, to save, copy or share.
 - **Hover Any Date**: See how far away it is.
 - **Word for the Year**: Set one when the new year begins.
 - **[Web Demo](https://yearly.heynitin.com/newtab/)**: Try it without installing.

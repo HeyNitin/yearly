@@ -3,6 +3,7 @@
  * switch between different layouts
  */
 
+import { RingsLayout } from './RingsLayout.js';
 import { GridLayout } from './GridLayout.js';
 import { MinimalLayout } from './MinimalLayout.js';
 import { ClockLayout } from './ClockLayout.js';
@@ -14,6 +15,7 @@ export class LayoutManager {
     this.containerId = containerId;
     this.file = null; // Current layout instance
     this.layouts = {
+        'rings': RingsLayout,
         'grid': GridLayout,
         'minimal': MinimalLayout,
         'clock': ClockLayout,
@@ -22,6 +24,8 @@ export class LayoutManager {
     // Default
     this.currentLayoutName = 'grid';
     this.currentUnit = null;
+    // What the ring layout reads: dates, the jar and how to open it
+    this.services = {};
   }
 
   init(layoutName = 'grid', dateInfo, unit) {
@@ -34,7 +38,7 @@ export class LayoutManager {
     }
 
     const LayoutClass = this.layouts[name] || this.layouts['grid'];
-    this.activeLayout = new LayoutClass(this.containerId);
+    this.activeLayout = new LayoutClass(this.containerId, this.services);
     this.currentUnit = unit;
     this.activeLayout.mount(dateInfo || getDateInfo(), unit);
     this.currentLayoutName = name;

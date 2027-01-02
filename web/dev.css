@@ -1,0 +1,7 @@
+/* Local development only: the date pencil */
+.dev-date { position: relative; display: inline-flex; align-items: center; gap: 8px; margin-left: 10px; vertical-align: middle; }
+.dev-date button { border: 1px solid rgba(128, 128, 128, 0.4); border-radius: 16px; background: var(--bg-color); color: var(--text-primary); cursor: pointer; font: 13px system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
+.dev-pencil { width: 30px; height: 30px; }
+.dev-back { height: 30px; padding: 0 10px; }
+.dev-date input { position: absolute; top: 100%; left: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+

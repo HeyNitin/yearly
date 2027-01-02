@@ -1,6 +1,6 @@
 /**
  * OnboardingModal.js
- * 6-step onboarding wizard for first-time users
+ * 7-step onboarding wizard for first-time users
  */
 
 import { JAR_ICON } from './jarIcon.js';
@@ -10,7 +10,7 @@ export class OnboardingModal {
     this.store = store;
     this.onComplete = onComplete;
     this.currentStep = 0;
-    this.totalSteps = 6;
+    this.totalSteps = 7;
     this.modal = null;
     this.isTransitioning = false;
   }
@@ -61,9 +61,10 @@ export class OnboardingModal {
       case 0: return this.getWelcomeStep();
       case 1: return this.getJarStep();
       case 2: return this.getVisualizationStep();
-      case 3: return this.getLayoutsStep();
-      case 4: return this.getDatesStep();
-      case 5: return this.getCustomizeStep();
+      case 3: return this.getFocusStep();
+      case 4: return this.getLayoutsStep();
+      case 5: return this.getDatesStep();
+      case 6: return this.getCustomizeStep();
       default: return '';
     }
   }
@@ -85,36 +86,76 @@ export class OnboardingModal {
       <h2>Meet the Memory Jar</h2>
       <p>When something good happens, write it on a slip and drop it in. Slips stay sealed and come back to you at the end of December.</p>
       <div class="jar-intro">${JAR_ICON}</div>
-      <p>Click the jar on your new tab to add one.</p>
+      <p>Click the jar on your new tab to add one. Give it a colour for the kind of moment, or make your own category.</p>
     `;
   }
 
   getVisualizationStep() {
     return `
-      <h2>Reading the Circles</h2>
-      <p>Each circle represents a unit of time. Here's how to read them:</p>
-      <div class="circle-demo">
-        <div class="demo-circle-item">
-          <div class="demo-circle filled"></div>
-          <div class="demo-label">
-            <strong>Filled</strong>
-            Past (completed)
+      <h2>Reading the Rings</h2>
+      <p>One circle for your year and your day:</p>
+      <div class="customize-features">
+        <div class="feature-item">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/></svg>
+          </div>
+          <div class="feature-text">
+            <strong>Outer ring: the year</strong>
+            <span>It fills month by month. Dots are your days and festivals</span>
           </div>
         </div>
-        <div class="demo-circle-item">
-          <div class="demo-circle current">
-            <div class="demo-fill"></div>
+        <div class="feature-item">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg>
           </div>
-          <div class="demo-label">
-            <strong>Current</strong>
-            Today's progress
+          <div class="feature-text">
+            <strong>Inner ring: today</strong>
+            <span>Click the line under the time for the month, week or day</span>
           </div>
         </div>
-        <div class="demo-circle-item">
-          <div class="demo-circle empty"></div>
-          <div class="demo-label">
-            <strong>Empty</strong>
-            Future
+        <div class="feature-item">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>
+          </div>
+          <div class="feature-text">
+            <strong>Your day beside it</strong>
+            <span>Today’s tasks on the left, what’s coming up on the right</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  getFocusStep() {
+    return `
+      <h2>Focus and Habits</h2>
+      <p>In the Today panel, next to the rings:</p>
+      <div class="customize-features">
+        <div class="feature-item">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg>
+          </div>
+          <div class="feature-text">
+            <strong>The one thing</strong>
+            <span>Write the one thing you want done today</span>
+          </div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61 1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.96 8.96 0 0 0 12 4a9 9 0 1 0 9 9c0-2.12-.74-4.07-1.97-5.61z"/></svg>
+          </div>
+          <div class="feature-text">
+            <strong>Focus timer</strong>
+            <span>15, 25, 50 or your own minutes. It rings while Yearly is open</span>
+          </div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>
+          </div>
+          <div class="feature-text">
+            <strong>Habit dots</strong>
+            <span>Up to three habits. Tap today’s circle when you’ve done one</span>
           </div>
         </div>
       </div>
@@ -126,6 +167,10 @@ export class OnboardingModal {
       <h2>Choose Your View</h2>
       <p>Pick a layout that suits your style:</p>
       <div class="layouts-preview">
+        <div class="layout-preview-item">
+          <img src="../images/layout-rings.jpg" alt="Rings layout">
+          <span>Rings</span>
+        </div>
         <div class="layout-preview-item">
           <img src="../images/layout-grid.jpg" alt="Grid layout">
           <span>Grid</span>
@@ -175,7 +220,7 @@ export class OnboardingModal {
           </div>
           <div class="feature-text">
             <strong>Backup and restore</strong>
-            <span>Save a file, or turn on Google Drive in Settings</span>
+            <span>Turn on Google Drive in Settings and your setup follows you</span>
           </div>
         </div>
       </div>

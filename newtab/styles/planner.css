@@ -33,13 +33,13 @@
   transform: translate(-50%, -50%);
   z-index: 960;
   box-sizing: border-box;
-  width: 420px;
+  width: 720px;
   max-width: calc(100vw - 24px);
   max-height: calc(100vh - 24px);
   overflow-y: auto;
-  padding: 20px;
+  padding: 28px 32px;
   border: 1px solid rgba(128, 128, 128, 0.35);
-  border-radius: 16px;
+  border-radius: 24px;
   background: var(--bg-color);
   color: var(--text-primary);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
@@ -67,15 +67,12 @@
   cursor: pointer;
 }
 
-#day-popup input[type='text'],
-#day-popup input[type='date'],
-#day-popup input[type='time'],
-#day-popup select {
+#day-popup input[type='time'] {
   box-sizing: border-box;
-  height: 36px;
+  height: 38px;
   padding: 0 10px;
   border: 1px solid rgba(128, 128, 128, 0.35);
-  border-radius: 8px;
+  border-radius: 19px;
   background: transparent;
 }
 
@@ -95,27 +92,56 @@
 
 .day-head {
   display: flex;
-  align-items: center;
-  gap: 4px;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 14px;
 }
 
-.day-head input {
-  flex: 1;
-  min-width: 0;
-  font-weight: 600 !important;
+.day-title { flex: 1; min-width: 0; }
+
+/* The heading opens the calendar. The date field behind it stays for the keyboard-free parts of the code */
+#day-popup .day-pick { display: inline-flex; align-items: center; gap: 8px; padding: 0; border-radius: 6px; cursor: pointer; }
+.day-heading { font-size: 28px; font-weight: 700; line-height: 1.2; }
+
+#day-popup #day-date,
+#day-popup #day-move {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
 }
+
+.calendar { max-width: 340px; margin: 0 0 14px; padding: 12px; border: 1px solid rgba(128, 128, 128, 0.3); border-radius: 18px; }
+.calendar[hidden] { display: none; }
+.calendar-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.calendar-head strong { flex: 1; text-align: center; font-size: 14px; }
+#day-popup .calendar-head button { min-width: 30px; height: 30px; padding: 0 8px; border: 1px solid rgba(128, 128, 128, 0.3); border-radius: 15px; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: 12px; }
+.calendar-grid b { padding: 4px 0; color: var(--text-secondary); font-weight: 500; }
+#day-popup .calendar-day { position: relative; height: 38px; padding: 0; border-radius: 19px; }
+#day-popup .calendar-day:hover { background: rgba(128, 128, 128, 0.16); }
+#day-popup .calendar-day.today { box-shadow: inset 0 0 0 1px currentColor; }
+#day-popup .calendar-day.chosen { background: var(--circle-filled); color: var(--bg-color); font-weight: 600; }
+.calendar-day span { position: absolute; bottom: 4px; left: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%; }
+
+#day-popup .day-move-pick { height: 34px; padding: 0 14px; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 17px; }
 
 #day-popup .day-step,
 #day-popup .day-close {
-  width: 28px;
-  height: 32px;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 50%;
   font-size: 20px;
-  color: var(--text-secondary);
 }
 
 .day-when {
-  margin: 6px 2px 8px;
-  font-size: 12px;
+  margin: 2px 0 0;
+  font-size: 13px;
   color: var(--text-secondary);
 }
 
@@ -207,78 +233,114 @@
   color: var(--text-secondary);
 }
 
-.day-kinds {
+#day-popup #day-name {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 0;
+  border: none;
+  border-bottom: 2px solid rgba(128, 128, 128, 0.35);
+  background: transparent;
+  font-size: 22px;
+  outline: none;
+}
+
+#day-popup #day-name:focus { border-bottom-color: var(--text-primary); }
+
+.day-field {
   display: flex;
-  gap: 4px;
-  margin-bottom: 8px;
-  padding: 3px;
-  border-radius: 10px;
-  background: rgba(128, 128, 128, 0.14);
+  gap: 12px;
+  margin-top: 14px;
 }
 
-.day-kinds label {
-  flex: 1;
-  text-align: center;
-  cursor: pointer;
-}
-
-.day-kinds input {
-  position: absolute;
-  opacity: 0;
-}
-
-.day-kinds span {
-  display: block;
-  padding: 5px;
-  border-radius: 8px;
+.day-label {
+  flex: 0 0 84px;
   font-size: 13px;
+  line-height: 38px;
+  color: var(--text-secondary);
 }
 
-.day-kinds input:checked + span {
-  background: var(--bg-color);
-  font-weight: 600;
-}
-
-.day-kinds input:focus-visible + span {
-  outline: 2px solid var(--mark-mine);
-}
-
-.day-row {
+.day-choices {
   display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }
 
-.day-row input {
-  flex: 1;
-  min-width: 0;
+/* A choice you tap: a radio or checkbox drawn as a pill or a circle */
+.chip, .dot { position: relative; cursor: pointer; }
+
+.chip input, .dot input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
 }
 
-#day-popup .day-row button {
-  padding: 0 14px;
-  border-radius: 8px;
+.chip span {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  height: 38px;
+  padding: 0 15px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 19px;
+  font-size: 13px;
+}
+
+.chip.round span { width: 38px; padding: 0; font-weight: 600; }
+
+.chip input:checked + span {
+  border-color: var(--circle-filled);
   background: var(--circle-filled);
   color: var(--bg-color);
   font-weight: 600;
 }
 
-.day-options {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 16px;
-  margin-top: 8px;
-  font-size: 13px;
+.chip input:disabled + span { opacity: 0.4; }
+.chip input:focus-visible + span,
+.dot input:focus-visible + span { outline: 2px solid var(--mark-mine); outline-offset: 3px; }
+
+.dot span {
+  display: block;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--dot);
 }
 
-.day-options label {
+.dot.any span { background: conic-gradient(#e5484d, #ffc93c, #34b56a, #2f80ed, #9b6bff, #e5484d); }
+
+.dot input:checked + span,
+.dot.any.chosen span { outline: 3px solid var(--text-primary); outline-offset: 2px; }
+
+.day-color-note { flex-basis: 100%; font-size: 11px; color: var(--text-secondary); }
+
+.day-check { display: flex; align-items: center; gap: 8px; min-height: 38px; font-size: 13px; }
+
+.day-month-hint { display: block; margin: 6px 0 0 96px; font-size: 11px; color: var(--text-secondary); }
+
+.day-foot {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 20px;
 }
 
-.day-options small {
-  font-size: 11px;
-  color: var(--text-secondary);
+.day-summary { font-size: 13px; color: var(--text-secondary); }
+
+#day-popup .day-save {
+  flex-shrink: 0;
+  height: 46px;
+  padding: 0 34px;
+  border-radius: 23px;
+  background: var(--circle-filled);
+  color: var(--bg-color);
+  font-weight: 600;
 }
 
 .day-coming h3 {
@@ -342,4 +404,13 @@ body:has(#settings-modal:not(.hidden)) #add-btn,
 body:has(#settings-modal:not(.hidden)) #day-popup,
 body:has(#settings-modal:not(.hidden)) #day-backdrop {
   display: none;
+}
+
+@media (max-width: 600px) {
+  #day-popup { padding: 18px 16px; }
+  .day-heading { font-size: 21px; }
+  .calendar { max-width: none; }
+  .day-field { flex-direction: column; gap: 4px; }
+  .day-label { flex: none; line-height: 1.4; }
+  .day-month-hint { margin-left: 0; }
 }

@@ -74,13 +74,15 @@ export class Notifications {
   // Marks tasks as announced, so each opens the panel only once
   seen(tasks) {
     const keys = tasks.map(askKey).filter((key) => !this.asked.includes(key));
-    if (!keys.length || this.preview) return;
+    if (!keys.length) return;
     this.asked = [...this.asked, ...keys].slice(-ASKED_KEPT);
-    this.store.setTaskAsked(this.asked);
+    // A preview saves nothing, but must still remember, or it reopens at once
+    if (!this.preview) this.store.setTaskAsked(this.asked);
   }
 
+  // With the date as text again, which is what ticking a task saves
   today() {
-    return this.eventsBack(0, 0);
+    return this.eventsBack(0, 0).map((event) => ({ ...event, date: format(event.date) }));
   }
 
   // Events between two numbers of days ago, newest first

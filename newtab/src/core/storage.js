@@ -15,7 +15,7 @@ const read = () => {
   }
 };
 
-export const storage = isExtension ? globalThis.chrome.storage.local : {
+const area = isExtension ? globalThis.chrome.storage.local : {
   get: (keys, callback) => callback(read()),
   set: (values, done) => {
     try {
@@ -24,5 +24,17 @@ export const storage = isExtension ? globalThis.chrome.storage.local : {
       // Storage blocked: settings just last until the page is closed
     }
     done?.();
+  }
+};
+
+// Told about everything that is saved, so the backup knows what changed
+const listeners = [];
+export const onStored = (listener) => listeners.push(listener);
+
+export const storage = {
+  get: (keys, callback) => area.get(keys, callback),
+  set: (values, done) => {
+    area.set(values, done);
+    listeners.forEach((listener) => listener(values));
   }
 };

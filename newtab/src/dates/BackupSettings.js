@@ -1,7 +1,7 @@
 /**
  * BackupSettings.js
  * The Backup & restore tab in Settings: Google Drive, and one file holding the
- * Memory Jar, tasks and special days.
+ * Memory Jar, tasks, special days, habits and settings.
  */
 
 import { format } from '../jar/reminders.js';
@@ -9,7 +9,8 @@ import { format } from '../jar/reminders.js';
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 export class BackupSettings {
-  constructor(jar, dates, sync = null) {
+  constructor(jar, dates, sync = null, settings = null) {
+    this.settings = settings;
     this.jar = jar;
     this.dates = dates;
     this.file = document.getElementById('backup-import-file');
@@ -42,11 +43,13 @@ export class BackupSettings {
       else status.textContent = at ? `Backed up ${new Date(at).toLocaleString()}.` : 'Backing up…';
       if (noteText) noteText.textContent = on && !failed ? 'Your slips are backed up to your Google Drive. Manage it ' : offText;
       where.textContent = on && !failed
-        ? 'Your slips, tasks and special days are saved in this browser and backed up to your Google Drive.'
-        : 'Your slips, tasks and special days live only in this browser and are deleted if you remove Yearly.';
+        ? 'Your slips, tasks, special days, habits and settings, including your date of birth, are saved in this browser and backed up to your Google Drive.'
+        : 'Your slips, tasks, special days, habits and settings live only in this browser and are deleted if you remove Yearly.';
     };
     connect.addEventListener('click', async () => {
       if (!await sync.connect()) status.textContent = 'Google sign-in was not completed.';
+      // Layout, theme and the rest apply from a fresh page
+      else if (this.settings?.restored) location.reload();
     });
     stop.addEventListener('click', () => sync.disconnect());
     sync.onChange(render);
@@ -55,10 +58,11 @@ export class BackupSettings {
   }
 
   export() {
-    return JSON.stringify({ app: 'yearly', backup: 1, jar: this.jar.export(), dates: this.dates?.export() });
+    return JSON.stringify({ app: 'yearly', backup: 1, jar: this.jar.export(), dates: this.dates?.export(), settings: this.settings?.export() });
   }
 
-  download() {
+  async download() {
+    await this.settings?.load();
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([this.export()], { type: 'application/json' }));
     link.download = `yearly-backup-${format(new Date())}.json`;
@@ -79,7 +83,13 @@ export class BackupSettings {
       if (whole && backup.dates && this.dates) {
         message += ` and ${count(await this.dates.import(backup.dates), 'task or day', 'tasks and days')}`;
       }
-      this.result.textContent = `${message} added.`;
+      let settings = '';
+      if (whole && backup.settings && this.settings) {
+        if (await this.settings.merge(backup.settings, true)) {
+          settings = ' Your habits and settings are back: open a new tab to see them.';
+        }
+      }
+      this.result.textContent = `${message} added.${settings}`;
     } catch {
       this.result.textContent = 'That file could not be read as a Yearly backup.';
     }

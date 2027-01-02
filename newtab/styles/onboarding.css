@@ -43,6 +43,18 @@
   transform: scale(0.9);
 }
 
+/* The tour keeps one size from step to step, room for its longest one. A short
+   screen caps it with max-height and the step scrolls. */
+.onboarding-modal:not(.whats-new) .onboarding-content {
+  height: 590px;
+}
+
+@media (max-width: 600px) {
+  .onboarding-modal:not(.whats-new) .onboarding-content {
+    height: 630px;
+  }
+}
+
 /* Skip Button */
 .onboarding-skip {
   position: absolute;
@@ -68,6 +80,7 @@
 .onboarding-step {
   padding: 40px 40px 30px;
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   opacity: 1;
   transform: translateX(0);
@@ -196,7 +209,7 @@
 /* Layouts Step - Preview Grid */
 .layouts-preview {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 12px;
   margin: 20px 0;
 }
@@ -226,6 +239,45 @@
 .layout-preview-item span {
   font-size: 0.85rem;
   color: rgba(255, 255, 255, 0.8);
+}
+
+.whats-new-shot {
+  display: block;
+  width: 100%;
+  margin: 14px 0 0;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 12px;
+}
+
+.whats-new .onboarding-content {
+  max-height: 94vh;
+  overflow-y: auto;
+}
+
+.whats-new .onboarding-footer {
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.whats-new .onboarding-content {
+  width: 600px;
+}
+
+.whats-new .customize-features {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.whats-new .feature-item {
+  gap: 12px;
+  padding: 10px 12px;
+}
+
+@media (max-width: 600px) {
+  .whats-new .customize-features {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Customize Step - Feature List */

@@ -8,26 +8,35 @@ import { getFestivals, QUIET } from './festivals.js';
 import { getRegion } from '../utils/dateUtils.js';
 import { storage } from '../core/storage.js';
 import { format } from '../jar/reminders.js';
+import { cleanDays } from './repeat.js';
+import { colorOf, kindOf } from './kinds.js';
 
-export const REPEATS = ['once', 'daily', 'weekly', 'monthly', 'yearly'];
+export const OWN_BIRTHDAY = 'own-birthday';
+export const REPEATS = ['once', 'daily', 'days', 'weekly', 'monthly', 'yearly'];
 const DONE_KEPT = 400;
 
 export class DateBook {
   constructor(store) {
     this.store = store;
     // { id, name, date: 'YYYY-MM-DD', repeat, updated } and either
-    // confetti (a special day) or task, time: 'HH:MM' or '', done, doneOn
+    // confetti (a special day) or task, time: 'HH:MM' or '', done, doneOn.
+    // Optional: days [0-6] when repeat is 'days', and type (birthday or
+    // anniversary)
     this.mine = [];
     this.gone = []; // ids of your removed entries, so a backup can't bring them back
     this.removed = []; // festival ids
     this.festivalsOn = false;
     this.confettiOn = true;
     this.festivalConfetti = {}; // festival id -> choice, where changed
+    this.kindColors = {}; // kind -> '#rrggbb', where changed
+    this.birthDate = ''; // your own, 'YYYY-MM-DD'
     this.listeners = [];
     this.queue = Promise.resolve();
   }
 
-  init({ myDates, removedDates, removedFestivals, festivalsOn, confettiOn, festivalConfetti }) {
+  init({ myDates, removedDates, removedFestivals, festivalsOn, confettiOn, festivalConfetti, kindColors, birthDate }) {
+    this.birthDate = birthDate || '';
+    this.kindColors = kindColors ?? {};
     this.festivalConfetti = festivalConfetti ?? {};
     this.confettiOn = confettiOn ?? true;
     this.mine = myDates;
@@ -37,10 +46,16 @@ export class DateBook {
     this.festivalsOn = festivalsOn ?? getRegion() === 'south-asia';
     // Keeps a second open tab up to date
     globalThis.chrome?.storage?.onChanged?.addListener((changes) => {
-      if (!changes.myDates) return;
-      this.mine = changes.myDates.newValue || [];
+      if (!changes.myDates && !changes.kindColors) return;
+      if (changes.myDates) this.mine = changes.myDates.newValue || [];
+      if (changes.kindColors) this.kindColors = changes.kindColors.newValue || {};
       this.changed();
     });
+    this.changed();
+  }
+
+  setBirthDate(date) {
+    this.birthDate = date;
     this.changed();
   }
 
@@ -86,7 +101,12 @@ export class DateBook {
     const mine = this.mine.flatMap((item) => datesIn(item, year).map((date) =>
       ({ ...item, date, start: item.date, repeat: repeatOf(item), done: isDone(item, date), kind: 'mine' })));
 
-    return [...mine, ...festivals]
+    // Your own birthday, from your date of birth
+    const born = this.birthDate && year > Number(this.birthDate.slice(0, 4))
+      ? [{ id: OWN_BIRTHDAY, name: 'Your birthday', date: `${year}${this.birthDate.slice(4)}`, kind: 'mine', type: 'birthday', repeat: 'yearly' }]
+      : [];
+
+    return [...mine, ...born, ...festivals]
       .map((event) => ({ ...event, day: dayNumber(event.date) }))
       .filter(({ day }) => day !== null)
       .sort((a, b) => a.day - b.day || (a.time || '').localeCompare(b.time || ''));
@@ -130,6 +150,17 @@ export class DateBook {
   dueTasks(now = new Date()) {
     return this.mine.map((item) => latestDue(item, now)).filter((task) => task && !task.done)
       .sort((a, b) => `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`));
+  }
+
+  // The colour of an entry of yours, by its kind
+  colorFor(event) {
+    return colorOf(kindOf(event), this.kindColors);
+  }
+
+  setKindColor(kind, color) {
+    this.kindColors = { ...this.kindColors, [kind]: color };
+    this.store.setKindColors(this.kindColors);
+    this.changed();
   }
 
   confettiFor(event) {
@@ -228,8 +259,10 @@ const read = (text) => {
 
 // A task and a special day keep different things. `yearly` is still saved for
 // copies of Yearly that don't know about `repeat`.
-const build = (id, { name, date, task = false, time = '', done = false, doneOn = [], repeat = 'once', confetti = false }) => {
+const build = (id, { name, date, task = false, time = '', done = false, doneOn = [], repeat = 'once', confetti = false, days = [], type = '' }) => {
   const shared = { id, name, date, repeat, yearly: repeat === 'yearly', updated: Date.now() };
+  if (repeat === 'days') shared.days = cleanDays(days);
+  if (!task && type) shared.type = type;
   return task
     ? { ...shared, task, time, done: Boolean(done), doneOn }
     : { ...shared, confetti };
@@ -260,7 +293,10 @@ export const datesIn = (item, year) => {
     }
   } else {
     for (let day = new Date(year, 0, 1, 12); day.getFullYear() === year; day.setDate(day.getDate() + 1)) {
-      if (repeat === 'daily' || day.getDay() === start.getDay()) found.push(new Date(day));
+      const on = repeat === 'daily' || (repeat === 'days'
+        ? item.days?.includes(day.getDay())
+        : day.getDay() === start.getDay());
+      if (on) found.push(new Date(day));
     }
   }
   return found.filter((day) => day >= start)

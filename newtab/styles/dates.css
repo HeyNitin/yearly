@@ -66,7 +66,27 @@
   cursor: pointer;
 }
 
+.kind-colors { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; }
+
+.kind-color {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px 5px 6px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 20px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.kind-color input { width: 26px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer; }
+.kind-color input::-webkit-color-swatch-wrapper { padding: 0; }
+.kind-color input::-webkit-color-swatch { border: 0; border-radius: 50%; }
+
 .date-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   margin: 0 0 24px;
   padding: 0;
   list-style: none;
@@ -76,26 +96,42 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 36px;
-  border-bottom: 1px solid rgba(128, 128, 128, 0.18);
+  min-height: 56px;
+  padding: 4px 10px 4px 6px;
+  border: 1px solid rgba(128, 128, 128, 0.22);
+  border-radius: 16px;
   font-size: 14px;
 }
 
-.date-list li:last-child {
-  border-bottom: none;
+.date-when {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 56px;
+  min-height: 46px;
+  padding: 2px;
+  border-radius: 12px;
+  border-bottom: 3px solid var(--row-color);
+  background: rgba(128, 128, 128, 0.12);
+  text-align: center;
 }
 
-.date-when {
-  flex-shrink: 0;
-  min-width: 92px;
-  opacity: 0.6;
-  font-variant-numeric: tabular-nums;
-}
+.date-when small { font-size: 10px; opacity: 0.65; }
+.date-when b { font-size: 18px; line-height: 1.1; }
+.date-when.often { font-size: 11px; }
 
 .date-name {
   flex: 1;
+  min-width: 0;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
+
+.date-name small { display: block; font-size: 12px; font-weight: 400; opacity: 0.6; }
+.date-list li.confirming { padding-left: 14px; }
 
 .date-list button {
   padding: 4px 8px;
@@ -139,6 +175,8 @@
 }
 
 .date-list .empty {
+  justify-content: center;
+  border-style: dashed;
   font-size: 13px;
   opacity: 0.6;
 }
@@ -175,9 +213,6 @@
     width: 100%;
   }
 
-  .date-when {
-    min-width: 0;
-  }
 }
 
 /* "Today is …" under the date, and the confetti over the page */
@@ -204,7 +239,8 @@
   display: none;
 }
 
-#confetti {
+#confetti,
+.effect {
   position: fixed;
   inset: 0;
   width: 100%;

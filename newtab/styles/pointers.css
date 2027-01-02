@@ -1,5 +1,5 @@
-/* Pointers shown on the web demo only */
-.demo-pointer {
+/* The notes that follow the first-run tour (Pointers.js) */
+.guide-pointer {
   position: fixed;
   z-index: 960;
   box-sizing: border-box;
@@ -12,7 +12,7 @@
   line-height: 1.45;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
-.demo-pointer::before {
+.guide-pointer::before {
   content: '';
   position: absolute;
   left: calc(var(--arrow) - 7px);
@@ -22,10 +22,10 @@
   background: inherit;
   transform: rotate(45deg);
 }
-.demo-pointer.above::before { top: auto; bottom: -6px; }
-.demo-pointer strong { display: block; font-size: 15px; }
-.demo-pointer p { margin: 4px 0 0; }
-.demo-pointer button {
+.guide-pointer.above::before { top: auto; bottom: -6px; }
+.guide-pointer strong { display: block; font-size: 15px; }
+.guide-pointer p { margin: 4px 0 0; }
+.guide-pointer button {
   position: absolute;
   top: 6px;
   right: 8px;

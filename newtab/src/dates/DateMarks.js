@@ -24,13 +24,17 @@ export class DateMarks {
     // Your own date wins the colour when it shares a day with a festival
     // A finished task no longer needs its dot
     this.dates.eventsFor(year)
-      .filter(({ done, repeat }) => !done && repeat !== 'daily' && repeat !== 'weekly')
-      .forEach(({ day, kind }) => {
-      if (byDay.get(day) !== 'mine') byDay.set(day, kind);
+      .filter(({ done, repeat }) => !done && repeat !== 'daily' && repeat !== 'days' && repeat !== 'weekly')
+      .forEach((event) => {
+      const { day, kind } = event;
+      if (byDay.get(day)?.kind === 'mine') return;
+      byDay.set(day, { kind, color: kind === 'mine' ? this.dates.colorFor(event) : '' });
     });
 
     this.container.querySelectorAll('[data-period="day"]').forEach((circle) => {
-      const kind = byDay.get(Number(circle.dataset.index));
+      const { kind, color } = byDay.get(Number(circle.dataset.index)) || {};
+      if (color) circle.style.setProperty('--mark-mine', color);
+      else circle.style.removeProperty('--mark-mine');
       circle.classList.toggle('marked', Boolean(kind));
       circle.classList.toggle('marked-mine', kind === 'mine');
     });
@@ -41,7 +45,7 @@ export class DateMarks {
 
     const group = document.createElementNS(SVG, 'g');
     group.setAttribute('class', 'date-marks');
-    byDay.forEach((kind, day) => {
+    byDay.forEach(({ kind, color }, day) => {
       // Same angle as the day's spoke, just inside it
       const angle = ((day - 1) / totalDays) * 2 * Math.PI - Math.PI / 2;
       const dot = document.createElementNS(SVG, 'circle');
@@ -49,6 +53,7 @@ export class DateMarks {
       dot.setAttribute('cy', 400 + 221 * Math.sin(angle));
       dot.setAttribute('r', 3.5);
       dot.setAttribute('class', `date-mark ${kind}`);
+      if (color) dot.style.fill = color;
       group.appendChild(dot);
     });
     svg.appendChild(group);

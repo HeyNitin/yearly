@@ -12,7 +12,9 @@ import { SettingsModal } from './components/SettingsModal.js';
 import { OnboardingModal } from './components/OnboardingModal.js';
 import { WhatsNew, RELEASE } from './components/WhatsNew.js';
 import { Notifications } from './components/Notifications.js';
+import { startPointers } from './components/Pointers.js';
 import { Tooltip } from './components/Tooltip.js';
+import { Personal } from './components/Personal.js';
 import { NewYear } from './components/NewYear.js';
 import { ShareCard } from './components/ShareCard.js';
 import { DateBook, latestDue } from './dates/DateBook.js';
@@ -23,6 +25,8 @@ import { DayPopup } from './dates/DayPopup.js';
 import { Celebration } from './dates/Celebration.js';
 import { JarBook } from './jar/JarBook.js';
 import { JarScreen } from './jar/JarScreen.js';
+import { SettingsBook } from './core/SettingsBook.js';
+import { armAlarm } from './components/Alarm.js';
 import { JarSync } from './jar/JarSync.js';
 import { driveAvailable } from './jar/drive.js';
 import { JarSettings } from './jar/JarSettings.js';
@@ -54,6 +58,7 @@ class App {
     // Pass a callback to change precision in real-time
     this.settingsModal = new SettingsModal(this.store, this.layoutManager, (newPrecision) => {
         this.loop.setPrecision(newPrecision);
+        window.dispatchEvent(new Event('rings-changed'));
     });
 
     this.loop = new Loop((dateInfo) => this.tick(dateInfo));
@@ -69,6 +74,7 @@ class App {
     this.settingsModal.init(settings.precision, settings.layout, settings.gridUnit, settings.clockUnit);
 
     // 3. Initialize Layout with appropriate unit
+    this.layoutManager.services = { dates: this.dates, openJar: () => this.jar?.open() };
     const currentUnit = settings.layout === 'grid' ? settings.gridUnit :
                         settings.layout === 'clock' ? settings.clockUnit : null;
     this.layoutManager.init(settings.layout, getDateInfo(), currentUnit);
@@ -86,22 +92,27 @@ class App {
       }
     }));
     optional(() => this.celebration.init(settings));
+    optional(() => armAlarm());
+    this.personal = optional(() => new Personal(this.dates, settings));
 
-    optional(() => new ShareCard(this.newYear));
+    optional(() => new ShareCard(this.newYear, this.celebration));
 
     // Memory Jar: starts once its slips are read
     optional(() => {
       const jar = new JarBook();
+      this.layoutManager.services.jarBook = jar;
       const screen = new JarScreen(jar);
       // Backup is an extra: without it the jar works as before
-      const sync = driveAvailable() ? optional(() => new JarSync(jar, this.dates)) : null;
+      const book = new SettingsBook();
+      const sync = driveAvailable() ? optional(() => new JarSync(jar, this.dates, book)) : null;
       new JarSettings(jar);
-      optional(() => new BackupSettings(jar, this.dates, sync));
+      optional(() => new BackupSettings(jar, this.dates, sync, book));
       this.jarLoading = true;
-      jar.load().then(() => {
+      Promise.all([jar.load(), book.load()]).then(() => {
         this.jar = screen;
         this.jarLoading = false;
         sync?.start();
+        window.dispatchEvent(new Event('rings-changed'));
       });
     });
 
@@ -120,6 +131,7 @@ class App {
     if (preview || unseen) {
       this.whatsNew = optional(() => new WhatsNew(this.store, {
         preview,
+        layout: settings.layout,
         isBusy: () => Boolean(this.newYear?.screen)
       }));
     }
@@ -148,11 +160,22 @@ class App {
       import('../../web/demo.js')
         .then(({ startDemo }) => startDemo(this.store, settings, { preview }))
         .catch((error) => console.warn('Yearly: the demo guide failed to start', error));
+      // On your own machine only: a pencil to change today
+      if (['localhost', '127.0.0.1'].includes(location.hostname)) {
+        import('../../web/dev.js')
+          .then(({ startDev }) => startDev())
+          .catch((error) => console.warn('Yearly: the local tools failed to start', error));
+      }
     } else if (!settings.onboardingCompleted) {
       // The tour covers everything, so a new user has nothing to catch up on
       this.store.setWhatsNewSeen(RELEASE);
-      const onboarding = new OnboardingModal(this.store, () => {});
-      onboarding.show();
+      // Keeps the layout they start on. Unsaved, finishing the tour would turn
+      // the next tab into the old default, Clock.
+      this.store.setLayout(settings.layout);
+      new OnboardingModal(this.store, () => optional(() => startPointers({ fromStart: true }))).show();
+    } else {
+      // Whatever a new user has not closed yet. Nothing for anyone else.
+      optional(() => startPointers());
     }
   }
 
@@ -170,6 +193,7 @@ class App {
     if (second !== this.lastSecond) {
       this.lastSecond = second;
       this.layoutManager.update(dateInfo);
+      this.personal?.update();
     }
   }
 }

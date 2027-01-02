@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Yearly: Year Progress New Tab & Memory Jar",
   "short_name": "Yearly",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Watch 2027 fill up on every new tab. Add tasks and reminders to any day, and fill a Memory Jar. Free, private, no account.",
   "permissions": [
     "storage",
