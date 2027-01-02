@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Builds the Memory Jar app file (APK) on this Mac, with no cloud service:
-#   cd app && npm run apk
+#   cd app && npm run apk      for installing on a phone yourself
+#   cd app && npm run bundle   the AAB file that Google Play takes instead
 # Uses the Android tools that Adjustment's `pnpm check-apps setup` installed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p dist
+WHAT=${1:-apk}
+case "$WHAT" in apk) task=assembleRelease ;; aab) task=bundleRelease ;; *) echo "Use apk or aab"; exit 1 ;; esac
 stop() { echo; echo "STOPPED: $1"; exit 1; }
 has() { command -v "$1" > /dev/null 2>&1; }
 
@@ -63,14 +66,21 @@ if [ ! -x "dist/$gradle/bin/gradle" ]; then
   step 'Downloading Gradle' gradle curl -fsSL --retry 4 --connect-timeout 30 -o "dist/gradle.zip" "https://services.gradle.org/distributions/$gradle-bin.zip"
   step 'Unpacking Gradle' unzip unzip -qo dist/gradle.zip -d dist
 fi
-step 'Building the app' build "dist/$gradle/bin/gradle" -p android assembleRelease
+step 'Building the app' build "dist/$gradle/bin/gradle" -p android "$task"
 
-apk="dist/memory-jar-$version.apk"
-cp android/app/build/outputs/apk/release/app-release.apk "$apk"
+file="dist/memory-jar-$version.$WHAT"
+if [ "$WHAT" = aab ]; then
+  cp android/app/build/outputs/bundle/release/app-release.aab "$file"
+  echo
+  echo "DONE: app/$file"
+  echo 'Upload this one to Google Play. Phones cannot open it directly.'
+  exit 0
+fi
+cp android/app/build/outputs/apk/release/app-release.apk "$file"
 KEY_PASS=$(sed -n 's/^password=//p' "$notes") && export KEY_PASS
 sha1=$(keytool -list -v -keystore "$key" -alias memory-jar -storepass:env KEY_PASS 2> /dev/null | sed -n 's/.*SHA1: //p')
 echo
-echo "DONE: app/$apk"
+echo "DONE: app/$file"
 echo
 echo 'Google Drive backup works once Google Cloud knows these two (they are not secret):'
 echo '  Package name:  com.heynitin.memoryjar'

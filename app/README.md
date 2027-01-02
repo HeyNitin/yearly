@@ -20,6 +20,17 @@ it. Back both up: without them, phones refuse updates to the installed app.
 For Drive backup, create an **Android** client ID once in Google Cloud, with the
 package name and SHA-1 the build prints at the end.
 
+`npm run bundle` makes the `.aab` file that Google Play takes instead of an APK.
+Raise the version first: Play refuses a build number it has seen.
+
+## Try changes on a phone without building
+
+    npm run phone
+
+Scan the code with the phone on the same Wi-Fi. The page reloads after each
+change, like Expo Go. It is the app's screens in the phone's browser, with its
+own separate slips. Google sign-in and reminders need the real app.
+
 ## Check it
 
 `npm install` here and in the folder above, then `npm run check`. It runs the app
