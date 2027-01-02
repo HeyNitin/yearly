@@ -1008,6 +1008,21 @@ await scenario('a birthday added today waits for the window to close', {
     expect(await page.locator('#effect-cake').count() === 1, 'no cake after closing');
   }
 });
+await scenario('on another day, the bell stays closed once closed', {
+  query: '?on=2027-03-01',
+  visited: true,
+  date: '2027-03-01T10:00:00',
+  run: async (page) => {
+    await page.evaluate(() => localStorage.setItem('yearly-settings', JSON.stringify({ onboardingCompleted: true, newYearSeen: 2027,
+      myDates: [{ id: 't', name: 'Meeting', date: '2027-03-01', repeat: 'once', task: true, time: '07:00' }] })));
+    await page.reload();
+    await page.clock.runFor(3000);
+    expect(await page.isVisible('#notify-panel'), 'the due task did not open it');
+    await page.mouse.click(20, 400);
+    await page.clock.runFor(3000);
+    expect(!await page.isVisible('#notify-panel'), 'the bell reopened');
+  }
+});
 await scenario('calendar and colours', {
   date: '2027-03-01T10:00:00',
   settings: { onboardingCompleted: true, newYearSeen: 2027,
