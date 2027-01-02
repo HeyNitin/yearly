@@ -1023,6 +1023,19 @@ await scenario('on another day, the bell stays closed once closed', {
     expect(!await page.isVisible('#notify-panel'), 'the bell reopened');
   }
 });
+await scenario('a daily task can be ticked in the bell', {
+  date: '2027-03-01T10:00:00',
+  popup: true,
+  settings: { onboardingCompleted: true, newYearSeen: 2027,
+    myDates: [{ id: 't', name: 'Meeting', date: '2027-02-20', repeat: 'daily', task: true, time: '07:00' }] },
+  run: async (page) => {
+    const box = page.locator('#notify-panel [aria-label="Done: Meeting"]');
+    await box.click();
+    expect(await box.isChecked(), 'the tick did not stay');
+    await box.click();
+    expect(!await box.isChecked(), 'could not untick');
+  }
+});
 await scenario('calendar and colours', {
   date: '2027-03-01T10:00:00',
   settings: { onboardingCompleted: true, newYearSeen: 2027,
